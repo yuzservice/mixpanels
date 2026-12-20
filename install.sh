@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# SubMix One-Command Installer for Ubuntu 24.04 LTS
+# MixPanel One-Command Installer for Ubuntu 24.04 LTS
 # Usage: curl -sSL <raw-github-url>/install.sh | sudo bash
 
 REPO_URL="${SUBMIX_REPO_URL:-https://github.com/yuzservice/mixpanel.git}"
@@ -50,7 +50,7 @@ EOF
   sleep 2
 fi
 
-echo "==> [2/5] Cloning / updating SubMix repository..."
+echo "==> [2/5] Cloning / updating MixPanel repository..."
 if [[ -d "$INSTALL_DIR/.git" ]]; then
   git -C "$INSTALL_DIR" pull --ff-only
 else
@@ -77,12 +77,12 @@ echo "==> [4/5] Installing 'submix' CLI..."
 chmod +x "$INSTALL_DIR/scripts/submix-cli.sh"
 ln -sf "$INSTALL_DIR/scripts/submix-cli.sh" /usr/local/bin/submix
 
-echo "==> [5/5] Building & starting SubMix (with Caddy Auto-SSL)..."
+echo "==> [5/5] Building & starting MixPanel (with Caddy Auto-SSL)..."
 docker compose --profile prod up -d --build
 
 echo ""
 echo "============================================"
-echo " SubMix installed successfully!"
+echo " MixPanel installed successfully!"
 echo " Dashboard: http://$(hostname -I | awk '{print $1}'):3000"
 echo " API:       http://$(hostname -I | awk '{print $1}'):8080/api/health"
 echo " CLI:       submix update | status | logs | backup | restart"

@@ -34,6 +34,7 @@ import SupplierDashboard from './components/SupplierDashboard';
 import ResellerDashboard from './components/ResellerDashboard';
 import SupplierMarketplace from './components/SupplierMarketplace';
 import MyHosts from './components/MyHosts';
+import MixPanelLogo from './components/MixPanelLogo';
 import {
   api,
   APIKeyInfo,
@@ -608,12 +609,10 @@ export default function App() {
         <div className="w-full max-w-md space-y-5 rounded-2xl border border-slate-800 bg-slate-900/80 p-6 shadow-2xl">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-lg shadow-indigo-600/30">
-                <Layers className="h-5 w-5" />
-              </div>
+              <MixPanelLogo className="h-11 w-11 shrink-0 shadow-lg shadow-indigo-600/25 rounded-xl" />
               <div>
                 <h1 className="text-xl font-bold tracking-tight">MixPanel</h1>
-                <p className="text-xs font-light text-slate-400">مارکت‌پلیس B2B و موتور ساب تلفیقی VPN</p>
+                <p className="text-xs font-light text-slate-400">مارکت‌پلیس چندتامین‌کننده و موتور ساب تلفیقی VPN</p>
               </div>
             </div>
             <button
@@ -728,9 +727,7 @@ export default function App() {
       <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-900/80 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 font-bold text-white shadow-lg shadow-indigo-600/30">
-              <Layers className="h-5 w-5" />
-            </div>
+            <MixPanelLogo className="h-9 w-9 shrink-0 shadow-lg shadow-indigo-600/25 rounded-xl" />
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h1 className="text-base sm:text-lg font-bold tracking-tight">MixPanel</h1>

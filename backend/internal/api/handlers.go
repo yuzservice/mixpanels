@@ -760,7 +760,7 @@ func (h *Handler) ServeUnifiedSub(w http.ResponseWriter, r *http.Request) {
 	if user.ExpireAt != nil {
 		expireSec = user.ExpireAt.Unix()
 	}
-	w.Header().Set("Profile-Title", "SubMix - "+user.Username)
+	w.Header().Set("Profile-Title", "MixPanel - "+user.Username)
 	w.Header().Set("Profile-Update-Interval", "1")
 	w.Header().Set("Subscription-Userinfo", fmt.Sprintf(
 		"upload=0; download=%d; total=%d; expire=%d",

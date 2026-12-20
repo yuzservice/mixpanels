@@ -1,28 +1,11 @@
-# SubMix
+# MixPanel
 
-**B2B VPN Marketplace & Multi-Panel Unified Subscription Engine**
+B2B Multi-Supplier VPN Marketplace & Unified Subscription Platform.
 
-SubMix connects VPN Suppliers (`3x-ui`, `Marzban`, `PasarGuard`) with Resellers, providing concurrent multi-panel user creation, real-time traffic aggregation, pay-as-you-go wallet billing, and a single unified subscription link (`/sub/{token}`).
+MixPanel connects VPN Suppliers (`3x-ui`, `Marzban`, `PasarGuard`) with Resellers, providing concurrent multi-panel user creation, real-time traffic aggregation, pay-as-you-go wallet billing, real V2Ray 204 config ping (`Xray-core`), per-reseller host customization, and anti-filter subdomain rotation with automatic SSL (`Caddy`).
 
-## Quick Start (Local MacBook / Docker)
-
-```bash
-cp .env.example .env
-docker compose up -d --build
-```
-
-- **Dashboard:** http://localhost:3000
-- **API Health:** http://localhost:8080/api/health
-
-## Ubuntu 24.04 One-Command Install
+## Quick Install (Ubuntu 24.04 LTS)
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/<YOUR_GITHUB_USER>/submix/main/install.sh | sudo bash
+curl -sSL https://raw.githubusercontent.com/yuzservice/mixpanel/main/install.sh | sudo bash
 ```
-
-Update anytime with:
-```bash
-submix update
-```
-
-See [HANDOFF.md](./HANDOFF.md) for full architecture, business rules, and developer documentation.

@@ -75,14 +75,14 @@ func main() {
 	}
 
 	go func() {
-		log.Printf("SubMix backend listening on :%s", cfg.Port)
+		log.Printf("MixPanel backend listening on :%s", cfg.Port)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("server error: %v", err)
 		}
 	}()
 
 	<-ctx.Done()
-	log.Println("Shutting down SubMix backend...")
+	log.Println("Shutting down MixPanel backend...")
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	_ = srv.Shutdown(shutdownCtx)

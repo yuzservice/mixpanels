@@ -19,7 +19,7 @@ case "${1:-help}" in
     git pull --ff-only
     echo "==> Rebuilding and restarting containers..."
     docker compose "${COMPOSE_ARGS[@]}" up -d --build --remove-orphans
-    echo "==> SubMix updated!"
+    echo "==> MixPanel updated!"
     ;;
   status)
     docker compose "${COMPOSE_ARGS[@]}" ps
@@ -37,7 +37,7 @@ case "${1:-help}" in
     echo "==> Backup saved to $FILE"
     ;;
   *)
-    echo "SubMix CLI"
+    echo "MixPanel CLI"
     echo "Usage: submix {update|status|logs [service]|restart|backup}"
     ;;
 esac
