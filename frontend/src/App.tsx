@@ -26,6 +26,9 @@ import {
   Search,
   Eye,
   X,
+  Sun,
+  Moon,
+  Menu,
 } from 'lucide-react';
 import SupplierDashboard from './components/SupplierDashboard';
 import ResellerDashboard from './components/ResellerDashboard';
@@ -113,6 +116,15 @@ export default function App() {
   const [userStatusFilter, setUserStatusFilter] = useState<'all' | 'active' | 'disabled' | 'limited' | 'expired'>('all');
   const [showCreateUserModal, setShowCreateUserModal] = useState(false);
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [theme, setTheme] = useState<'dark' | 'light'>(() =>
+    localStorage.getItem('mixpanel_theme') === 'light' ? 'light' : 'dark',
+  );
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('light', theme === 'light');
+    localStorage.setItem('mixpanel_theme', theme);
+  }, [theme]);
   const [panels, setPanels] = useState<Panel[]>([]);
   const [panelGroups, setPanelGroups] = useState<PanelGroup[]>([]);
   const [users, setUsers] = useState<SubUser[]>([]);
@@ -594,14 +606,24 @@ export default function App() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4 text-slate-100">
         <div className="w-full max-w-md space-y-5 rounded-2xl border border-slate-800 bg-slate-900/80 p-6 shadow-2xl">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-lg shadow-indigo-600/30">
-              <Layers className="h-5 w-5" />
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-lg shadow-indigo-600/30">
+                <Layers className="h-5 w-5" />
+              </div>
+              <div>
+                <h1 className="text-xl font-bold tracking-tight">MixPanel</h1>
+                <p className="text-xs font-light text-slate-400">مارکت‌پلیس B2B و موتور ساب تلفیقی VPN</p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-xl font-bold tracking-tight">MixPanel</h1>
-              <p className="text-xs font-light text-slate-400">مارکت‌پلیس B2B و موتور ساب تلفیقی VPN</p>
-            </div>
+            <button
+              type="button"
+              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+              title={theme === 'dark' ? 'تم روشن' : 'تم تیره'}
+              className="rounded-xl border border-slate-700 p-2 text-slate-300 hover:bg-slate-800"
+            >
+              {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-indigo-400" />}
+            </button>
           </div>
 
           {banner && (
@@ -703,26 +725,27 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="border-b border-slate-800 bg-slate-900/70 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4">
+      <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-900/80 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 font-bold text-white shadow-lg shadow-indigo-600/30">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 font-bold text-white shadow-lg shadow-indigo-600/30">
               <Layers className="h-5 w-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold tracking-tight">MixPanel</h1>
-                <span className="rounded bg-indigo-500/20 px-2 py-0.5 text-[11px] font-semibold text-indigo-300">
+                <h1 className="text-base sm:text-lg font-bold tracking-tight">MixPanel</h1>
+                <span className="rounded bg-indigo-500/20 px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-indigo-300">
                   {roleLabel(me.role)}
                 </span>
               </div>
-              <p className="text-xs font-light text-slate-400">
+              <p className="truncate text-[11px] font-light text-slate-400">
                 {me.name} • <span dir="ltr">{me.email}</span>
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          {/* Desktop Navigation */}
+          <div className="hidden md:flex flex-wrap items-center gap-1.5">
             {me.role === 'supplier' && (
               <button
                 onClick={() => setTab('supplier_home')}
@@ -808,6 +831,13 @@ export default function App() {
               </button>
             )}
             <button
+              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+              title={theme === 'dark' ? 'تغییر به تم روشن' : 'تغییر به تم تیره'}
+              className="flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-2 text-xs text-slate-300 hover:bg-slate-800"
+            >
+              {theme === 'dark' ? <Sun className="h-3.5 w-3.5 text-amber-400" /> : <Moon className="h-3.5 w-3.5 text-indigo-400" />}
+            </button>
+            <button
               onClick={handleLogout}
               title="خروج از حساب"
               className="flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-2 text-xs text-slate-300 hover:bg-slate-800"
@@ -815,7 +845,122 @@ export default function App() {
               <LogOut className="h-3.5 w-3.5" />
             </button>
           </div>
+
+          {/* Mobile Controls */}
+          <div className="flex md:hidden items-center gap-1.5">
+            <button
+              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+              title={theme === 'dark' ? 'تم روشن' : 'تم تیره'}
+              className="rounded-lg border border-slate-700 p-2 text-slate-300 hover:bg-slate-800"
+            >
+              {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-indigo-400" />}
+            </button>
+            <button
+              onClick={handleLogout}
+              title="خروج"
+              className="rounded-lg border border-slate-700 p-2 text-slate-300 hover:bg-slate-800"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+            <button
+              onClick={() => setMobileNavOpen((o) => !o)}
+              className="rounded-lg bg-indigo-600 p-2 text-white"
+              aria-label="منو"
+            >
+              {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
+          </div>
         </div>
+
+        {/* Mobile Collapsible Drawer */}
+        {mobileNavOpen && (
+          <div className="md:hidden border-t border-slate-800 bg-slate-900 px-4 py-3 space-y-1.5">
+            {me.role === 'supplier' && (
+              <button
+                onClick={() => { setTab('supplier_home'); setMobileNavOpen(false); }}
+                className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold ${
+                  tab === 'supplier_home' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+                }`}
+              >
+                <LayoutDashboard className="h-4 w-4" /> داشبورد تامین‌کننده
+              </button>
+            )}
+            {me.role === 'reseller' && (
+              <>
+                <button
+                  onClick={() => { setTab('reseller_home'); setMobileNavOpen(false); }}
+                  className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold ${
+                    tab === 'reseller_home' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+                  }`}
+                >
+                  <LayoutDashboard className="h-4 w-4" /> داشبورد
+                </button>
+                <button
+                  onClick={() => { setTab('marketplace'); setMobileNavOpen(false); }}
+                  className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold ${
+                    tab === 'marketplace' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+                  }`}
+                >
+                  <Store className="h-4 w-4" /> ویترین تامین‌کنندگان ({panels.length})
+                </button>
+                <button
+                  onClick={() => { setTab('hosts'); setMobileNavOpen(false); }}
+                  className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold ${
+                    tab === 'hosts' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+                  }`}
+                >
+                  <Sliders className="h-4 w-4" /> هاست‌های من
+                </button>
+              </>
+            )}
+            {me.role !== 'reseller' && (
+              <button
+                onClick={() => { setTab('panels'); setMobileNavOpen(false); }}
+                className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold ${
+                  tab === 'panels' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+                }`}
+              >
+                <Server className="h-4 w-4" /> پنل‌ها ({panels.length})
+              </button>
+            )}
+            {me.role !== 'supplier' && (
+              <button
+                onClick={() => { setTab('users'); setMobileNavOpen(false); }}
+                className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold ${
+                  tab === 'users' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+                }`}
+              >
+                <Users className="h-4 w-4" /> کاربران چندپنلی ({users.length})
+              </button>
+            )}
+            <button
+              onClick={() => { setTab('wallet'); setMobileNavOpen(false); }}
+              className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold ${
+                tab === 'wallet' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+              }`}
+            >
+              <Wallet className="h-4 w-4" /> کیف پول
+            </button>
+            <button
+              onClick={() => { setTab('apikeys'); setMobileNavOpen(false); }}
+              className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold ${
+                tab === 'apikeys' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+              }`}
+            >
+              <KeyRound className="h-4 w-4" /> کلید API ربات‌ها
+            </button>
+            {me.role === 'superadmin' && (
+              <button
+                onClick={() => { setTab('admin'); setMobileNavOpen(false); }}
+                className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold ${
+                  tab === 'admin' ? 'bg-amber-600 text-white' : 'text-amber-300 hover:bg-slate-800'
+                }`}
+              >
+                <ShieldCheck className="h-4 w-4" /> قوانین و مدیریت
+              </button>
+            )}
+          </div>
+        )}
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-6">
@@ -1235,8 +1380,89 @@ export default function App() {
               </div>
             )}
 
-            {/* Clean PasarGuard-style Users Table */}
-            <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/60">
+            {/* Mobile User Cards (< md) */}
+            <div className="space-y-3 md:hidden">
+              {filteredUsers.length === 0 ? (
+                <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 text-center text-xs text-slate-500">
+                  کاربری یافت نشد.
+                </div>
+              ) : (
+                filteredUsers.map((u) => {
+                  const pct = u.data_limit_bytes > 0 ? Math.min(100, (u.used_bytes / u.data_limit_bytes) * 100) : 0;
+                  const daysLeft = u.expire_at
+                    ? Math.max(0, Math.ceil((new Date(u.expire_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
+                    : null;
+                  return (
+                    <div key={`${u.id}-mob`} className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={selectedUserIds.includes(u.id)}
+                            onChange={() =>
+                              setSelectedUserIds((prev) =>
+                                prev.includes(u.id) ? prev.filter((x) => x !== u.id) : [...prev, u.id],
+                              )
+                            }
+                          />
+                          <span dir="ltr" className="text-sm font-bold text-slate-100">{u.username}</span>
+                          <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300 tabular-nums">
+                            {u.panel_accounts?.filter((pa) => pa.is_active).length || 0} پنل
+                          </span>
+                        </div>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                            u.status === 'active' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'
+                          }`}
+                        >
+                          {statusLabel(u.status)}
+                        </span>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
+                          <div className={`h-full ${pct > 85 ? 'bg-rose-500' : 'bg-emerald-500'}`} style={{ width: `${pct}%` }} />
+                        </div>
+                        <div className="flex flex-wrap justify-between gap-1 text-[11px] text-slate-400 tabular-nums">
+                          <span>{formatBytes(u.used_bytes)} / {u.data_limit_bytes ? formatBytes(u.data_limit_bytes) : 'نامحدود'}</span>
+                          <span>{daysLeft !== null ? `پایان در ${daysLeft} روز` : 'بدون محدودیت'}</span>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-4 gap-1.5 border-t border-slate-800 pt-2.5">
+                        <button
+                          onClick={() => { navigator.clipboard.writeText(u.sub_url); notify('ok', 'لینک ساب کپی شد.'); }}
+                          className="flex items-center justify-center gap-1 rounded-lg bg-indigo-600/20 py-2 text-[11px] font-medium text-indigo-300"
+                        >
+                          <Copy className="h-3.5 w-3.5" /> ساب
+                        </button>
+                        <button
+                          onClick={() => handlePreviewSub(u)}
+                          className="flex items-center justify-center gap-1 rounded-lg bg-emerald-600/20 py-2 text-[11px] font-medium text-emerald-300"
+                        >
+                          <Eye className="h-3.5 w-3.5" /> کانفیگ
+                        </button>
+                        <button
+                          onClick={() => openEditUser(u)}
+                          className="flex items-center justify-center gap-1 rounded-lg border border-slate-700 py-2 text-[11px] font-medium"
+                        >
+                          <Pencil className="h-3.5 w-3.5" /> ویرایش
+                        </button>
+                        <button
+                          onClick={() => { setRenewUser(u); setRenewDays('30'); setRenewResetTraffic(true); setRenewAddGB('0'); setRenewStartFromNow(false); }}
+                          className="flex items-center justify-center gap-1 rounded-lg border border-sky-500/30 py-2 text-[11px] font-medium text-sky-300"
+                        >
+                          <CalendarPlus className="h-3.5 w-3.5" /> تمدید
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Clean PasarGuard-style Desktop Users Table */}
+            <div className="hidden md:block overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/60">
               <table className="w-full text-right text-xs">
                 <thead className="border-b border-slate-800 bg-slate-950/60 text-[11px] font-medium text-slate-400">
                   <tr>
