@@ -12,9 +12,11 @@ if [[ $EUID -ne 0 ]]; then
   exit 1
 fi
 
-echo "==> [1/5] Installing system prerequisites..."
-apt-get update -qq
-apt-get install -y -qq curl git openssl ca-certificates gnupg
+echo "==> [1/5] Checking system prerequisites..."
+if ! command -v curl &>/dev/null || ! command -v git &>/dev/null || ! command -v openssl &>/dev/null; then
+  apt-get update -qq || true
+  apt-get install -y -qq curl git openssl ca-certificates gnupg
+fi
 
 if ! command -v docker &>/dev/null; then
   echo "==> Installing Docker & Docker Compose..."
