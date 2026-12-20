@@ -22,21 +22,31 @@ if ! command -v docker &>/dev/null; then
   systemctl enable --now docker
 fi
 
-# Auto-configure Docker registry mirrors if Docker Hub returns 403 (e.g. Iran IPs)
-HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 https://registry-1.docker.io/v2/ || echo "000")
-if [[ "$HTTP_CODE" == "403" || "$HTTP_CODE" == "000" ]] && [[ ! -f /etc/docker/daemon.json ]]; then
-  echo "==> Docker Hub blocked ($HTTP_CODE); configuring Iran Docker registry mirrors..."
+# Auto-configure working Iran Docker registry mirrors if Docker Hub is blocked (403)
+HUB_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 6 https://registry-1.docker.io/v2/library/alpine/manifests/latest || echo "000")
+if [[ "$HUB_CODE" == "403" || "$HUB_CODE" == "000" ]] && ! grep -q "registry-mirrors" /etc/docker/daemon.json 2>/dev/null; then
+  echo "==> Docker Hub blocked ($HUB_CODE); probing working Iran registry mirrors..."
+  MIRRORS=()
+  for m in "https://docker.arvancloud.ir" "https://mirror-docker.runflare.com" "https://focker.ir" "https://docker.iranserver.com" "https://registry.docker.ir"; do
+    MCODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 4 "${m}/v2/" || echo "000")
+    if [[ "$MCODE" == "200" || "$MCODE" == "401" ]]; then
+      echo "    + Using mirror: $m"
+      MIRRORS+=("\"$m\"")
+    fi
+  done
+  if [[ ${#MIRRORS[@]} -eq 0 ]]; then
+    MIRRORS=("\"https://docker.arvancloud.ir\"" "\"https://mirror-docker.runflare.com\"" "\"https://focker.ir\"")
+  fi
+  MIRROR_JSON=$(IFS=,; echo "${MIRRORS[*]}")
   mkdir -p /etc/docker
-  cat > /etc/docker/daemon.json <<'EOF'
+  [[ -f /etc/docker/daemon.json ]] && cp /etc/docker/daemon.json "/etc/docker/daemon.json.bak.$(date +%s)"
+  cat > /etc/docker/daemon.json <<EOF
 {
-  "registry-mirrors": [
-    "https://docker.arvancloud.ir",
-    "https://docker.iranserver.com",
-    "https://focker.ir"
-  ]
+  "registry-mirrors": [${MIRROR_JSON}]
 }
 EOF
   systemctl restart docker
+  sleep 2
 fi
 
 echo "==> [2/5] Cloning / updating SubMix repository..."
