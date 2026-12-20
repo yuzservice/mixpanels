@@ -3,8 +3,6 @@ import {
   Search,
   RotateCcw,
   Save,
-  ArrowUp,
-  ArrowDown,
   GripVertical,
   Info,
   Sparkles,
@@ -28,6 +26,8 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
     panelGroups.length > 0 ? panelGroups[0].id : 'all',
   );
   const [panelFilter, setPanelFilter] = useState<string>('all');
+  const [dragPos, setDragPos] = useState<number | null>(null);
+  const [dragOverPos, setDragOverPos] = useState<number | null>(null);
 
   useEffect(() => {
     if (selectedGroupId !== 'all' && !panelGroups.some((g) => g.id === selectedGroupId)) {
@@ -102,16 +102,14 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
     setHosts((prev) => prev.map((item, i) => (i === idx ? { ...item, ...patch } : item)));
   };
 
-  const moveFilteredItem = (filteredPos: number, dir: -1 | 1) => {
-    const targetPos = filteredPos + dir;
-    if (targetPos < 0 || targetPos >= filtered.length) return;
-    const idxA = filtered[filteredPos]._idx;
-    const idxB = filtered[targetPos]._idx;
+  const reorderFiltered = (fromPos: number, toPos: number) => {
+    if (fromPos === toPos || fromPos < 0 || toPos < 0 || fromPos >= filtered.length || toPos >= filtered.length) return;
+    const fromIdx = filtered[fromPos]._idx;
+    const toIdx = filtered[toPos]._idx;
     setHosts((prev) => {
       const copy = [...prev];
-      const temp = copy[idxA];
-      copy[idxA] = copy[idxB];
-      copy[idxB] = temp;
+      const [moved] = copy.splice(fromIdx, 1);
+      copy.splice(toIdx, 0, moved);
       return copy.map((h, i) => ({ ...h, sort_order: i }));
     });
   };
@@ -276,13 +274,40 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
           {filtered.map((h, fPos) => (
             <div
               key={`${h.panel_id}|${h.original_remark}|${h._idx}`}
+              draggable
+              onDragStart={() => setDragPos(fPos)}
+              onDragOver={(e) => {
+                e.preventDefault();
+                if (dragOverPos !== fPos) setDragOverPos(fPos);
+              }}
+              onDragLeave={() => {
+                if (dragOverPos === fPos) setDragOverPos(null);
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (dragPos !== null) reorderFiltered(dragPos, fPos);
+                setDragPos(null);
+                setDragOverPos(null);
+              }}
+              onDragEnd={() => {
+                setDragPos(null);
+                setDragOverPos(null);
+              }}
               className={`space-y-3 rounded-2xl border p-4 transition ${
-                h.is_enabled
-                  ? 'border-slate-800 bg-slate-900/70'
-                  : 'border-slate-800/50 bg-slate-950/50 opacity-60'
-              }`}
+                dragOverPos === fPos
+                  ? 'border-indigo-500 ring-2 ring-indigo-500/30 bg-indigo-950/20'
+                  : h.is_enabled
+                    ? 'border-slate-800 bg-slate-900/70'
+                    : 'border-slate-800/50 bg-slate-950/50 opacity-60'
+              } ${dragPos === fPos ? 'opacity-50 scale-[0.98]' : ''}`}
             >
               <div className="flex items-center gap-2">
+                <span
+                  title="بکشید و جابه‌جا کنید"
+                  className="cursor-grab active:cursor-grabbing rounded-lg border border-slate-700 bg-slate-950 p-1.5 text-slate-400 hover:text-indigo-400"
+                >
+                  <GripVertical className="h-4 w-4" />
+                </span>
                 <span className="shrink-0 rounded-lg bg-slate-800 px-2 py-1 text-[10px] font-bold text-slate-300 tabular-nums">
                   #{fPos + 1}
                 </span>
@@ -322,29 +347,7 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
                   </span>
                 </div>
 
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => moveFilteredItem(fPos, -1)}
-                    disabled={fPos === 0}
-                    className="rounded-lg border border-slate-700 bg-slate-950 p-1.5 text-slate-300 hover:bg-slate-800 disabled:opacity-30"
-                    title="انتقال به بالا"
-                  >
-                    <ArrowUp className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => moveFilteredItem(fPos, 1)}
-                    disabled={fPos === filtered.length - 1}
-                    className="rounded-lg border border-slate-700 bg-slate-950 p-1.5 text-slate-300 hover:bg-slate-800 disabled:opacity-30"
-                    title="انتقال به پایین"
-                  >
-                    <ArrowDown className="h-3.5 w-3.5" />
-                  </button>
-                  <span className="px-1 text-slate-600">
-                    <GripVertical className="h-3.5 w-3.5" />
-                  </span>
-                </div>
+                <span className="text-[10px] text-slate-500">برای تغییر ترتیب بکشید</span>
               </div>
             </div>
           ))}
