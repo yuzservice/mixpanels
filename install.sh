@@ -22,6 +22,23 @@ if ! command -v docker &>/dev/null; then
   systemctl enable --now docker
 fi
 
+# Auto-configure Docker registry mirrors if Docker Hub returns 403 (e.g. Iran IPs)
+HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 https://registry-1.docker.io/v2/ || echo "000")
+if [[ "$HTTP_CODE" == "403" || "$HTTP_CODE" == "000" ]] && [[ ! -f /etc/docker/daemon.json ]]; then
+  echo "==> Docker Hub blocked ($HTTP_CODE); configuring Iran Docker registry mirrors..."
+  mkdir -p /etc/docker
+  cat > /etc/docker/daemon.json <<'EOF'
+{
+  "registry-mirrors": [
+    "https://docker.arvancloud.ir",
+    "https://docker.iranserver.com",
+    "https://focker.ir"
+  ]
+}
+EOF
+  systemctl restart docker
+fi
+
 echo "==> [2/5] Cloning / updating SubMix repository..."
 if [[ -d "$INSTALL_DIR/.git" ]]; then
   git -C "$INSTALL_DIR" pull --ff-only
