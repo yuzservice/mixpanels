@@ -182,8 +182,13 @@ func (s *SyncService) createOnSinglePanel(ctx context.Context, user models.SubUs
 	acc.PanelName = pModel.Name
 	acc.PanelType = pModel.PanelType
 
+	// Append random 4-hex suffix on supplier panels to prevent username collisions across resellers/existing panel users
+	var suffixBytes [2]byte
+	_, _ = rand.Read(suffixBytes[:])
+	remoteUsername := fmt.Sprintf("%s_%s", user.Username, hex.EncodeToString(suffixBytes[:]))
+
 	res, err := prov.CreateUser(ctx, panels.CreateUserRequest{
-		Username:       user.Username,
+		Username:       remoteUsername,
 		DataLimitBytes: user.DataLimitBytes,
 		ExpireAt:       user.ExpireAt,
 		IPLimit:        user.IPLimit,
