@@ -98,6 +98,8 @@ func NewRouter(
 			r.Patch("/admin/sub-domains/{id}", h.AdminToggleSubDomain)
 			r.Post("/admin/sub-domains/{id}/rotate", h.AdminRotateSubDomainUsers)
 			r.Delete("/admin/sub-domains/{id}", h.AdminDeleteSubDomain)
+			r.Get("/admin/settings/domain", h.AdminGetPanelDomain)
+			r.Put("/admin/settings/domain", h.AdminSetPanelDomain)
 
 			r.Get("/users", h.ListUsers)
 			r.Post("/users", h.CreateUser)

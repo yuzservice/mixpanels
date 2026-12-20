@@ -332,4 +332,7 @@ export const api = {
   adminRotateSubDomain: (id: string) =>
     req<{ moved_users: number; new_domain: string }>('/api/admin/sub-domains/' + id + '/rotate', { method: 'POST' }),
   adminDeleteSubDomain: (id: string) => req('/api/admin/sub-domains/' + id, { method: 'DELETE' }),
+  adminGetPanelDomain: () => req<{ panel_domain: string }>('/api/admin/settings/domain'),
+  adminSetPanelDomain: (panel_domain: string) =>
+    req<{ panel_domain: string }>('/api/admin/settings/domain', { method: 'PUT', body: JSON.stringify({ panel_domain }) }),
 };

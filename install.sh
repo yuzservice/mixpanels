@@ -65,6 +65,8 @@ if [[ ! -f .env ]]; then
   AES_KEY=$(openssl rand -hex 32)
   JWT_SEC=$(openssl rand -hex 32)
   DB_PASS=$(openssl rand -hex 16)
+  SERVER_IP=$(hostname -I | awk '{print $1}')
+  sed -i "s|PUBLIC_BASE_URL=.*|PUBLIC_BASE_URL=http://${SERVER_IP}:8080|" .env
   sed -i "s|AES_ENCRYPTION_KEY=.*|AES_ENCRYPTION_KEY=${AES_KEY}|" .env
   sed -i "s|JWT_SECRET=.*|JWT_SECRET=${JWT_SEC}|" .env
   sed -i "s|POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=${DB_PASS}|" .env

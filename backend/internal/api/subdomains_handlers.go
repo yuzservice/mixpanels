@@ -20,15 +20,63 @@ func (h *Handler) VerifySubDomainCaddy(w http.ResponseWriter, r *http.Request) {
 	}
 	var count int
 	err := h.pool.QueryRow(r.Context(), `
-		SELECT COUNT(*) FROM sub_domains
-		WHERE is_active = TRUE
-		  AND (LOWER(domain) = $1 OR LOWER(domain) = $2 OR LOWER(domain) = $3)
+		SELECT (
+			SELECT COUNT(*) FROM sub_domains
+			WHERE is_active = TRUE
+			  AND (LOWER(domain) = $1 OR LOWER(domain) = $2 OR LOWER(domain) = $3)
+		) + (
+			SELECT COUNT(*) FROM system_settings
+			WHERE key = 'panel_domain'
+			  AND (LOWER(value) = $1 OR LOWER(value) = $2 OR LOWER(value) = $3)
+		)
 	`, dom, "https://"+dom, "http://"+dom).Scan(&count)
 	if err != nil || count == 0 {
 		w.WriteHeader(http.StatusNotFound)
 		return
 	}
 	w.WriteHeader(http.StatusOK)
+}
+
+func (h *Handler) AdminGetPanelDomain(w http.ResponseWriter, r *http.Request) {
+	if !auth.HasRole(r.Context(), "superadmin") {
+		writeError(w, http.StatusForbidden, "superadmin only")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"panel_domain": h.syncSvc.GetPublicBaseURL()})
+}
+
+func (h *Handler) AdminSetPanelDomain(w http.ResponseWriter, r *http.Request) {
+	if !auth.HasRole(r.Context(), "superadmin") {
+		writeError(w, http.StatusForbidden, "superadmin only")
+		return
+	}
+	var req struct {
+		PanelDomain string `json:"panel_domain"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || strings.TrimSpace(req.PanelDomain) == "" {
+		writeError(w, http.StatusBadRequest, "panel_domain is required")
+		return
+	}
+	raw := strings.TrimSpace(req.PanelDomain)
+	if !strings.HasPrefix(raw, "http://") && !strings.HasPrefix(raw, "https://") {
+		raw = "https://" + raw
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		writeError(w, http.StatusBadRequest, "invalid domain format")
+		return
+	}
+	clean := strings.ToLower(u.Scheme + "://" + u.Host)
+	_, err = h.pool.Exec(r.Context(), `
+		INSERT INTO system_settings (key, value, updated_at) VALUES ('panel_domain', $1, NOW())
+		ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
+	`, clean)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	h.syncSvc.SetPublicBaseURL(clean)
+	writeJSON(w, http.StatusOK, map[string]string{"panel_domain": clean})
 }
 
 func (h *Handler) AdminListSubDomains(w http.ResponseWriter, r *http.Request) {

@@ -38,7 +38,7 @@ func NewSyncService(
 	publicBaseURL string,
 	allowPrivate bool,
 ) *SyncService {
-	return &SyncService{
+	s := &SyncService{
 		pool:                  pool,
 		rdb:                   rdb,
 		cipher:                cipher,
@@ -47,6 +47,19 @@ func NewSyncService(
 		publicBaseURL:         strings.TrimRight(publicBaseURL, "/"),
 		allowPrivatePanelURLs: allowPrivate,
 	}
+	var savedDomain string
+	if pool.QueryRow(context.Background(), `SELECT value FROM system_settings WHERE key = 'panel_domain'`).Scan(&savedDomain) == nil && strings.TrimSpace(savedDomain) != "" {
+		s.publicBaseURL = strings.TrimRight(savedDomain, "/")
+	}
+	return s
+}
+
+func (s *SyncService) GetPublicBaseURL() string {
+	return s.publicBaseURL
+}
+
+func (s *SyncService) SetPublicBaseURL(u string) {
+	s.publicBaseURL = strings.TrimRight(u, "/")
 }
 
 func (s *SyncService) LoadProvider(ctx context.Context, panelID string) (panels.PanelProvider, *models.Panel, error) {
