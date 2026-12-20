@@ -162,3 +162,35 @@ func (h *Handler) ResetResellerHosts(w http.ResponseWriter, r *http.Request) {
 	h.syncSvc.InvalidateResellerSubCache(r.Context(), claims.AccountID)
 	writeJSON(w, http.StatusOK, map[string]bool{"reset": true})
 }
+
+// RefreshResellerHosts triggers on-demand config extraction for active panels and returns updated hosts.
+func (h *Handler) RefreshResellerHosts(w http.ResponseWriter, r *http.Request) {
+	claims := auth.ClaimsFromContext(r.Context())
+	if claims == nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	rows, err := h.pool.Query(r.Context(), `SELECT id::text FROM panels WHERE is_active = TRUE`)
+	if err == nil {
+		var ids []string
+		for rows.Next() {
+			var id string
+			if rows.Scan(&id) == nil {
+				ids = append(ids, id)
+			}
+		}
+		rows.Close()
+		for _, pid := range ids {
+			if prov, _, err := h.syncSvc.LoadProvider(r.Context(), pid); err == nil {
+				configs, avgPing := h.syncSvc.ProbePanelConfigs(r.Context(), prov, pid)
+				if len(configs) > 0 {
+					cfgJSON, _ := json.Marshal(configs)
+					_, _ = h.pool.Exec(r.Context(), `
+						UPDATE panels SET cached_configs = $1, latency_ms = $2, updated_at = NOW() WHERE id = $3
+					`, cfgJSON, avgPing, pid)
+				}
+			}
+		}
+	}
+	h.ListResellerHosts(w, r)
+}

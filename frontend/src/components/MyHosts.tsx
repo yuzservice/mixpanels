@@ -8,19 +8,32 @@ import {
   GripVertical,
   Info,
   Sparkles,
+  RefreshCw,
+  FolderKanban,
 } from 'lucide-react';
-import { api, ResellerHostItem } from '../api/client';
+import { api, PanelGroup, ResellerHostItem } from '../api/client';
 
 interface Props {
+  panelGroups: PanelGroup[];
   onNotify: (type: 'ok' | 'err', msg: string) => void;
 }
 
-export default function MyHosts({ onNotify }: Props) {
+export default function MyHosts({ panelGroups, onNotify }: Props) {
   const [hosts, setHosts] = useState<ResellerHostItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState('');
+  const [selectedGroupId, setSelectedGroupId] = useState<string>(() =>
+    panelGroups.length > 0 ? panelGroups[0].id : 'all',
+  );
   const [panelFilter, setPanelFilter] = useState<string>('all');
+
+  useEffect(() => {
+    if (selectedGroupId !== 'all' && !panelGroups.some((g) => g.id === selectedGroupId)) {
+      setSelectedGroupId(panelGroups.length > 0 ? panelGroups[0].id : 'all');
+    }
+  }, [panelGroups, selectedGroupId]);
 
   const loadHosts = async () => {
     setLoading(true);
@@ -38,17 +51,42 @@ export default function MyHosts({ onNotify }: Props) {
     loadHosts();
   }, []);
 
+  const handleRefreshConfigs = async () => {
+    setRefreshing(true);
+    try {
+      const list = await api.refreshResellerHosts();
+      setHosts(list);
+      onNotify('ok', 'لیست کانفیگ‌ها و پینگ هاست‌ها بروزرسانی شد.');
+    } catch (err: unknown) {
+      onNotify('err', err instanceof Error ? err.message : 'خطا در بروزرسانی کانفیگ‌ها');
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const activeGroup = useMemo(
+    () => panelGroups.find((g) => g.id === selectedGroupId) || null,
+    [panelGroups, selectedGroupId],
+  );
+
+  const groupScopedHosts = useMemo(() => {
+    if (!activeGroup) return hosts;
+    const allowed = new Set(activeGroup.panel_ids || []);
+    return hosts.filter((h) => allowed.has(h.panel_id));
+  }, [hosts, activeGroup]);
+
   const panelNames = useMemo(() => {
     const m = new Map<string, string>();
-    for (const h of hosts) m.set(h.panel_id, h.panel_name);
+    for (const h of groupScopedHosts) m.set(h.panel_id, h.panel_name);
     return Array.from(m.entries());
-  }, [hosts]);
+  }, [groupScopedHosts]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return hosts
       .map((h, idx) => ({ ...h, _idx: idx }))
       .filter((h) => {
+        if (activeGroup && !(activeGroup.panel_ids || []).includes(h.panel_id)) return false;
         if (panelFilter !== 'all' && h.panel_id !== panelFilter) return false;
         if (!q) return true;
         return (
@@ -58,19 +96,22 @@ export default function MyHosts({ onNotify }: Props) {
           h.address.toLowerCase().includes(q)
         );
       });
-  }, [hosts, search, panelFilter]);
+  }, [hosts, activeGroup, search, panelFilter]);
 
   const updateAt = (idx: number, patch: Partial<ResellerHostItem>) => {
     setHosts((prev) => prev.map((item, i) => (i === idx ? { ...item, ...patch } : item)));
   };
 
-  const moveItem = (idx: number, dir: -1 | 1) => {
-    const target = idx + dir;
-    if (target < 0 || target >= hosts.length) return;
+  const moveFilteredItem = (filteredPos: number, dir: -1 | 1) => {
+    const targetPos = filteredPos + dir;
+    if (targetPos < 0 || targetPos >= filtered.length) return;
+    const idxA = filtered[filteredPos]._idx;
+    const idxB = filtered[targetPos]._idx;
     setHosts((prev) => {
       const copy = [...prev];
-      const [moved] = copy.splice(idx, 1);
-      copy.splice(target, 0, moved);
+      const temp = copy[idxA];
+      copy[idxA] = copy[idxB];
+      copy[idxB] = temp;
       return copy.map((h, i) => ({ ...h, sort_order: i }));
     });
   };
@@ -109,7 +150,7 @@ export default function MyHosts({ onNotify }: Props) {
             <Info className="h-4 w-4 text-slate-400" />
           </div>
           <p className="text-xs font-light text-slate-300">
-            نام، ترتیب و وضعیت فعال/غیرفعال سرورها را برای حساب خودتان تغییر دهید. این تغییرات فقط برای کاربران شما در لینک اشتراک اعمال می‌شوند.
+            بر اساس گروه‌های تامین‌کننده‌ای که ساخته‌اید، نام، ترتیب نمایش و وضعیت فعال/غیرفعال هر کانفیگ را در لینک ساب کاربران خود تنظیم کنید.
           </p>
           <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-slate-400">
             <span className="flex items-center gap-1 text-indigo-300">
@@ -122,6 +163,15 @@ export default function MyHosts({ onNotify }: Props) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={refreshing}
+            onClick={handleRefreshConfigs}
+            className="flex items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/10 px-3.5 py-2 text-xs font-medium text-sky-300 hover:bg-sky-500/20 disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+            {refreshing ? 'در حال دریافت...' : 'بروزرسانی کانفیگ‌ها'}
+          </button>
           <button
             type="button"
             onClick={handleReset}
@@ -140,9 +190,49 @@ export default function MyHosts({ onNotify }: Props) {
         </div>
       </div>
 
+      {/* Group Selector Pills */}
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-800 bg-slate-900/60 p-3.5">
+        <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-300 ml-1">
+          <FolderKanban className="h-4 w-4 text-indigo-400" /> گروه تامین‌کننده:
+        </span>
+        {panelGroups.map((pg) => (
+          <button
+            key={pg.id}
+            type="button"
+            onClick={() => {
+              setSelectedGroupId(pg.id);
+              setPanelFilter('all');
+            }}
+            className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition ${
+              selectedGroupId === pg.id
+                ? 'bg-indigo-600 text-white'
+                : 'border border-slate-700 bg-slate-950 text-slate-300 hover:bg-slate-800'
+            }`}
+          >
+            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: pg.color }} />
+            <span>{pg.name}</span>
+            <span className="opacity-75 tabular-nums">({pg.panel_ids.length})</span>
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={() => {
+            setSelectedGroupId('all');
+            setPanelFilter('all');
+          }}
+          className={`rounded-xl px-3 py-1.5 text-xs font-medium transition ${
+            selectedGroupId === 'all'
+              ? 'bg-indigo-600 text-white'
+              : 'border border-slate-700 bg-slate-950 text-slate-300 hover:bg-slate-800'
+          }`}
+        >
+          همه پنل‌ها ({hosts.length})
+        </button>
+      </div>
+
       {/* Filter & Search Bar */}
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-3.5">
-        <div className="relative flex-1 min-w-[220px]">
+        <div className="relative flex-1 min-w-[200px]">
           <Search className="pointer-events-none absolute right-3 top-2.5 h-4 w-4 text-slate-500" />
           <input
             placeholder="جستجوی هاست‌ها..."
@@ -156,25 +246,34 @@ export default function MyHosts({ onNotify }: Props) {
           onChange={(e) => setPanelFilter(e.target.value)}
           className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-medium"
         >
-          <option value="all">همه پنل‌ها ({hosts.length})</option>
+          <option value="all">همه پنل‌های این گروه ({groupScopedHosts.length})</option>
           {panelNames.map(([id, name]) => (
             <option key={id} value={id}>{name}</option>
           ))}
         </select>
       </div>
 
-      {/* 2-Column Host Cards Grid (PasarGuard-style + Ping & Panel badge) */}
+      {/* 2-Column Host Cards Grid */}
       {loading ? (
         <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-8 text-center text-xs text-slate-400">
           در حال دریافت لیست کانفیگ‌ها...
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-8 text-center text-xs text-slate-400">
-          هاستی یافت نشد.
+        <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/50 p-8 text-center text-xs text-slate-400">
+          <p>هنوز کانفیگی برای پنل‌های این گروه کش نشده است.</p>
+          <button
+            type="button"
+            disabled={refreshing}
+            onClick={handleRefreshConfigs}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+            دریافت فوری کانفیگ‌ها
+          </button>
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
-          {filtered.map((h) => (
+          {filtered.map((h, fPos) => (
             <div
               key={`${h.panel_id}|${h.original_remark}|${h._idx}`}
               className={`space-y-3 rounded-2xl border p-4 transition ${
@@ -184,6 +283,9 @@ export default function MyHosts({ onNotify }: Props) {
               }`}
             >
               <div className="flex items-center gap-2">
+                <span className="shrink-0 rounded-lg bg-slate-800 px-2 py-1 text-[10px] font-bold text-slate-300 tabular-nums">
+                  #{fPos + 1}
+                </span>
                 <input
                   dir="ltr"
                   value={h.custom_remark}
@@ -194,7 +296,6 @@ export default function MyHosts({ onNotify }: Props) {
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
                 <div className="flex flex-wrap items-center gap-2">
-                  {/* Toggle switch */}
                   <button
                     type="button"
                     onClick={() => updateAt(h._idx, { is_enabled: !h.is_enabled })}
@@ -221,12 +322,11 @@ export default function MyHosts({ onNotify }: Props) {
                   </span>
                 </div>
 
-                {/* Reorder buttons */}
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
-                    onClick={() => moveItem(h._idx, -1)}
-                    disabled={h._idx === 0}
+                    onClick={() => moveFilteredItem(fPos, -1)}
+                    disabled={fPos === 0}
                     className="rounded-lg border border-slate-700 bg-slate-950 p-1.5 text-slate-300 hover:bg-slate-800 disabled:opacity-30"
                     title="انتقال به بالا"
                   >
@@ -234,8 +334,8 @@ export default function MyHosts({ onNotify }: Props) {
                   </button>
                   <button
                     type="button"
-                    onClick={() => moveItem(h._idx, 1)}
-                    disabled={h._idx === hosts.length - 1}
+                    onClick={() => moveFilteredItem(fPos, 1)}
+                    disabled={fPos === filtered.length - 1}
                     className="rounded-lg border border-slate-700 bg-slate-950 p-1.5 text-slate-300 hover:bg-slate-800 disabled:opacity-30"
                     title="انتقال به پایین"
                   >

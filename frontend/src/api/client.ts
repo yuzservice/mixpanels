@@ -322,6 +322,7 @@ export const api = {
   saveResellerHosts: (hosts: ResellerHostItem[]) =>
     req<{ saved: number }>('/api/reseller/hosts', { method: 'PUT', body: JSON.stringify({ hosts }) }),
   resetResellerHosts: () => req<{ reset: boolean }>('/api/reseller/hosts/reset', { method: 'POST' }),
+  refreshResellerHosts: () => req<ResellerHostItem[]>('/api/reseller/hosts/refresh', { method: 'POST' }).then((d) => d || []),
   adminListTopups: () => req<TopupRequest[]>('/api/admin/topups').then((d) => d || []),
   adminResolveTopup: (id: string, payload: unknown) => req('/api/admin/topups/' + id + '/resolve', { method: 'POST', body: JSON.stringify(payload) }),
   adminListSubDomains: () => req<SubDomain[]>('/api/admin/sub-domains').then((d) => d || []),

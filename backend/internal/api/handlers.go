@@ -90,6 +90,7 @@ func NewRouter(
 			r.Get("/reseller/hosts", h.ListResellerHosts)
 			r.Put("/reseller/hosts", h.SaveResellerHosts)
 			r.Post("/reseller/hosts/reset", h.ResetResellerHosts)
+			r.Post("/reseller/hosts/refresh", h.RefreshResellerHosts)
 
 			r.Get("/admin/topups", h.AdminListTopups)
 			r.Post("/admin/topups/{id}/resolve", h.AdminResolveTopup)

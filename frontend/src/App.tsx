@@ -1008,7 +1008,7 @@ export default function App() {
         )}
 
         {tab === 'hosts' && me.role === 'reseller' && (
-          <MyHosts onNotify={notify} />
+          <MyHosts panelGroups={panelGroups} onNotify={notify} />
         )}
 
         {tab === 'panels' && (
