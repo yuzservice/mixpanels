@@ -16,7 +16,9 @@ fi
 case "${1:-help}" in
   update)
     echo "==> Pulling latest changes from GitHub..."
-    git pull --ff-only
+    git config core.fileMode false
+    git fetch origin main
+    git reset --hard origin/main
     echo "==> Rebuilding and restarting containers..."
     docker compose "${COMPOSE_ARGS[@]}" up -d --build --remove-orphans
     echo "==> MixPanel updated!"

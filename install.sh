@@ -52,9 +52,12 @@ fi
 
 echo "==> [2/5] Cloning / updating MixPanel repository..."
 if [[ -d "$INSTALL_DIR/.git" ]]; then
-  git -C "$INSTALL_DIR" pull --ff-only
+  git -C "$INSTALL_DIR" config core.fileMode false
+  git -C "$INSTALL_DIR" fetch origin main
+  git -C "$INSTALL_DIR" reset --hard origin/main
 else
   git clone "$REPO_URL" "$INSTALL_DIR"
+  git -C "$INSTALL_DIR" config core.fileMode false
 fi
 
 cd "$INSTALL_DIR"
