@@ -75,8 +75,9 @@ if [[ ! -f .env ]]; then
   echo "Generated fresh .env with secure random keys."
 fi
 
-echo "==> [4/5] Installing 'submix' CLI..."
+echo "==> [4/5] Installing 'mixpanel' CLI..."
 chmod +x "$INSTALL_DIR/scripts/submix-cli.sh"
+ln -sf "$INSTALL_DIR/scripts/submix-cli.sh" /usr/local/bin/mixpanel
 ln -sf "$INSTALL_DIR/scripts/submix-cli.sh" /usr/local/bin/submix
 
 echo "==> [5/5] Building & starting MixPanel (with Caddy Auto-SSL)..."
@@ -87,5 +88,5 @@ echo "============================================"
 echo " MixPanel installed successfully!"
 echo " Dashboard: http://$(hostname -I | awk '{print $1}'):3000"
 echo " API:       http://$(hostname -I | awk '{print $1}'):8080/api/health"
-echo " CLI:       submix update | status | logs | backup | restart"
+echo " CLI:       mixpanel update | status | logs | backup | restart"
 echo "============================================"

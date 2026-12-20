@@ -38,6 +38,6 @@ case "${1:-help}" in
     ;;
   *)
     echo "MixPanel CLI"
-    echo "Usage: submix {update|status|logs [service]|restart|backup}"
+    echo "Usage: mixpanel {update|status|logs [service]|restart|backup}"
     ;;
 esac
