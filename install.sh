@@ -22,15 +22,14 @@ if ! command -v docker &>/dev/null; then
   systemctl enable --now docker
 fi
 
-# Auto-configure working Iran Docker registry mirrors if Docker Hub is blocked (403)
-HUB_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 6 https://registry-1.docker.io/v2/library/alpine/manifests/latest || echo "000")
-if [[ "$HUB_CODE" == "403" || "$HUB_CODE" == "000" ]] && ! grep -q "registry-mirrors" /etc/docker/daemon.json 2>/dev/null; then
-  echo "==> Docker Hub blocked ($HUB_CODE); probing working Iran registry mirrors..."
+# Ensure Docker can pull from Docker Hub; if blocked (403 in Iran), configure working Iran mirrors
+if ! docker pull -q alpine:3.21 >/dev/null 2>&1; then
+  echo "==> Direct Docker Hub pull failed (403/blocked); probing working Iran registry mirrors..."
   MIRRORS=()
-  for m in "https://docker.arvancloud.ir" "https://mirror-docker.runflare.com" "https://focker.ir" "https://docker.iranserver.com" "https://registry.docker.ir"; do
-    MCODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 4 "${m}/v2/" || echo "000")
+  for m in "https://docker.arvancloud.ir" "https://mirror-docker.runflare.com" "https://focker.ir" "https://docker.iranserver.com" "https://registry.docker.ir" "https://hub.hamdocker.ir"; do
+    MCODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 "${m}/v2/" || echo "000")
     if [[ "$MCODE" == "200" || "$MCODE" == "401" ]]; then
-      echo "    + Using mirror: $m"
+      echo "    + Working mirror: $m"
       MIRRORS+=("\"$m\"")
     fi
   done
