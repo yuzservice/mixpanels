@@ -1,0 +1,463 @@
+package service
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"net"
+	"net/url"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+type CachedConfig struct {
+	Remark    string `json:"remark"`
+	Protocol  string `json:"protocol"`
+	Address   string `json:"address"`
+	Port      int    `json:"port"`
+	LatencyMS int    `json:"latency_ms"`
+}
+
+// ParseAndPingConfigs extracts individual VPN configs from raw subscription links/JSON
+// and measures real V2Ray HTTP 204 delay via Xray-core (with TCP fallback if xray binary is unavailable).
+func ParseAndPingConfigs(ctx context.Context, rawLinks []string) ([]CachedConfig, int) {
+	var items []probedItem
+	for _, raw := range rawLinks {
+		line := strings.TrimSpace(raw)
+		if line == "" {
+			continue
+		}
+		if strings.HasPrefix(line, "[") || strings.HasPrefix(line, "{") {
+			items = append(items, parseXrayJSONItems(line)...)
+			continue
+		}
+		if cfg, ok := parseURIConfig(line); ok {
+			items = append(items, probedItem{
+				Config:   cfg,
+				Outbound: buildURIOutbound(line, cfg),
+			})
+		}
+	}
+
+	if len(items) == 0 {
+		return nil, 0
+	}
+
+	if res, avg := xrayPingAll(ctx, items); avg >= 0 && res != nil {
+		return res, avg
+	}
+
+	parsed := make([]CachedConfig, len(items))
+	for i, it := range items {
+		parsed[i] = it.Config
+	}
+
+	// Fallback if xray binary is missing outside Docker
+	type target struct {
+		host string
+		port int
+	}
+	uniqueTargets := make(map[string]target)
+	for _, c := range parsed {
+		if c.Address != "" && c.Port > 0 {
+			key := net.JoinHostPort(c.Address, strconv.Itoa(c.Port))
+			uniqueTargets[key] = target{host: c.Address, port: c.Port}
+		}
+	}
+
+	latencies := make(map[string]int, len(uniqueTargets))
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, 10)
+
+	for key := range uniqueTargets {
+		wg.Add(1)
+		go func(addr string) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+
+			ms := tcpPing(ctx, addr, 2500*time.Millisecond)
+			mu.Lock()
+			latencies[addr] = ms
+			mu.Unlock()
+		}(key)
+	}
+	wg.Wait()
+
+	totalMS := 0
+	reachableCount := 0
+	for i := range parsed {
+		if parsed[i].Address != "" && parsed[i].Port > 0 {
+			key := net.JoinHostPort(parsed[i].Address, strconv.Itoa(parsed[i].Port))
+			if ms, ok := latencies[key]; ok {
+				parsed[i].LatencyMS = ms
+				if ms > 0 {
+					totalMS += ms
+					reachableCount++
+				}
+			}
+		} else {
+			parsed[i].LatencyMS = -1
+		}
+	}
+
+	avgMS := 0
+	if reachableCount > 0 {
+		avgMS = totalMS / reachableCount
+	}
+	return parsed, avgMS
+}
+
+func tcpPing(ctx context.Context, addr string, timeout time.Duration) int {
+	dialer := net.Dialer{Timeout: timeout}
+	start := time.Now()
+	conn, err := dialer.DialContext(ctx, "tcp", addr)
+	if err != nil {
+		return -1
+	}
+	_ = conn.Close()
+	ms := int(time.Since(start).Milliseconds())
+	if ms < 1 {
+		ms = 1
+	}
+	return ms
+}
+
+type xrayOutbound struct {
+	Protocol string `json:"protocol"`
+	Tag      string `json:"tag"`
+	Settings struct {
+		Vnext []struct {
+			Address string `json:"address"`
+			Port    int    `json:"port"`
+		} `json:"vnext"`
+		Servers []struct {
+			Address string `json:"address"`
+			Port    int    `json:"port"`
+		} `json:"servers"`
+	} `json:"settings"`
+}
+
+type xrayProfile struct {
+	Remarks   string         `json:"remarks"`
+	Outbounds []xrayOutbound `json:"outbounds"`
+}
+
+func parseXrayJSONItems(raw string) []probedItem {
+	var rawProfiles []json.RawMessage
+	if strings.HasPrefix(raw, "[") {
+		if err := json.Unmarshal([]byte(raw), &rawProfiles); err != nil {
+			return nil
+		}
+	} else {
+		rawProfiles = append(rawProfiles, json.RawMessage(raw))
+	}
+
+	var out []probedItem
+	for _, rp := range rawProfiles {
+		var prof struct {
+			Remarks   string            `json:"remarks"`
+			Outbounds []json.RawMessage `json:"outbounds"`
+		}
+		if json.Unmarshal(rp, &prof) != nil {
+			continue
+		}
+		remark := strings.TrimSpace(prof.Remarks)
+		for _, obRaw := range prof.Outbounds {
+			var obMeta xrayOutbound
+			if json.Unmarshal(obRaw, &obMeta) != nil {
+				continue
+			}
+			if obMeta.Protocol == "freedom" || obMeta.Protocol == "blackhole" || obMeta.Protocol == "dns" {
+				continue
+			}
+			var obMap map[string]any
+			if json.Unmarshal(obRaw, &obMap) != nil {
+				continue
+			}
+			addr, port := "", 0
+			if len(obMeta.Settings.Vnext) > 0 {
+				addr = obMeta.Settings.Vnext[0].Address
+				port = obMeta.Settings.Vnext[0].Port
+			} else if len(obMeta.Settings.Servers) > 0 {
+				addr = obMeta.Settings.Servers[0].Address
+				port = obMeta.Settings.Servers[0].Port
+			}
+			if remark == "" {
+				remark = addr
+			}
+			out = append(out, probedItem{
+				Config: CachedConfig{
+					Remark:   remark,
+					Protocol: obMeta.Protocol,
+					Address:  addr,
+					Port:     port,
+				},
+				Outbound: obMap,
+			})
+			break
+		}
+	}
+	return out
+}
+
+func parseXrayJSONConfigs(raw string) []CachedConfig {
+	var profiles []xrayProfile
+	if strings.HasPrefix(raw, "[") {
+		if err := json.Unmarshal([]byte(raw), &profiles); err != nil {
+			return nil
+		}
+	} else {
+		var single xrayProfile
+		if err := json.Unmarshal([]byte(raw), &single); err != nil {
+			return nil
+		}
+		profiles = append(profiles, single)
+	}
+
+	var out []CachedConfig
+	for _, prof := range profiles {
+		remark := strings.TrimSpace(prof.Remarks)
+		var chosen *xrayOutbound
+		for i := range prof.Outbounds {
+			ob := &prof.Outbounds[i]
+			if ob.Protocol == "freedom" || ob.Protocol == "blackhole" || ob.Protocol == "dns" {
+				continue
+			}
+			chosen = ob
+			break
+		}
+		if chosen == nil {
+			continue
+		}
+		addr, port := "", 0
+		if len(chosen.Settings.Vnext) > 0 {
+			addr = chosen.Settings.Vnext[0].Address
+			port = chosen.Settings.Vnext[0].Port
+		} else if len(chosen.Settings.Servers) > 0 {
+			addr = chosen.Settings.Servers[0].Address
+			port = chosen.Settings.Servers[0].Port
+		}
+		if remark == "" {
+			remark = addr
+		}
+		out = append(out, CachedConfig{
+			Remark:   remark,
+			Protocol: chosen.Protocol,
+			Address:  addr,
+			Port:     port,
+		})
+	}
+	return out
+}
+
+func parseURIConfig(line string) (CachedConfig, bool) {
+	if strings.HasPrefix(line, "vmess://") {
+		b64 := strings.TrimPrefix(line, "vmess://")
+		decoded, err := decodeBase64Any(b64)
+		if err != nil {
+			return CachedConfig{}, false
+		}
+		var v struct {
+			Add  string `json:"add"`
+			Port any    `json:"port"`
+			PS   string `json:"ps"`
+		}
+		if json.Unmarshal(decoded, &v) != nil || v.Add == "" {
+			return CachedConfig{}, false
+		}
+		port := 0
+		switch p := v.Port.(type) {
+		case float64:
+			port = int(p)
+		case string:
+			port, _ = strconv.Atoi(p)
+		}
+		remark := strings.TrimSpace(v.PS)
+		if remark == "" {
+			remark = v.Add
+		}
+		return CachedConfig{Remark: remark, Protocol: "vmess", Address: v.Add, Port: port}, true
+	}
+
+	u, err := url.Parse(line)
+	if err != nil || u.Scheme == "" {
+		return CachedConfig{}, false
+	}
+	remark, _ := url.QueryUnescape(u.Fragment)
+	remark = strings.TrimSpace(remark)
+	host := u.Hostname()
+	port, _ := strconv.Atoi(u.Port())
+
+	// Handle ss://base64#remark where host/port is inside base64
+	if u.Scheme == "ss" && host == "" && u.User != nil {
+		if decoded, err := decodeBase64Any(u.User.Username()); err == nil {
+			parts := strings.SplitN(string(decoded), "@", 2)
+			if len(parts) == 2 {
+				if h, pStr, err := net.SplitHostPort(parts[1]); err == nil {
+					host = h
+					port, _ = strconv.Atoi(pStr)
+				}
+			}
+		}
+	}
+
+	if host == "" {
+		return CachedConfig{}, false
+	}
+	if remark == "" {
+		remark = host
+	}
+	return CachedConfig{
+		Remark:   remark,
+		Protocol: strings.ToLower(u.Scheme),
+		Address:  host,
+		Port:     port,
+	}, true
+}
+
+func decodeBase64Any(s string) ([]byte, error) {
+	s = strings.TrimSpace(s)
+	if b, err := base64.StdEncoding.DecodeString(s); err == nil {
+		return b, nil
+	}
+	if b, err := base64.RawStdEncoding.DecodeString(s); err == nil {
+		return b, nil
+	}
+	return base64.RawURLEncoding.DecodeString(s)
+}
+
+type HostOverride struct {
+	CustomRemark string
+	IsEnabled    bool
+	SortOrder    int
+}
+
+type PanelLinkItem struct {
+	PanelID string
+	RawLink string
+}
+
+// ApplyHostOverrides filters, renames (supporting {USERNAME}, {DATA_LEFT}, {DAYS_LEFT}),
+// and sorts subscription configs according to the reseller's host overrides.
+func ApplyHostOverrides(items []PanelLinkItem, overrides map[string]HostOverride, username, dataLeft, daysLeft string) []string {
+	type outItem struct {
+		text  string
+		order int
+		idx   int
+	}
+	replaceVars := func(s string) string {
+		r := strings.NewReplacer(
+			"{USERNAME}", username,
+			"{DATA_LEFT}", dataLeft,
+			"{DAYS_LEFT}", daysLeft,
+		)
+		return r.Replace(s)
+	}
+
+	var results []outItem
+	seq := 0
+	for _, it := range items {
+		line := strings.TrimSpace(it.RawLink)
+		if line == "" {
+			continue
+		}
+		if strings.HasPrefix(line, "[") || strings.HasPrefix(line, "{") {
+			var profiles []map[string]any
+			if strings.HasPrefix(line, "[") {
+				if json.Unmarshal([]byte(line), &profiles) != nil {
+					results = append(results, outItem{text: line, order: 100000 + seq, idx: seq})
+					seq++
+					continue
+				}
+			} else {
+				var single map[string]any
+				if json.Unmarshal([]byte(line), &single) != nil {
+					results = append(results, outItem{text: line, order: 100000 + seq, idx: seq})
+					seq++
+					continue
+				}
+				profiles = append(profiles, single)
+			}
+			for _, prof := range profiles {
+				origRemark, _ := prof["remarks"].(string)
+				origRemark = strings.TrimSpace(origRemark)
+				order := 100000 + seq
+				if ov, ok := overrides[it.PanelID+"|"+origRemark]; ok {
+					if !ov.IsEnabled {
+						seq++
+						continue
+					}
+					prof["remarks"] = replaceVars(ov.CustomRemark)
+					order = ov.SortOrder
+				}
+				if b, err := json.Marshal(prof); err == nil {
+					results = append(results, outItem{text: string(b), order: order, idx: seq})
+				}
+				seq++
+			}
+			continue
+		}
+
+		// URI links: vless://, trojan://, ss://, vmess://
+		if cfg, ok := parseURIConfig(line); ok {
+			order := 100000 + seq
+			if ov, hasOv := overrides[it.PanelID+"|"+cfg.Remark]; hasOv {
+				if !ov.IsEnabled {
+					seq++
+					continue
+				}
+				newRemark := replaceVars(ov.CustomRemark)
+				order = ov.SortOrder
+				line = rewriteURIRemark(line, newRemark)
+			}
+			results = append(results, outItem{text: line, order: order, idx: seq})
+			seq++
+			continue
+		}
+
+		results = append(results, outItem{text: line, order: 100000 + seq, idx: seq})
+		seq++
+	}
+
+	sort.SliceStable(results, func(i, j int) bool {
+		if results[i].order != results[j].order {
+			return results[i].order < results[j].order
+		}
+		return results[i].idx < results[j].idx
+	})
+
+	out := make([]string, len(results))
+	for i, r := range results {
+		out[i] = r.text
+	}
+	return out
+}
+
+func rewriteURIRemark(line, newRemark string) string {
+	if strings.HasPrefix(line, "vmess://") {
+		b64 := strings.TrimPrefix(line, "vmess://")
+		decoded, err := decodeBase64Any(b64)
+		if err != nil {
+			return line
+		}
+		var m map[string]any
+		if json.Unmarshal(decoded, &m) != nil {
+			return line
+		}
+		m["ps"] = newRemark
+		b, err := json.Marshal(m)
+		if err != nil {
+			return line
+		}
+		return "vmess://" + base64.StdEncoding.EncodeToString(b)
+	}
+	if idx := strings.Index(line, "#"); idx != -1 {
+		return line[:idx] + "#" + url.QueryEscape(newRemark)
+	}
+	return line + "#" + url.QueryEscape(newRemark)
+}

@@ -1,0 +1,786 @@
+package api
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
+	"github.com/go-chi/cors"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/submix/submix/backend/internal/auth"
+	"github.com/submix/submix/backend/internal/crypto"
+	"github.com/submix/submix/backend/internal/models"
+	"github.com/submix/submix/backend/internal/panels"
+	"github.com/submix/submix/backend/internal/service"
+)
+
+type Handler struct {
+	pool                  *pgxpool.Pool
+	cipher                *crypto.Cipher
+	syncSvc               *service.SyncService
+	walletSvc             *service.WalletService
+	marketplaceSvc        *service.MarketplaceService
+	jwtSecret             string
+	allowPrivatePanelURLs bool
+}
+
+func NewRouter(
+	pool *pgxpool.Pool,
+	cipher *crypto.Cipher,
+	syncSvc *service.SyncService,
+	walletSvc *service.WalletService,
+	marketplaceSvc *service.MarketplaceService,
+	jwtSecret string,
+	allowPrivate bool,
+) http.Handler {
+	h := &Handler{
+		pool:                  pool,
+		cipher:                cipher,
+		syncSvc:               syncSvc,
+		walletSvc:             walletSvc,
+		marketplaceSvc:        marketplaceSvc,
+		jwtSecret:             jwtSecret,
+		allowPrivatePanelURLs: allowPrivate,
+	}
+
+	r := chi.NewRouter()
+	r.Use(middleware.Logger)
+	r.Use(middleware.Recoverer)
+	r.Use(cors.Handler(cors.Options{
+		AllowedOrigins: []string{"*"},
+		AllowedMethods: []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+		AllowedHeaders: []string{"Accept", "Authorization", "Content-Type", "X-API-Key"},
+	}))
+
+	r.Get("/sub/{token}", h.ServeUnifiedSub)
+
+	r.Route("/api", func(r chi.Router) {
+		r.Get("/health", h.Health)
+		r.Get("/sub-domains/verify", h.VerifySubDomainCaddy)
+		r.Post("/auth/login", h.Login)
+		r.Post("/auth/register", h.Register)
+
+		r.Group(func(r chi.Router) {
+			r.Use(func(next http.Handler) http.Handler {
+				return auth.RequireAuthOrAPIKey(h.jwtSecret, h.pool, next)
+			})
+
+			r.Get("/auth/me", h.Me)
+
+			r.Get("/panels", h.ListPanels)
+			r.Post("/panels", h.CreatePanel)
+			r.Put("/panels/{id}", h.UpdatePanel)
+			r.Patch("/panels/{id}/price", h.UpdatePanelPrice)
+			r.Delete("/panels/{id}", h.DeletePanel)
+			r.Post("/panels/{id}/test", h.TestPanel)
+			r.Get("/panels/{id}/inbounds", h.ListPanelInbounds)
+
+			r.Get("/panel-groups", h.ListPanelGroups)
+			r.Post("/panel-groups", h.CreatePanelGroup)
+			r.Put("/panel-groups/{id}", h.UpdatePanelGroup)
+			r.Delete("/panel-groups/{id}", h.DeletePanelGroup)
+
+			r.Get("/reseller/stats", h.ResellerStats)
+			r.Get("/reseller/topups", h.ListResellerTopups)
+			r.Post("/reseller/topups", h.CreateResellerTopup)
+			r.Get("/reseller/hosts", h.ListResellerHosts)
+			r.Put("/reseller/hosts", h.SaveResellerHosts)
+			r.Post("/reseller/hosts/reset", h.ResetResellerHosts)
+
+			r.Get("/admin/topups", h.AdminListTopups)
+			r.Post("/admin/topups/{id}/resolve", h.AdminResolveTopup)
+			r.Get("/admin/sub-domains", h.AdminListSubDomains)
+			r.Post("/admin/sub-domains", h.AdminCreateSubDomain)
+			r.Patch("/admin/sub-domains/{id}", h.AdminToggleSubDomain)
+			r.Post("/admin/sub-domains/{id}/rotate", h.AdminRotateSubDomainUsers)
+			r.Delete("/admin/sub-domains/{id}", h.AdminDeleteSubDomain)
+
+			r.Get("/users", h.ListUsers)
+			r.Post("/users", h.CreateUser)
+			r.Post("/users/bulk", h.BulkUsers)
+			r.Post("/users/bulk-async", h.BulkUsersAsync)
+			r.Put("/users/{id}", h.UpdateUser)
+			r.Delete("/users/{id}", h.DeleteUser)
+			r.Post("/users/{id}/sync", h.SyncUser)
+			r.Post("/users/{id}/reset", h.ResetUserTraffic)
+			r.Post("/users/{id}/renew", h.RenewUser)
+
+			r.Get("/jobs", h.ListBulkJobs)
+			r.Get("/jobs/{id}", h.GetBulkJob)
+
+			r.Get("/groups", h.ListGroups)
+			r.Post("/groups", h.CreateGroup)
+			r.Delete("/groups/{id}", h.DeleteGroup)
+
+			r.Get("/wallet/{accountId}", h.GetWallet)
+			r.Post("/wallet/{accountId}/topup", h.TopupWallet)
+
+			r.Get("/marketplace/tiers", h.ListTiers)
+			r.Get("/marketplace/campaigns", h.ListCampaigns)
+
+			r.Get("/apikeys", h.ListAPIKeys)
+			r.Post("/apikeys", h.CreateAPIKey)
+			r.Delete("/apikeys/{id}", h.DeleteAPIKey)
+
+			r.Get("/supplier/stats", h.SupplierStats)
+			r.Get("/supplier/payouts", h.ListSupplierPayouts)
+			r.Post("/supplier/payouts", h.CreateSupplierPayout)
+
+			r.Get("/admin/accounts", h.AdminListAccounts)
+			r.Put("/admin/accounts/{id}", h.AdminUpdateAccount)
+			r.Post("/admin/tiers", h.AdminCreateTier)
+			r.Delete("/admin/tiers/{id}", h.AdminDeleteTier)
+			r.Post("/admin/campaigns", h.AdminCreateCampaign)
+			r.Delete("/admin/campaigns/{id}", h.AdminDeleteCampaign)
+			r.Get("/admin/payouts", h.AdminListPayouts)
+			r.Post("/admin/payouts/{id}/resolve", h.AdminResolvePayout)
+		})
+	})
+
+	return r
+}
+
+func (h *Handler) Health(w http.ResponseWriter, r *http.Request) {
+	if err := h.pool.Ping(r.Context()); err != nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]any{"status": "unhealthy", "error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"status": "ok", "service": "submix"})
+}
+
+func (h *Handler) ListPanels(w http.ResponseWriter, r *http.Request) {
+	claims := auth.ClaimsFromContext(r.Context())
+	query := `
+		SELECT p.id, p.supplier_id, a.name, p.name, p.panel_type, p.base_url, p.auth_type, p.price_per_gb, p.penalty_rate,
+		       p.quality_score, p.quality_status, p.latency_ms, p.uptime_pct, p.cached_inbounds, p.cached_configs, p.is_active, p.panel_options, p.last_health_check, COALESCE(p.last_error, ''), p.created_at
+		FROM panels p
+		JOIN accounts a ON a.id = p.supplier_id `
+	var args []any
+	if claims != nil && claims.Role == "supplier" {
+		query += `WHERE p.supplier_id = $1 `
+		args = append(args, claims.AccountID)
+	} else if claims != nil && claims.Role == "reseller" {
+		query += `WHERE p.is_active = TRUE `
+	}
+	query += `ORDER BY p.quality_score DESC, p.created_at DESC`
+
+	rows, err := h.pool.Query(r.Context(), query, args...)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	defer rows.Close()
+
+	var out []models.Panel
+	for rows.Next() {
+		var p models.Panel
+		if err := rows.Scan(
+			&p.ID, &p.SupplierID, &p.SupplierName, &p.Name, &p.PanelType, &p.BaseURL, &p.AuthType,
+			&p.PricePerGB, &p.PenaltyRate, &p.QualityScore, &p.QualityStatus, &p.LatencyMS, &p.UptimePct, &p.CachedInbounds, &p.CachedConfigs, &p.IsActive, &p.PanelOptions,
+			&p.LastHealthCheck, &p.LastError, &p.CreatedAt,
+		); err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		if claims != nil && claims.Role == "reseller" {
+			p.BaseURL = ""
+			p.LastError = ""
+		}
+		out = append(out, p)
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func (h *Handler) CreatePanel(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		SupplierID   string                  `json:"supplier_id"`
+		Name         string                  `json:"name"`
+		PanelType    string                  `json:"panel_type"`
+		BaseURL      string                  `json:"base_url"`
+		AuthType     string                  `json:"auth_type"`
+		Credentials  models.PanelCredentials `json:"credentials"`
+		PricePerGB   float64                 `json:"price_per_gb"`
+		PanelOptions map[string]any          `json:"panel_options"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	claims := auth.ClaimsFromContext(r.Context())
+	if claims != nil && claims.Role == "supplier" {
+		req.SupplierID = claims.AccountID
+	} else if req.SupplierID == "" {
+		req.SupplierID = "11111111-1111-1111-1111-111111111111"
+	}
+	if req.AuthType == "" {
+		req.AuthType = "password"
+	}
+	if err := panels.ValidatePanelURL(req.BaseURL, h.allowPrivatePanelURLs); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	credsJSON, _ := json.Marshal(req.Credentials)
+	encCreds, err := h.cipher.Encrypt(string(credsJSON))
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "encryption error")
+		return
+	}
+	optsJSON, _ := json.Marshal(req.PanelOptions)
+	if len(optsJSON) == 0 || string(optsJSON) == "null" {
+		optsJSON = []byte("{}")
+	}
+
+	var id string
+	err = h.pool.QueryRow(r.Context(), `
+		INSERT INTO panels (supplier_id, name, panel_type, base_url, auth_type, encrypted_credentials, price_per_gb, panel_options)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		RETURNING id
+	`, req.SupplierID, req.Name, req.PanelType, strings.TrimRight(req.BaseURL, "/"), req.AuthType, encCreds, req.PricePerGB, optsJSON).Scan(&id)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]string{"id": id})
+}
+
+func (h *Handler) UpdatePanel(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	var req struct {
+		Name         string                  `json:"name"`
+		PanelType    string                  `json:"panel_type"`
+		BaseURL      string                  `json:"base_url"`
+		AuthType     string                  `json:"auth_type"`
+		Credentials  models.PanelCredentials `json:"credentials"`
+		PricePerGB   float64                 `json:"price_per_gb"`
+		IsActive     bool                    `json:"is_active"`
+		PanelOptions map[string]any          `json:"panel_options"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	if err := panels.ValidatePanelURL(req.BaseURL, h.allowPrivatePanelURLs); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	optsJSON, _ := json.Marshal(req.PanelOptions)
+	if len(optsJSON) == 0 || string(optsJSON) == "null" {
+		optsJSON = []byte("{}")
+	}
+
+	hasNewCreds := req.Credentials.Username != "" || req.Credentials.Password != "" || req.Credentials.Token != ""
+	if hasNewCreds {
+		credsJSON, _ := json.Marshal(req.Credentials)
+		encCreds, err := h.cipher.Encrypt(string(credsJSON))
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "encryption error")
+			return
+		}
+		_, err = h.pool.Exec(r.Context(), `
+			UPDATE panels
+			SET name = $1, panel_type = $2, base_url = $3, auth_type = $4, encrypted_credentials = $5,
+			    price_per_gb = $6, is_active = $7, panel_options = $8, updated_at = NOW()
+			WHERE id = $9
+		`, req.Name, req.PanelType, strings.TrimRight(req.BaseURL, "/"), req.AuthType, encCreds, req.PricePerGB, req.IsActive, optsJSON, id)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+	} else {
+		_, err := h.pool.Exec(r.Context(), `
+			UPDATE panels
+			SET name = $1, panel_type = $2, base_url = $3, auth_type = $4,
+			    price_per_gb = $5, is_active = $6, panel_options = $7, updated_at = NOW()
+			WHERE id = $8
+		`, req.Name, req.PanelType, strings.TrimRight(req.BaseURL, "/"), req.AuthType, req.PricePerGB, req.IsActive, optsJSON, id)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"updated": id})
+}
+
+func (h *Handler) DeletePanel(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	if _, err := h.pool.Exec(r.Context(), `DELETE FROM panels WHERE id = $1`, id); err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"deleted": id})
+}
+
+func (h *Handler) TestPanel(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	prov, _, err := h.syncSvc.LoadProvider(r.Context(), id)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	inbounds, testErr := prov.ListInbounds(r.Context())
+
+	status, lastErr := "healthy", ""
+	if testErr != nil {
+		status, lastErr = "down", testErr.Error()
+	}
+	if len(inbounds) > 0 {
+		inbJSON, _ := json.Marshal(inbounds)
+		_, _ = h.pool.Exec(r.Context(), `
+			UPDATE panels SET quality_status = $1, cached_inbounds = $2, last_error = $3, last_health_check = NOW(), updated_at = NOW()
+			WHERE id = $4
+		`, status, inbJSON, lastErr, id)
+	} else {
+		_, _ = h.pool.Exec(r.Context(), `
+			UPDATE panels SET quality_status = $1, last_error = $2, last_health_check = NOW(), updated_at = NOW()
+			WHERE id = $3
+		`, status, lastErr, id)
+	}
+
+	configs, tcpLatency := h.syncSvc.ProbePanelConfigs(r.Context(), prov, id)
+	if len(configs) > 0 {
+		cfgJSON, _ := json.Marshal(configs)
+		_, _ = h.pool.Exec(r.Context(), `
+			UPDATE panels SET cached_configs = $1, latency_ms = $2, updated_at = NOW() WHERE id = $3
+		`, cfgJSON, tcpLatency, id)
+	}
+
+	if testErr != nil {
+		writeJSON(w, http.StatusBadGateway, map[string]any{"ok": false, "error": testErr.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "status": "healthy", "latency_ms": tcpLatency, "configs_count": len(configs)})
+}
+
+func (h *Handler) ListPanelInbounds(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	prov, _, err := h.syncSvc.LoadProvider(r.Context(), id)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	inbounds, err := prov.ListInbounds(r.Context())
+	if err != nil {
+		writeError(w, http.StatusBadGateway, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, inbounds)
+}
+
+func (h *Handler) ListUsers(w http.ResponseWriter, r *http.Request) {
+	resellerID := ""
+	if claims := auth.ClaimsFromContext(r.Context()); claims != nil && claims.Role == "reseller" {
+		resellerID = claims.AccountID
+	}
+	users, err := h.syncSvc.ListSubUsers(r.Context(), resellerID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, users)
+}
+
+func (h *Handler) CreateUser(w http.ResponseWriter, r *http.Request) {
+	var req service.CreateMultiPanelUserInput
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	if claims := auth.ClaimsFromContext(r.Context()); claims != nil && claims.Role == "reseller" {
+		req.ResellerID = claims.AccountID
+	} else if req.ResellerID == "" {
+		req.ResellerID = "22222222-2222-2222-2222-222222222222"
+	}
+	user, err := h.syncSvc.CreateMultiPanelUser(r.Context(), req)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusCreated, user)
+}
+
+func (h *Handler) UpdateUser(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	var req service.UpdateMultiPanelUserInput
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	user, err := h.syncSvc.UpdateMultiPanelUser(r.Context(), id, req)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, user)
+}
+
+func (h *Handler) DeleteUser(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	if err := h.syncSvc.DeleteMultiPanelUser(r.Context(), id); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"deleted": id})
+}
+
+func (h *Handler) SyncUser(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	user, err := h.syncSvc.SyncUserTraffic(r.Context(), id)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, user)
+}
+
+func (h *Handler) ResetUserTraffic(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	user, err := h.syncSvc.ResetUserTraffic(r.Context(), id)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, user)
+}
+
+func (h *Handler) RenewUser(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	var req service.RenewUserInput
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	user, err := h.syncSvc.RenewUser(r.Context(), id, req)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, user)
+}
+
+func (h *Handler) ListPanelGroups(w http.ResponseWriter, r *http.Request) {
+	claims := auth.ClaimsFromContext(r.Context())
+	query := `
+		SELECT pg.id, pg.owner_id, pg.is_recommended, pg.name, pg.color, pg.created_at,
+		       COALESCE(array_agg(pgm.panel_id::text) FILTER (WHERE pgm.panel_id IS NOT NULL), '{}')
+		FROM panel_groups pg
+		LEFT JOIN panel_group_members pgm ON pgm.group_id = pg.id `
+	var args []any
+	if claims != nil && claims.Role != "superadmin" {
+		query += `WHERE pg.is_recommended = TRUE OR pg.owner_id = $1 OR pg.owner_id IS NULL `
+		args = append(args, claims.AccountID)
+	}
+	query += `GROUP BY pg.id ORDER BY pg.is_recommended DESC, pg.name ASC`
+
+	rows, err := h.pool.Query(r.Context(), query, args...)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	defer rows.Close()
+	var out []models.PanelGroup
+	for rows.Next() {
+		var g models.PanelGroup
+		if err := rows.Scan(&g.ID, &g.OwnerID, &g.IsRecommended, &g.Name, &g.Color, &g.CreatedAt, &g.PanelIDs); err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		out = append(out, g)
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func (h *Handler) CreatePanelGroup(w http.ResponseWriter, r *http.Request) {
+	claims := auth.ClaimsFromContext(r.Context())
+	var req struct {
+		Name          string   `json:"name"`
+		Color         string   `json:"color"`
+		PanelIDs      []string `json:"panel_ids"`
+		IsRecommended bool     `json:"is_recommended"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || strings.TrimSpace(req.Name) == "" {
+		writeError(w, http.StatusBadRequest, "name is required")
+		return
+	}
+	if req.Color == "" {
+		req.Color = "#0ea5e9"
+	}
+	isRec := false
+	var ownerID *string
+	if claims != nil {
+		ownerID = &claims.AccountID
+		if claims.Role == "superadmin" && req.IsRecommended {
+			isRec = true
+		}
+	}
+	var id string
+	err := h.pool.QueryRow(r.Context(), `
+		INSERT INTO panel_groups (owner_id, is_recommended, name, color) VALUES ($1, $2, $3, $4) RETURNING id
+	`, ownerID, isRec, strings.TrimSpace(req.Name), req.Color).Scan(&id)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	for _, pid := range req.PanelIDs {
+		_, _ = h.pool.Exec(r.Context(), `
+			INSERT INTO panel_group_members (group_id, panel_id) VALUES ($1, $2) ON CONFLICT DO NOTHING
+		`, id, pid)
+	}
+	writeJSON(w, http.StatusCreated, map[string]string{"id": id})
+}
+
+func (h *Handler) UpdatePanelGroup(w http.ResponseWriter, r *http.Request) {
+	claims := auth.ClaimsFromContext(r.Context())
+	id := chi.URLParam(r, "id")
+	var req struct {
+		Name          string   `json:"name"`
+		Color         string   `json:"color"`
+		PanelIDs      []string `json:"panel_ids"`
+		IsRecommended bool     `json:"is_recommended"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || strings.TrimSpace(req.Name) == "" {
+		writeError(w, http.StatusBadRequest, "name is required")
+		return
+	}
+	if req.Color == "" {
+		req.Color = "#0ea5e9"
+	}
+
+	var tag int64
+	if claims != nil && claims.Role != "superadmin" {
+		res, err := h.pool.Exec(r.Context(), `
+			UPDATE panel_groups SET name = $1, color = $2 WHERE id = $3 AND owner_id = $4
+		`, strings.TrimSpace(req.Name), req.Color, id, claims.AccountID)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		tag = res.RowsAffected()
+	} else {
+		res, err := h.pool.Exec(r.Context(), `
+			UPDATE panel_groups SET name = $1, color = $2, is_recommended = $3 WHERE id = $4
+		`, strings.TrimSpace(req.Name), req.Color, req.IsRecommended, id)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		tag = res.RowsAffected()
+	}
+	if tag == 0 {
+		writeError(w, http.StatusNotFound, "group not found or access denied")
+		return
+	}
+
+	_, _ = h.pool.Exec(r.Context(), `DELETE FROM panel_group_members WHERE group_id = $1`, id)
+	for _, pid := range req.PanelIDs {
+		_, _ = h.pool.Exec(r.Context(), `
+			INSERT INTO panel_group_members (group_id, panel_id) VALUES ($1, $2) ON CONFLICT DO NOTHING
+		`, id, pid)
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"updated": id})
+}
+
+func (h *Handler) DeletePanelGroup(w http.ResponseWriter, r *http.Request) {
+	claims := auth.ClaimsFromContext(r.Context())
+	id := chi.URLParam(r, "id")
+	if claims != nil && claims.Role != "superadmin" {
+		_, _ = h.pool.Exec(r.Context(), `DELETE FROM panel_groups WHERE id = $1 AND owner_id = $2`, id, claims.AccountID)
+	} else {
+		_, _ = h.pool.Exec(r.Context(), `DELETE FROM panel_groups WHERE id = $1`, id)
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"deleted": id})
+}
+
+func (h *Handler) BulkUsers(w http.ResponseWriter, r *http.Request) {
+	var req service.BulkUsersInput
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	count, err := h.syncSvc.BulkUsers(r.Context(), req)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"processed": count})
+}
+
+func (h *Handler) BulkUsersAsync(w http.ResponseWriter, r *http.Request) {
+	var req service.BulkJobRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	job, err := h.syncSvc.StartBulkJob(r.Context(), req)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusAccepted, job)
+}
+
+func (h *Handler) ListBulkJobs(w http.ResponseWriter, r *http.Request) {
+	jobs, err := h.syncSvc.ListBulkJobs(r.Context())
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, jobs)
+}
+
+func (h *Handler) GetBulkJob(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	job, err := h.syncSvc.GetBulkJob(r.Context(), id)
+	if err != nil {
+		writeError(w, http.StatusNotFound, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, job)
+}
+
+func (h *Handler) ListGroups(w http.ResponseWriter, r *http.Request) {
+	rows, err := h.pool.Query(r.Context(), `
+		SELECT ug.id, ug.reseller_id, ug.name, ug.color, ug.description, ug.created_at,
+		       COUNT(su.id) AS user_count
+		FROM user_groups ug
+		LEFT JOIN sub_users su ON su.group_id = ug.id
+		GROUP BY ug.id
+		ORDER BY ug.name ASC
+	`)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	defer rows.Close()
+
+	var out []models.UserGroup
+	for rows.Next() {
+		var g models.UserGroup
+		if err := rows.Scan(&g.ID, &g.ResellerID, &g.Name, &g.Color, &g.Description, &g.CreatedAt, &g.UserCount); err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		out = append(out, g)
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func (h *Handler) CreateGroup(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		ResellerID  string `json:"reseller_id"`
+		Name        string `json:"name"`
+		Color       string `json:"color"`
+		Description string `json:"description"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || strings.TrimSpace(req.Name) == "" {
+		writeError(w, http.StatusBadRequest, "name is required")
+		return
+	}
+	if req.ResellerID == "" {
+		req.ResellerID = "22222222-2222-2222-2222-222222222222"
+	}
+	if req.Color == "" {
+		req.Color = "#6366f1"
+	}
+	var g models.UserGroup
+	err := h.pool.QueryRow(r.Context(), `
+		INSERT INTO user_groups (reseller_id, name, color, description)
+		VALUES ($1, $2, $3, $4)
+		RETURNING id, reseller_id, name, color, description, created_at
+	`, req.ResellerID, strings.TrimSpace(req.Name), req.Color, req.Description).Scan(
+		&g.ID, &g.ResellerID, &g.Name, &g.Color, &g.Description, &g.CreatedAt,
+	)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusCreated, g)
+}
+
+func (h *Handler) DeleteGroup(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	if _, err := h.pool.Exec(r.Context(), `DELETE FROM user_groups WHERE id = $1`, id); err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"deleted": id})
+}
+
+func (h *Handler) GetWallet(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "accountId")
+	acc, err := h.walletSvc.GetAccount(r.Context(), id)
+	if err != nil {
+		writeError(w, http.StatusNotFound, err.Error())
+		return
+	}
+	ledger, _ := h.walletSvc.ListLedger(r.Context(), id, 50)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"account": acc,
+		"ledger":  ledger,
+	})
+}
+
+func (h *Handler) TopupWallet(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "accountId")
+	var req struct {
+		Amount      float64 `json:"amount"`
+		Description string  `json:"description"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Amount <= 0 {
+		writeError(w, http.StatusBadRequest, "amount must be > 0")
+		return
+	}
+	if req.Description == "" {
+		req.Description = "Manual MVP Topup"
+	}
+	bal, _, err := h.walletSvc.ApplyLedgerEntry(r.Context(), id, req.Amount, "topup", "", req.Description)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"wallet_balance": bal})
+}
+
+func (h *Handler) ServeUnifiedSub(w http.ResponseWriter, r *http.Request) {
+	token := chi.URLParam(r, "token")
+	encoded, user, err := h.syncSvc.BuildUnifiedSubscription(r.Context(), token)
+	if err != nil || user == nil {
+		http.Error(w, "subscription not found", http.StatusNotFound)
+		return
+	}
+	if user.Status != "active" {
+		http.Error(w, "subscription "+user.Status, http.StatusForbidden)
+		return
+	}
+	var expireSec int64
+	if user.ExpireAt != nil {
+		expireSec = user.ExpireAt.Unix()
+	}
+	w.Header().Set("Profile-Title", "SubMix - "+user.Username)
+	w.Header().Set("Profile-Update-Interval", "1")
+	w.Header().Set("Subscription-Userinfo", fmt.Sprintf(
+		"upload=0; download=%d; total=%d; expire=%d",
+		user.UsedBytes, user.DataLimitBytes, expireSec,
+	))
+	if r.URL.Query().Get("raw") != "1" && strings.Contains(r.Header.Get("Accept"), "text/html") {
+		renderSubHTML(w, r, user, encoded)
+		return
+	}
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte(encoded))
+}
+
+func writeJSON(w http.ResponseWriter, status int, data any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(data)
+}
+
+func writeError(w http.ResponseWriter, status int, msg string) {
+	writeJSON(w, status, map[string]string{"error": msg, "timestamp": time.Now().UTC().Format(time.RFC3339)})
+}

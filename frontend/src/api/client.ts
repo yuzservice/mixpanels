@@ -1,0 +1,335 @@
+export interface Panel {
+  id: string;
+  supplier_id: string;
+  supplier_name?: string;
+  name: string;
+  panel_type: '3x-ui' | 'marzban' | 'pasarguard';
+  base_url: string;
+  auth_type: 'password' | 'token';
+  price_per_gb: number;
+  penalty_rate: number;
+  quality_score: number;
+  quality_status: 'healthy' | 'degraded' | 'down';
+  latency_ms: number;
+  uptime_pct: number;
+  cached_inbounds?: InboundInfo[];
+  cached_configs?: CachedConfig[];
+  is_active: boolean;
+  last_health_check?: string;
+  last_error?: string;
+}
+
+export interface CachedConfig {
+  remark: string;
+  protocol: string;
+  address: string;
+  port: number;
+  latency_ms: number;
+}
+
+export interface InboundInfo {
+  id: number;
+  tag: string;
+  protocol: string;
+  port: number;
+  remark: string;
+}
+
+export interface UserPanelAccount {
+  id: string;
+  panel_id: string;
+  panel_name: string;
+  panel_type: string;
+  remote_user_id: string;
+  inbound_id: number;
+  remote_sub_url: string;
+  last_synced_used_bytes: number;
+  archived_used_bytes: number;
+  is_active: boolean;
+  sync_status: 'synced' | 'pending' | 'error';
+  sync_error: string;
+  last_synced_at?: string;
+}
+
+export interface PanelGroup {
+  id: string;
+  owner_id?: string;
+  is_recommended: boolean;
+  name: string;
+  color: string;
+  panel_ids: string[];
+}
+
+export interface UserGroup {
+  id: string;
+  reseller_id: string;
+  name: string;
+  color: string;
+  description: string;
+  user_count?: number;
+}
+
+export interface SubUser {
+  id: string;
+  reseller_id: string;
+  group_id?: string;
+  group_name?: string;
+  group_color?: string;
+  username: string;
+  sub_token: string;
+  sub_url: string;
+  data_limit_bytes: number;
+  used_bytes: number;
+  lifetime_used_bytes: number;
+  expire_at?: string;
+  status: string;
+  ip_limit: number;
+  note: string;
+  panel_accounts?: UserPanelAccount[];
+  created_at: string;
+}
+
+export interface WalletAccount {
+  id: string;
+  name: string;
+  email: string;
+  role: 'superadmin' | 'supplier' | 'reseller';
+  wallet_balance: number;
+  negative_grace_limit: number;
+  commission_rate: number;
+  total_consumed_bytes: number;
+  quality_score: number;
+  is_active: boolean;
+}
+
+export interface CommissionTier {
+  id: string;
+  role: 'supplier' | 'reseller';
+  min_consumed_gb: number;
+  commission_rate: number;
+  label: string;
+}
+
+export interface Campaign {
+  id: string;
+  name: string;
+  discount_rate: number;
+  starts_at: string;
+  ends_at: string;
+  is_active: boolean;
+}
+
+export interface APIKeyInfo {
+  id: string;
+  name: string;
+  key_prefix: string;
+  is_active: boolean;
+  last_used_at?: string;
+  created_at: string;
+}
+
+export interface SupplierStats {
+  total_active_users: number;
+  current_tier_rate: number;
+  consumed_gb: number;
+  next_tier_gb?: number;
+  next_tier_rate?: number;
+  panel_stats: {
+    panel_id: string;
+    panel_name: string;
+    panel_type: string;
+    active_users: number;
+    total_gb: number;
+  }[];
+  daily_stats: {
+    date: string;
+    gb: number;
+    revenue: number;
+  }[];
+}
+
+export interface TopupRequest {
+  id: string;
+  reseller_id: string;
+  reseller_name?: string;
+  amount: number;
+  method: 'usdt_trc20' | 'card_to_card' | 'gateway';
+  reference_code: string;
+  status: 'pending' | 'approved' | 'rejected';
+  admin_note: string;
+  created_at: string;
+  processed_at?: string;
+}
+
+export interface SubDomain {
+  id: string;
+  domain: string;
+  max_users: number;
+  assigned_users: number;
+  is_active: boolean;
+  priority: number;
+  created_at: string;
+}
+
+export interface ResellerHostItem {
+  panel_id: string;
+  panel_name: string;
+  supplier_name: string;
+  original_remark: string;
+  custom_remark: string;
+  protocol: string;
+  address: string;
+  port: number;
+  latency_ms: number;
+  is_enabled: boolean;
+  sort_order: number;
+}
+
+export interface ResellerStats {
+  total_users: number;
+  active_users: number;
+  total_used_bytes: number;
+  total_lifetime_bytes: number;
+  current_tier_rate: number;
+  consumed_gb: number;
+  next_tier_gb?: number;
+  next_tier_rate?: number;
+}
+
+export interface PayoutRequest {
+  id: string;
+  supplier_id: string;
+  supplier_name?: string;
+  amount: number;
+  method: 'usdt_trc20' | 'sheba' | 'card';
+  destination: string;
+  status: 'pending' | 'approved' | 'rejected';
+  admin_note: string;
+  tx_hash: string;
+  created_at: string;
+  processed_at?: string;
+}
+
+export interface WalletLedgerEntry {
+  id: string;
+  amount: number;
+  balance_after: number;
+  entry_type: string;
+  description: string;
+  created_at: string;
+}
+
+export function getStoredToken(): string {
+  return localStorage.getItem('submix_token') || '';
+}
+
+export function setStoredToken(t: string) {
+  if (t) localStorage.setItem('submix_token', t);
+  else localStorage.removeItem('submix_token');
+}
+
+async function req<T>(url: string, init?: RequestInit): Promise<T> {
+  const token = getStoredToken();
+  const res = await fetch(url, {
+    ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: 'Bearer ' + token } : {}),
+      ...(init?.headers || {}),
+    },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && !url.includes('/auth/login')) {
+    setStoredToken('');
+  }
+  if (!res.ok) {
+    throw new Error(data.error || `Request failed (${res.status})`);
+  }
+  return data as T;
+}
+
+export const api = {
+  health: () => req<{ status: string }>('/api/health'),
+  login: (email: string, password: string) =>
+    req<{ token: string; account: WalletAccount }>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    }),
+  register: (name: string, email: string, password: string, role: 'supplier' | 'reseller') =>
+    req<{ token: string; account: WalletAccount }>('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ name, email, password, role }),
+    }),
+  me: () => req<WalletAccount>('/api/auth/me'),
+  listPanels: () => req<Panel[]>('/api/panels').then((d) => d || []),
+  createPanel: (payload: unknown) => req<{ id: string }>('/api/panels', { method: 'POST', body: JSON.stringify(payload) }),
+  updatePanel: (id: string, payload: unknown) => req<{ updated: string }>('/api/panels/' + id, { method: 'PUT', body: JSON.stringify(payload) }),
+  deletePanel: (id: string) => req('/api/panels/' + id, { method: 'DELETE' }),
+  testPanel: (id: string) => req<{ ok: boolean; status?: string; error?: string }>('/api/panels/' + id + '/test', { method: 'POST' }),
+  listInbounds: (id: string) => req<InboundInfo[]>('/api/panels/' + id + '/inbounds').then((d) => d || []),
+
+  listPanelGroups: () => req<PanelGroup[]>('/api/panel-groups').then((d) => d || []),
+  createPanelGroup: (payload: unknown) => req<{ id: string }>('/api/panel-groups', { method: 'POST', body: JSON.stringify(payload) }),
+  updatePanelGroup: (id: string, payload: unknown) => req<{ updated: string }>('/api/panel-groups/' + id, { method: 'PUT', body: JSON.stringify(payload) }),
+  deletePanelGroup: (id: string) => req('/api/panel-groups/' + id, { method: 'DELETE' }),
+
+  listUsers: () => req<SubUser[]>('/api/users').then((d) => d || []),
+  createUser: (payload: unknown) => req<SubUser>('/api/users', { method: 'POST', body: JSON.stringify(payload) }),
+  updateUser: (id: string, payload: unknown) => req<SubUser>('/api/users/' + id, { method: 'PUT', body: JSON.stringify(payload) }),
+  deleteUser: (id: string) => req('/api/users/' + id, { method: 'DELETE' }),
+  syncUser: (id: string) => req<SubUser>('/api/users/' + id + '/sync', { method: 'POST' }),
+  resetUser: (id: string) => req<SubUser>('/api/users/' + id + '/reset', { method: 'POST' }),
+  renewUser: (id: string, payload: unknown) => req<SubUser>('/api/users/' + id + '/renew', { method: 'POST', body: JSON.stringify(payload) }),
+  bulkUsers: (payload: unknown) => req<{ processed: number }>('/api/users/bulk', { method: 'POST', body: JSON.stringify(payload) }),
+
+  listGroups: () => req<UserGroup[]>('/api/groups').then((d) => d || []),
+  createGroup: (payload: unknown) => req<UserGroup>('/api/groups', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteGroup: (id: string) => req('/api/groups/' + id, { method: 'DELETE' }),
+
+  getWallet: (accountId: string) =>
+    req<{ account: WalletAccount; ledger: WalletLedgerEntry[] }>('/api/wallet/' + accountId),
+  topupWallet: (accountId: string, amount: number, description: string) =>
+    req<{ wallet_balance: number }>('/api/wallet/' + accountId + '/topup', {
+      method: 'POST',
+      body: JSON.stringify({ amount, description }),
+    }),
+
+  listTiers: () => req<CommissionTier[]>('/api/marketplace/tiers').then((d) => d || []),
+  listCampaigns: () => req<Campaign[]>('/api/marketplace/campaigns').then((d) => d || []),
+
+  listAPIKeys: () => req<APIKeyInfo[]>('/api/apikeys').then((d) => d || []),
+  createAPIKey: (name: string) => req<{ api_key: string; info: APIKeyInfo }>('/api/apikeys', { method: 'POST', body: JSON.stringify({ name }) }),
+  deleteAPIKey: (id: string) => req('/api/apikeys/' + id, { method: 'DELETE' }),
+
+  adminListAccounts: () => req<WalletAccount[]>('/api/admin/accounts').then((d) => d || []),
+  adminCreateTier: (payload: unknown) => req('/api/admin/tiers', { method: 'POST', body: JSON.stringify(payload) }),
+  adminDeleteTier: (id: string) => req('/api/admin/tiers/' + id, { method: 'DELETE' }),
+  adminCreateCampaign: (payload: unknown) => req('/api/admin/campaigns', { method: 'POST', body: JSON.stringify(payload) }),
+  adminDeleteCampaign: (id: string) => req('/api/admin/campaigns/' + id, { method: 'DELETE' }),
+
+  supplierStats: () => req<SupplierStats>('/api/supplier/stats'),
+  listSupplierPayouts: () => req<PayoutRequest[]>('/api/supplier/payouts').then((d) => d || []),
+  createSupplierPayout: (payload: unknown) => req<{ id: string }>('/api/supplier/payouts', { method: 'POST', body: JSON.stringify(payload) }),
+  adminListPayouts: () => req<PayoutRequest[]>('/api/admin/payouts').then((d) => d || []),
+  adminResolvePayout: (id: string, payload: unknown) => req('/api/admin/payouts/' + id + '/resolve', { method: 'POST', body: JSON.stringify(payload) }),
+
+  updatePanelPrice: (id: string, price_per_gb: number) =>
+    req('/api/panels/' + id + '/price', { method: 'PATCH', body: JSON.stringify({ price_per_gb }) }),
+  resellerStats: () => req<ResellerStats>('/api/reseller/stats'),
+  listResellerTopups: () => req<TopupRequest[]>('/api/reseller/topups').then((d) => d || []),
+  createResellerTopup: (payload: unknown) => req<{ id: string }>('/api/reseller/topups', { method: 'POST', body: JSON.stringify(payload) }),
+  listResellerHosts: () => req<ResellerHostItem[]>('/api/reseller/hosts').then((d) => d || []),
+  saveResellerHosts: (hosts: ResellerHostItem[]) =>
+    req<{ saved: number }>('/api/reseller/hosts', { method: 'PUT', body: JSON.stringify({ hosts }) }),
+  resetResellerHosts: () => req<{ reset: boolean }>('/api/reseller/hosts/reset', { method: 'POST' }),
+  adminListTopups: () => req<TopupRequest[]>('/api/admin/topups').then((d) => d || []),
+  adminResolveTopup: (id: string, payload: unknown) => req('/api/admin/topups/' + id + '/resolve', { method: 'POST', body: JSON.stringify(payload) }),
+  adminListSubDomains: () => req<SubDomain[]>('/api/admin/sub-domains').then((d) => d || []),
+  adminCreateSubDomain: (payload: { domain: string; max_users: number }) =>
+    req<{ id: string; domain: string }>('/api/admin/sub-domains', { method: 'POST', body: JSON.stringify(payload) }),
+  adminToggleSubDomain: (id: string, payload: { is_active?: boolean; max_users?: number }) =>
+    req('/api/admin/sub-domains/' + id, { method: 'PATCH', body: JSON.stringify(payload) }),
+  adminRotateSubDomain: (id: string) =>
+    req<{ moved_users: number; new_domain: string }>('/api/admin/sub-domains/' + id + '/rotate', { method: 'POST' }),
+  adminDeleteSubDomain: (id: string) => req('/api/admin/sub-domains/' + id, { method: 'DELETE' }),
+};

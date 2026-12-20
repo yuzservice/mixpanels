@@ -1,0 +1,1046 @@
+package service
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"log"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
+	"github.com/submix/submix/backend/internal/crypto"
+	"github.com/submix/submix/backend/internal/models"
+	"github.com/submix/submix/backend/internal/panels"
+)
+
+type SyncService struct {
+	pool                  *pgxpool.Pool
+	rdb                   *redis.Client
+	cipher                *crypto.Cipher
+	wallet                *WalletService
+	marketplace           *MarketplaceService
+	publicBaseURL         string
+	allowPrivatePanelURLs bool
+}
+
+func NewSyncService(
+	pool *pgxpool.Pool,
+	rdb *redis.Client,
+	cipher *crypto.Cipher,
+	wallet *WalletService,
+	marketplace *MarketplaceService,
+	publicBaseURL string,
+	allowPrivate bool,
+) *SyncService {
+	return &SyncService{
+		pool:                  pool,
+		rdb:                   rdb,
+		cipher:                cipher,
+		wallet:                wallet,
+		marketplace:           marketplace,
+		publicBaseURL:         strings.TrimRight(publicBaseURL, "/"),
+		allowPrivatePanelURLs: allowPrivate,
+	}
+}
+
+func (s *SyncService) LoadProvider(ctx context.Context, panelID string) (panels.PanelProvider, *models.Panel, error) {
+	var p models.Panel
+	var encCreds string
+	err := s.pool.QueryRow(ctx, `
+		SELECT id, supplier_id, name, panel_type, base_url, auth_type, encrypted_credentials,
+		       price_per_gb, penalty_rate, quality_score, quality_status, latency_ms, uptime_pct, cached_inbounds, is_active, panel_options, last_health_check, COALESCE(last_error, ''), created_at
+		FROM panels WHERE id = $1
+	`, panelID).Scan(
+		&p.ID, &p.SupplierID, &p.Name, &p.PanelType, &p.BaseURL, &p.AuthType, &encCreds,
+		&p.PricePerGB, &p.PenaltyRate, &p.QualityScore, &p.QualityStatus, &p.LatencyMS, &p.UptimePct, &p.CachedInbounds, &p.IsActive, &p.PanelOptions,
+		&p.LastHealthCheck, &p.LastError, &p.CreatedAt,
+	)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	plainCreds, err := s.cipher.Decrypt(encCreds)
+	if err != nil {
+		return nil, nil, fmt.Errorf("decrypt panel credentials: %w", err)
+	}
+	var creds models.PanelCredentials
+	if err := json.Unmarshal([]byte(plainCreds), &creds); err != nil {
+		return nil, nil, err
+	}
+	prov, err := panels.NewProvider(p.PanelType, p.BaseURL, creds, p.PanelOptions, s.allowPrivatePanelURLs)
+	if err != nil {
+		return nil, nil, err
+	}
+	return prov, &p, nil
+}
+
+type CreateMultiPanelUserInput struct {
+	ResellerID           string         `json:"reseller_id"`
+	GroupID              *string        `json:"group_id,omitempty"`
+	Username             string         `json:"username"`
+	DataLimitBytes       int64          `json:"data_limit_bytes"`
+	ExpireAt             *time.Time     `json:"expire_at"`
+	IPLimit              int            `json:"ip_limit"`
+	Note                 string         `json:"note"`
+	PanelIDs             []string       `json:"panel_ids"`
+	InboundOverrides     map[string]int `json:"inbound_overrides,omitempty"`
+	PanelSpecificOptions map[string]any `json:"panel_specific_options,omitempty"`
+}
+
+func (s *SyncService) CreateMultiPanelUser(ctx context.Context, in CreateMultiPanelUserInput) (*models.SubUser, error) {
+	if len(in.PanelIDs) == 0 {
+		return nil, fmt.Errorf("at least one panel_id is required")
+	}
+	if err := s.wallet.CheckCanCreateUser(ctx, in.ResellerID); err != nil {
+		return nil, err
+	}
+
+	subToken := generateToken(16)
+	optsBytes, _ := json.Marshal(in.PanelSpecificOptions)
+	if len(optsBytes) == 0 {
+		optsBytes = []byte("{}")
+	}
+
+	var groupID *string
+	if in.GroupID != nil && *in.GroupID != "" {
+		groupID = in.GroupID
+	}
+
+	subDomain := s.pickSubDomain(ctx)
+
+	var user models.SubUser
+	err := s.pool.QueryRow(ctx, `
+		INSERT INTO sub_users (reseller_id, group_id, username, sub_token, sub_domain, data_limit_bytes, expire_at, status, ip_limit, note, panel_specific_options)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, 'active', $8, $9, $10)
+		RETURNING id, reseller_id, group_id, username, sub_token, sub_domain, data_limit_bytes, used_bytes, expire_at, status, ip_limit, note, panel_specific_options, created_at, updated_at
+	`, in.ResellerID, groupID, in.Username, subToken, subDomain, in.DataLimitBytes, in.ExpireAt, in.IPLimit, in.Note, optsBytes).Scan(
+		&user.ID, &user.ResellerID, &user.GroupID, &user.Username, &user.SubToken, &user.SubDomain, &user.DataLimitBytes,
+		&user.UsedBytes, &user.ExpireAt, &user.Status, &user.IPLimit, &user.Note,
+		&user.PanelSpecificOptions, &user.CreatedAt, &user.UpdatedAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+	user.SubURL = s.buildSubURL(user.SubDomain, user.SubToken)
+
+	// Concurrently create user across all selected supplier panels
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	accounts := make([]models.UserPanelAccount, 0, len(in.PanelIDs))
+
+	for _, pid := range in.PanelIDs {
+		wg.Add(1)
+		go func(panelID string) {
+			defer wg.Done()
+			acc := s.createOnSinglePanel(ctx, user, panelID, in.InboundOverrides[panelID], in.PanelSpecificOptions)
+			mu.Lock()
+			accounts = append(accounts, acc)
+			mu.Unlock()
+		}(pid)
+	}
+	wg.Wait()
+	user.PanelAccounts = accounts
+
+	s.invalidateSubCache(ctx, user.SubToken)
+	return &user, nil
+}
+
+func (s *SyncService) createOnSinglePanel(ctx context.Context, user models.SubUser, panelID string, inboundID int, panelOpts map[string]any) models.UserPanelAccount {
+	acc := models.UserPanelAccount{
+		SubUserID:  user.ID,
+		PanelID:    panelID,
+		InboundID:  inboundID,
+		SyncStatus: "pending",
+	}
+
+	prov, pModel, err := s.LoadProvider(ctx, panelID)
+	if err != nil {
+		acc.SyncStatus = "error"
+		acc.SyncError = err.Error()
+		s.upsertPanelAccount(ctx, &acc)
+		return acc
+	}
+	acc.PanelName = pModel.Name
+	acc.PanelType = pModel.PanelType
+
+	res, err := prov.CreateUser(ctx, panels.CreateUserRequest{
+		Username:       user.Username,
+		DataLimitBytes: user.DataLimitBytes,
+		ExpireAt:       user.ExpireAt,
+		IPLimit:        user.IPLimit,
+		Enabled:        user.Status == "active",
+		Note:           user.Note,
+		InboundID:      inboundID,
+		PanelOptions:   panelOpts,
+	})
+	if err != nil {
+		acc.SyncStatus = "error"
+		acc.SyncError = err.Error()
+		s.upsertPanelAccount(ctx, &acc)
+		return acc
+	}
+
+	now := time.Now()
+	acc.RemoteUserID = res.RemoteUserID
+	acc.InboundID = res.InboundID
+	acc.RemoteSubURL = res.SubURL
+	acc.SyncStatus = "synced"
+	acc.SyncError = ""
+	acc.LastSyncedAt = &now
+	s.upsertPanelAccount(ctx, &acc)
+	return acc
+}
+
+func (s *SyncService) upsertPanelAccount(ctx context.Context, acc *models.UserPanelAccount) {
+	_ = s.pool.QueryRow(ctx, `
+		INSERT INTO user_panel_accounts (sub_user_id, panel_id, remote_user_id, inbound_id, remote_sub_url, last_synced_used_bytes, is_active, sync_status, sync_error, last_synced_at)
+		VALUES ($1, $2, $3, $4, $5, $6, TRUE, $7, $8, $9)
+		ON CONFLICT (sub_user_id, panel_id) DO UPDATE SET
+			remote_user_id = EXCLUDED.remote_user_id,
+			inbound_id = EXCLUDED.inbound_id,
+			remote_sub_url = EXCLUDED.remote_sub_url,
+			last_synced_used_bytes = 0,
+			is_active = TRUE,
+			sync_status = EXCLUDED.sync_status,
+			sync_error = EXCLUDED.sync_error,
+			last_synced_at = EXCLUDED.last_synced_at,
+			updated_at = NOW()
+		RETURNING id
+	`, acc.SubUserID, acc.PanelID, acc.RemoteUserID, acc.InboundID, acc.RemoteSubURL,
+		acc.LastSyncedUsedBytes, acc.SyncStatus, acc.SyncError, acc.LastSyncedAt).Scan(&acc.ID)
+}
+
+type UpdateMultiPanelUserInput struct {
+	GroupID          *string        `json:"group_id,omitempty"`
+	DataLimitBytes   int64          `json:"data_limit_bytes"`
+	ExpireAt         *time.Time     `json:"expire_at"`
+	IPLimit          int            `json:"ip_limit"`
+	Status           string         `json:"status"`
+	Note             string         `json:"note"`
+	SyncPanels       bool           `json:"sync_panels"`
+	PanelIDs         []string       `json:"panel_ids,omitempty"`
+	InboundOverrides map[string]int `json:"inbound_overrides,omitempty"`
+}
+
+func (s *SyncService) UpdateMultiPanelUser(ctx context.Context, userID string, in UpdateMultiPanelUserInput) (*models.SubUser, error) {
+	if in.Status == "" {
+		in.Status = "active"
+	}
+	var groupID *string
+	if in.GroupID != nil && *in.GroupID != "" {
+		groupID = in.GroupID
+	}
+	var subToken string
+	err := s.pool.QueryRow(ctx, `
+		UPDATE sub_users
+		SET group_id = $1, data_limit_bytes = $2, expire_at = $3, ip_limit = $4, status = $5, note = $6, updated_at = NOW()
+		WHERE id = $7
+		RETURNING sub_token
+	`, groupID, in.DataLimitBytes, in.ExpireAt, in.IPLimit, in.Status, in.Note, userID).Scan(&subToken)
+	if err != nil {
+		return nil, err
+	}
+
+	user, err := s.GetSubUser(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	existingByPanel := make(map[string]models.UserPanelAccount)
+	for _, a := range user.PanelAccounts {
+		existingByPanel[a.PanelID] = a
+	}
+
+	desiredPanels := make(map[string]bool)
+	if in.SyncPanels {
+		for _, pid := range in.PanelIDs {
+			desiredPanels[pid] = true
+		}
+	}
+
+	var wg sync.WaitGroup
+	// 1. Update existing active panels (or archive if SyncPanels is true and unchecked)
+	for _, a := range user.PanelAccounts {
+		if !a.IsActive {
+			continue
+		}
+		if in.SyncPanels && !desiredPanels[a.PanelID] {
+			wg.Add(1)
+			go func(acc models.UserPanelAccount) {
+				defer wg.Done()
+				if acc.RemoteUserID != "" {
+					if prov, _, err := s.LoadProvider(ctx, acc.PanelID); err == nil {
+						_ = prov.DeleteUser(ctx, acc.RemoteUserID, acc.InboundID)
+					}
+				}
+				_, _ = s.pool.Exec(ctx, `
+					UPDATE user_panel_accounts
+					SET archived_used_bytes = archived_used_bytes + last_synced_used_bytes,
+					    last_synced_used_bytes = 0,
+					    remote_user_id = '',
+					    remote_sub_url = '',
+					    is_active = FALSE,
+					    sync_status = 'synced',
+					    sync_error = '',
+					    updated_at = NOW()
+					WHERE id = $1
+				`, acc.ID)
+			}(a)
+			continue
+		}
+
+		wg.Add(1)
+		go func(acc models.UserPanelAccount) {
+			defer wg.Done()
+			prov, _, err := s.LoadProvider(ctx, acc.PanelID)
+			if err != nil || acc.RemoteUserID == "" {
+				return
+			}
+			_, err = prov.UpdateUser(ctx, panels.UpdateUserRequest{
+				RemoteUserID:   acc.RemoteUserID,
+				InboundID:      acc.InboundID,
+				DataLimitBytes: in.DataLimitBytes,
+				ExpireAt:       in.ExpireAt,
+				IPLimit:        in.IPLimit,
+				Enabled:        in.Status == "active",
+				Note:           in.Note,
+			})
+			syncStatus, syncErr := "synced", ""
+			if err != nil {
+				syncStatus, syncErr = "error", err.Error()
+			}
+			_, _ = s.pool.Exec(ctx, `
+				UPDATE user_panel_accounts SET sync_status = $1, sync_error = $2, last_synced_at = NOW(), updated_at = NOW()
+				WHERE id = $3
+			`, syncStatus, syncErr, acc.ID)
+		}(a)
+	}
+
+	// 2. Add newly selected (or previously archived) panels
+	if in.SyncPanels {
+		for _, pid := range in.PanelIDs {
+			if existing, exists := existingByPanel[pid]; exists && existing.IsActive {
+				continue
+			}
+			wg.Add(1)
+			go func(panelID string) {
+				defer wg.Done()
+				s.createOnSinglePanel(ctx, *user, panelID, in.InboundOverrides[panelID], nil)
+			}(pid)
+		}
+	}
+	wg.Wait()
+
+	s.invalidateSubCache(ctx, subToken)
+	return s.GetSubUser(ctx, userID)
+}
+
+type BulkUsersInput struct {
+	UserIDs   []string `json:"user_ids"`
+	Action    string   `json:"action"` // enable | disable | add_panel | remove_panel | set_group | extend_days | add_traffic_gb | delete
+	PanelID   string   `json:"panel_id,omitempty"`
+	InboundID int      `json:"inbound_id,omitempty"`
+	GroupID   *string  `json:"group_id,omitempty"`
+	Days      int      `json:"days,omitempty"`
+	TrafficGB int64    `json:"traffic_gb,omitempty"`
+}
+
+func (s *SyncService) BulkUsers(ctx context.Context, in BulkUsersInput) (int, error) {
+	if len(in.UserIDs) == 0 {
+		return 0, fmt.Errorf("user_ids cannot be empty")
+	}
+	processed := 0
+	for _, uid := range in.UserIDs {
+		user, err := s.GetSubUser(ctx, uid)
+		if err != nil {
+			continue
+		}
+		switch in.Action {
+		case "enable", "disable":
+			newStatus := "active"
+			if in.Action == "disable" {
+				newStatus = "disabled"
+			}
+			_, err = s.UpdateMultiPanelUser(ctx, uid, UpdateMultiPanelUserInput{
+				GroupID:        user.GroupID,
+				DataLimitBytes: user.DataLimitBytes,
+				ExpireAt:       user.ExpireAt,
+				IPLimit:        user.IPLimit,
+				Status:         newStatus,
+				Note:           user.Note,
+			})
+		case "add_panel":
+			if in.PanelID == "" {
+				return processed, fmt.Errorf("panel_id is required for add_panel")
+			}
+			panelIDs := []string{in.PanelID}
+			for _, a := range user.PanelAccounts {
+				if a.PanelID != in.PanelID {
+					panelIDs = append(panelIDs, a.PanelID)
+				}
+			}
+			_, err = s.UpdateMultiPanelUser(ctx, uid, UpdateMultiPanelUserInput{
+				GroupID:          user.GroupID,
+				DataLimitBytes:   user.DataLimitBytes,
+				ExpireAt:         user.ExpireAt,
+				IPLimit:          user.IPLimit,
+				Status:           user.Status,
+				Note:             user.Note,
+				SyncPanels:       true,
+				PanelIDs:         panelIDs,
+				InboundOverrides: map[string]int{in.PanelID: in.InboundID},
+			})
+		case "remove_panel":
+			if in.PanelID == "" {
+				return processed, fmt.Errorf("panel_id is required for remove_panel")
+			}
+			var panelIDs []string
+			for _, a := range user.PanelAccounts {
+				if a.PanelID != in.PanelID {
+					panelIDs = append(panelIDs, a.PanelID)
+				}
+			}
+			_, err = s.UpdateMultiPanelUser(ctx, uid, UpdateMultiPanelUserInput{
+				GroupID:        user.GroupID,
+				DataLimitBytes: user.DataLimitBytes,
+				ExpireAt:       user.ExpireAt,
+				IPLimit:        user.IPLimit,
+				Status:         user.Status,
+				Note:           user.Note,
+				SyncPanels:     true,
+				PanelIDs:       panelIDs,
+			})
+		case "set_group":
+			var gid *string
+			if in.GroupID != nil && *in.GroupID != "" {
+				gid = in.GroupID
+			}
+			_, err = s.pool.Exec(ctx, `UPDATE sub_users SET group_id = $1, updated_at = NOW() WHERE id = $2`, gid, uid)
+		case "extend_days":
+			base := time.Now()
+			if user.ExpireAt != nil && user.ExpireAt.After(base) {
+				base = *user.ExpireAt
+			}
+			nextExp := base.Add(time.Duration(in.Days) * 24 * time.Hour)
+			_, err = s.UpdateMultiPanelUser(ctx, uid, UpdateMultiPanelUserInput{
+				GroupID:        user.GroupID,
+				DataLimitBytes: user.DataLimitBytes,
+				ExpireAt:       &nextExp,
+				IPLimit:        user.IPLimit,
+				Status:         "active",
+				Note:           user.Note,
+			})
+		case "add_traffic_gb":
+			newLimit := user.DataLimitBytes + in.TrafficGB*1024*1024*1024
+			_, err = s.UpdateMultiPanelUser(ctx, uid, UpdateMultiPanelUserInput{
+				GroupID:        user.GroupID,
+				DataLimitBytes: newLimit,
+				ExpireAt:       user.ExpireAt,
+				IPLimit:        user.IPLimit,
+				Status:         "active",
+				Note:           user.Note,
+			})
+		case "delete":
+			err = s.DeleteMultiPanelUser(ctx, uid)
+		case "reset_traffic":
+			_, err = s.ResetUserTraffic(ctx, uid)
+		case "renew":
+			_, err = s.RenewUser(ctx, uid, RenewUserInput{
+				Days:         in.Days,
+				ResetTraffic: true,
+			})
+		default:
+			return processed, fmt.Errorf("unsupported bulk action: %s", in.Action)
+		}
+		if err == nil {
+			processed++
+		}
+	}
+	return processed, nil
+}
+
+func (s *SyncService) DeleteMultiPanelUser(ctx context.Context, userID string) error {
+	user, err := s.GetSubUser(ctx, userID)
+	if err != nil {
+		return err
+	}
+	var wg sync.WaitGroup
+	for _, a := range user.PanelAccounts {
+		if a.RemoteUserID == "" {
+			continue
+		}
+		wg.Add(1)
+		go func(acc models.UserPanelAccount) {
+			defer wg.Done()
+			if prov, _, err := s.LoadProvider(ctx, acc.PanelID); err == nil {
+				_ = prov.DeleteUser(ctx, acc.RemoteUserID, acc.InboundID)
+			}
+		}(a)
+	}
+	wg.Wait()
+
+	_, err = s.pool.Exec(ctx, `DELETE FROM sub_users WHERE id = $1`, userID)
+	s.invalidateSubCache(ctx, user.SubToken)
+	return err
+}
+
+func (s *SyncService) SyncUserTraffic(ctx context.Context, userID string) (*models.SubUser, error) {
+	user, err := s.GetSubUser(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	var totalDelta int64
+	for _, acc := range user.PanelAccounts {
+		if acc.RemoteUserID == "" {
+			continue
+		}
+		prov, pModel, err := s.LoadProvider(ctx, acc.PanelID)
+		if err != nil {
+			continue
+		}
+		remote, err := prov.GetUser(ctx, acc.RemoteUserID, acc.InboundID)
+		if err != nil {
+			_, _ = s.pool.Exec(ctx, `
+				UPDATE user_panel_accounts SET sync_status = 'error', sync_error = $1, updated_at = NOW() WHERE id = $2
+			`, err.Error(), acc.ID)
+			continue
+		}
+
+		delta := remote.UsedBytes - acc.LastSyncedUsedBytes
+		if delta < 0 {
+			delta = remote.UsedBytes // Panel traffic was reset
+		}
+		if delta > 0 {
+			totalDelta += delta
+			gb := float64(delta) / (1024 * 1024 * 1024)
+			baseCost := gb * pModel.PricePerGB
+			resellerTotalCharge := baseCost
+
+			if baseCost > 0 && s.marketplace != nil {
+				resellerAcc, _ := s.wallet.GetAccount(ctx, user.ResellerID)
+				supplierAcc, _ := s.wallet.GetAccount(ctx, pModel.SupplierID)
+				campaignDisc := s.marketplace.GetActiveCampaignDiscount(ctx)
+
+				resRate := 0.08
+				if resellerAcc != nil {
+					resRate = s.marketplace.GetTierRate(ctx, "reseller", resellerAcc.TotalConsumedBytes, resellerAcc.CommissionRate)
+				}
+				resRate = resRate * (1.0 - campaignDisc)
+				resellerFee := baseCost * resRate
+				resellerTotalCharge = baseCost + resellerFee
+
+				supRate := 0.02
+				if supplierAcc != nil {
+					supRate = s.marketplace.GetTierRate(ctx, "supplier", supplierAcc.TotalConsumedBytes, supplierAcc.CommissionRate)
+				}
+				supRate = supRate * (1.0 - campaignDisc)
+				// Quality penalty reduces supplier payout (never increases buyer price!)
+				effectiveDeduction := supRate + pModel.PenaltyRate
+				if effectiveDeduction > 0.50 {
+					effectiveDeduction = 0.50
+				}
+				supplierPayout := baseCost * (1.0 - effectiveDeduction)
+				bucket1h := time.Now().UTC().Truncate(time.Hour).Format("2006-01-02T15:04")
+				if supplierPayout > 0 {
+					desc := fmt.Sprintf("Payout from %s (%s)", pModel.Name, bucket1h)
+					if pModel.PenaltyRate > 0 {
+						desc = fmt.Sprintf("Payout from %s (%s, %.1f%% quality penalty)", pModel.Name, bucket1h, pModel.PenaltyRate*100)
+					}
+					supRollup := fmt.Sprintf("1h:%s:commission:%s", bucket1h, pModel.ID)
+					_, _, _ = s.wallet.ApplyRolledUpLedgerEntry(ctx, pModel.SupplierID, supplierPayout, "commission", pModel.ID, supRollup, desc)
+				}
+			}
+
+			if resellerTotalCharge > 0 {
+				bucket1h := time.Now().UTC().Truncate(time.Hour).Format("2006-01-02T15:04")
+				resRollup := fmt.Sprintf("1h:%s:usage_charge:%s", bucket1h, pModel.ID)
+				_, exceededGrace, err := s.wallet.ApplyRolledUpLedgerEntry(
+					ctx, user.ResellerID, -resellerTotalCharge, "usage_charge", pModel.ID, resRollup,
+					fmt.Sprintf("Traffic usage on %s (%s)", pModel.Name, bucket1h),
+				)
+				if err == nil && exceededGrace {
+					_ = s.DisableUserEverywhere(ctx, user.ID, "disabled")
+				}
+			}
+			_, _ = s.pool.Exec(ctx, `UPDATE accounts SET total_consumed_bytes = total_consumed_bytes + $1 WHERE id IN ($2, $3)`, delta, user.ResellerID, pModel.SupplierID)
+			_, _ = s.pool.Exec(ctx, `
+				INSERT INTO usage_logs (user_panel_account_id, delta_bytes, cost_amount) VALUES ($1, $2, $3)
+			`, acc.ID, delta, resellerTotalCharge)
+		}
+
+		_, _ = s.pool.Exec(ctx, `
+			UPDATE user_panel_accounts
+			SET last_synced_used_bytes = $1, sync_status = 'synced', sync_error = '', last_synced_at = NOW(), updated_at = NOW()
+			WHERE id = $2
+		`, remote.UsedBytes, acc.ID)
+	}
+
+	if totalDelta > 0 {
+		var newUsed int64
+		_ = s.pool.QueryRow(ctx, `
+			UPDATE sub_users SET used_bytes = used_bytes + $1, lifetime_used_bytes = lifetime_used_bytes + $1, updated_at = NOW()
+			WHERE id = $2 RETURNING used_bytes
+		`, totalDelta, user.ID).Scan(&newUsed)
+		if user.DataLimitBytes > 0 && newUsed >= user.DataLimitBytes {
+			_ = s.DisableUserEverywhere(ctx, user.ID, "limited")
+		}
+	}
+	if user.ExpireAt != nil && time.Now().After(*user.ExpireAt) && user.Status == "active" {
+		_ = s.DisableUserEverywhere(ctx, user.ID, "expired")
+	}
+
+	return s.GetSubUser(ctx, user.ID)
+}
+
+func (s *SyncService) ResetUserTraffic(ctx context.Context, userID string) (*models.SubUser, error) {
+	user, err := s.GetSubUser(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	_, err = s.pool.Exec(ctx, `
+		UPDATE sub_users SET used_bytes = 0, status = 'active', updated_at = NOW() WHERE id = $1
+	`, userID)
+	if err != nil {
+		return nil, err
+	}
+	var wg sync.WaitGroup
+	for _, a := range user.PanelAccounts {
+		if a.RemoteUserID == "" {
+			continue
+		}
+		wg.Add(1)
+		go func(acc models.UserPanelAccount) {
+			defer wg.Done()
+			if prov, _, err := s.LoadProvider(ctx, acc.PanelID); err == nil {
+				_ = prov.SetUserEnabled(ctx, acc.RemoteUserID, acc.InboundID, true)
+			}
+		}(a)
+	}
+	wg.Wait()
+	s.invalidateSubCache(ctx, user.SubToken)
+	return s.GetSubUser(ctx, userID)
+}
+
+type RenewUserInput struct {
+	Days         int   `json:"days"`
+	ResetTraffic bool  `json:"reset_traffic"`
+	AddGB        int64 `json:"add_gb"`
+	StartFromNow bool  `json:"start_from_now"`
+}
+
+func (s *SyncService) RenewUser(ctx context.Context, userID string, in RenewUserInput) (*models.SubUser, error) {
+	user, err := s.GetSubUser(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.wallet.CheckCanCreateUser(ctx, user.ResellerID); err != nil {
+		return nil, err
+	}
+
+	nextExpire := user.ExpireAt
+	if in.Days > 0 {
+		base := time.Now()
+		if !in.StartFromNow && user.ExpireAt != nil && user.ExpireAt.After(base) {
+			base = *user.ExpireAt
+		}
+		exp := base.Add(time.Duration(in.Days) * 24 * time.Hour)
+		nextExpire = &exp
+	}
+
+	newLimit := user.DataLimitBytes
+	if in.AddGB > 0 {
+		newLimit += in.AddGB * 1024 * 1024 * 1024
+	}
+	if in.ResetTraffic {
+		_, _ = s.pool.Exec(ctx, `UPDATE sub_users SET used_bytes = 0 WHERE id = $1`, userID)
+	}
+
+	return s.UpdateMultiPanelUser(ctx, userID, UpdateMultiPanelUserInput{
+		GroupID:        user.GroupID,
+		DataLimitBytes: newLimit,
+		ExpireAt:       nextExpire,
+		IPLimit:        user.IPLimit,
+		Status:         "active",
+		Note:           user.Note,
+	})
+}
+
+func (s *SyncService) DisableUserEverywhere(ctx context.Context, userID, newStatus string) error {
+	var subToken string
+	err := s.pool.QueryRow(ctx, `UPDATE sub_users SET status = $1, updated_at = NOW() WHERE id = $2 RETURNING sub_token`, newStatus, userID).Scan(&subToken)
+	if err != nil {
+		return err
+	}
+	accs, _ := s.GetUserPanelAccounts(ctx, userID)
+	for _, acc := range accs {
+		if acc.RemoteUserID == "" {
+			continue
+		}
+		if prov, _, err := s.LoadProvider(ctx, acc.PanelID); err == nil {
+			_ = prov.SetUserEnabled(ctx, acc.RemoteUserID, acc.InboundID, false)
+		}
+	}
+	s.invalidateSubCache(ctx, subToken)
+	return nil
+}
+
+func (s *SyncService) InvalidateResellerSubCache(ctx context.Context, resellerID string) {
+	if s.rdb == nil {
+		return
+	}
+	rows, err := s.pool.Query(ctx, `SELECT sub_token FROM sub_users WHERE reseller_id = $1`, resellerID)
+	if err != nil {
+		return
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var tok string
+		if rows.Scan(&tok) == nil && tok != "" {
+			_ = s.rdb.Del(ctx, "submix:sub:"+tok).Err()
+		}
+	}
+}
+
+// BuildUnifiedSubscription aggregates configs from all mapped panels and caches in Redis.
+func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken string) (string, *models.SubUser, error) {
+	cacheKey := "submix:sub:" + subToken
+	if s.rdb != nil {
+		if cached, err := s.rdb.Get(ctx, cacheKey).Result(); err == nil && cached != "" {
+			u, _ := s.GetSubUserByToken(ctx, subToken)
+			return cached, u, nil
+		}
+	}
+
+	user, err := s.GetSubUserByToken(ctx, subToken)
+	if err != nil {
+		return "", nil, err
+	}
+	if user.Status != "active" {
+		return "", user, nil
+	}
+
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	var rawItems []PanelLinkItem
+
+	for _, acc := range user.PanelAccounts {
+		if acc.RemoteUserID == "" {
+			continue
+		}
+		wg.Add(1)
+		go func(a models.UserPanelAccount) {
+			defer wg.Done()
+			prov, _, err := s.LoadProvider(ctx, a.PanelID)
+			if err != nil {
+				return
+			}
+			links, err := prov.GetSubscriptionConfigs(ctx, a.RemoteSubURL, a.RemoteUserID)
+			if err != nil {
+				log.Printf("[sub] panel %s (%s) GetSubscriptionConfigs error: %v", a.PanelName, a.PanelType, err)
+				return
+			}
+			if len(links) == 0 {
+				log.Printf("[sub] panel %s (%s) returned 0 links for %s", a.PanelName, a.PanelType, a.RemoteUserID)
+				return
+			}
+			mu.Lock()
+			for _, l := range links {
+				rawItems = append(rawItems, PanelLinkItem{PanelID: a.PanelID, RawLink: l})
+			}
+			mu.Unlock()
+		}(acc)
+	}
+	wg.Wait()
+
+	overrides := make(map[string]HostOverride)
+	ovRows, ovErr := s.pool.Query(ctx, `
+		SELECT panel_id::text, original_remark, custom_remark, is_enabled, sort_order
+		FROM reseller_host_overrides WHERE reseller_id = $1
+	`, user.ResellerID)
+	if ovErr == nil {
+		for ovRows.Next() {
+			var pid, orig, cust string
+			var en bool
+			var ord int
+			if ovRows.Scan(&pid, &orig, &cust, &en, &ord) == nil {
+				overrides[pid+"|"+orig] = HostOverride{CustomRemark: cust, IsEnabled: en, SortOrder: ord}
+			}
+		}
+		ovRows.Close()
+	}
+
+	dataLeft := "Unlimited"
+	if user.DataLimitBytes > 0 {
+		rem := user.DataLimitBytes - user.UsedBytes
+		if rem < 0 {
+			rem = 0
+		}
+		dataLeft = fmt.Sprintf("%.1f GB", float64(rem)/(1024*1024*1024))
+	}
+	daysLeft := "Unlimited"
+	if user.ExpireAt != nil {
+		d := int(time.Until(*user.ExpireAt).Hours() / 24)
+		if d < 0 {
+			d = 0
+		}
+		daysLeft = fmt.Sprintf("%d", d)
+	}
+
+	allLinks := ApplyHostOverrides(rawItems, overrides, user.Username, dataLeft, daysLeft)
+
+	joined := strings.Join(allLinks, "\n")
+	encoded := base64.StdEncoding.EncodeToString([]byte(joined))
+	if s.rdb != nil && encoded != "" {
+		_ = s.rdb.Set(ctx, cacheKey, encoded, 2*time.Minute).Err()
+	}
+	return encoded, user, nil
+}
+
+func (s *SyncService) GetSubUser(ctx context.Context, id string) (*models.SubUser, error) {
+	return s.scanSubUser(ctx, `WHERE su.id = $1`, id)
+}
+
+func (s *SyncService) GetSubUserByToken(ctx context.Context, token string) (*models.SubUser, error) {
+	return s.scanSubUser(ctx, `WHERE su.sub_token = $1`, token)
+}
+
+func (s *SyncService) buildSubURL(subDomain, subToken string) string {
+	base := strings.TrimRight(subDomain, "/")
+	if base == "" {
+		base = s.publicBaseURL
+	}
+	return base + "/sub/" + subToken
+}
+
+// pickSubDomain selects the next active subdomain with assigned_users < max_users,
+// or cycles round-robin to the least-loaded active subdomain when all have reached max_users.
+func (s *SyncService) pickSubDomain(ctx context.Context) string {
+	var id, domain string
+	err := s.pool.QueryRow(ctx, `
+		SELECT id::text, domain
+		FROM sub_domains
+		WHERE is_active = TRUE AND assigned_users < max_users
+		ORDER BY priority ASC, assigned_users ASC, created_at ASC
+		LIMIT 1
+	`).Scan(&id, &domain)
+	if err != nil {
+		err = s.pool.QueryRow(ctx, `
+			SELECT id::text, domain
+			FROM sub_domains
+			WHERE is_active = TRUE
+			ORDER BY assigned_users ASC, priority ASC, created_at ASC
+			LIMIT 1
+		`).Scan(&id, &domain)
+		if err != nil {
+			return ""
+		}
+	}
+	_, _ = s.pool.Exec(ctx, `UPDATE sub_domains SET assigned_users = assigned_users + 1 WHERE id = $1`, id)
+	return domain
+}
+
+func (s *SyncService) scanSubUser(ctx context.Context, whereClause, arg string) (*models.SubUser, error) {
+	var u models.SubUser
+	err := s.pool.QueryRow(ctx, `
+		SELECT su.id, su.reseller_id, su.group_id, COALESCE(ug.name, ''), COALESCE(ug.color, ''),
+		       su.username, su.sub_token, COALESCE(su.sub_domain, ''), su.data_limit_bytes, su.used_bytes, su.lifetime_used_bytes, su.expire_at, su.status, su.ip_limit, su.note, su.panel_specific_options, su.created_at, su.updated_at
+		FROM sub_users su
+		LEFT JOIN user_groups ug ON ug.id = su.group_id `+whereClause, arg).Scan(
+		&u.ID, &u.ResellerID, &u.GroupID, &u.GroupName, &u.GroupColor,
+		&u.Username, &u.SubToken, &u.SubDomain, &u.DataLimitBytes,
+		&u.UsedBytes, &u.LifetimeUsedBytes, &u.ExpireAt, &u.Status, &u.IPLimit, &u.Note,
+		&u.PanelSpecificOptions, &u.CreatedAt, &u.UpdatedAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+	u.SubURL = s.buildSubURL(u.SubDomain, u.SubToken)
+	u.PanelAccounts, _ = s.GetUserPanelAccounts(ctx, u.ID)
+	return &u, nil
+}
+
+func (s *SyncService) ProbePanelConfigs(ctx context.Context, prov panels.PanelProvider, panelID string) ([]CachedConfig, int) {
+	var remoteSubURL, remoteUserID string
+	err := s.pool.QueryRow(ctx, `
+		SELECT COALESCE(remote_sub_url, ''), COALESCE(remote_user_id, '')
+		FROM user_panel_accounts
+		WHERE panel_id = $1 AND is_active = TRUE AND remote_user_id <> ''
+		ORDER BY last_synced_at DESC
+		LIMIT 1
+	`, panelID).Scan(&remoteSubURL, &remoteUserID)
+	if err != nil || remoteUserID == "" {
+		return nil, 0
+	}
+	links, err := prov.GetSubscriptionConfigs(ctx, remoteSubURL, remoteUserID)
+	if err != nil || len(links) == 0 {
+		return nil, 0
+	}
+	return ParseAndPingConfigs(ctx, links)
+}
+
+func (s *SyncService) EvaluatePanelQuality(ctx context.Context) {
+	rows, err := s.pool.Query(ctx, `SELECT id, quality_score, uptime_pct FROM panels WHERE is_active = TRUE`)
+	if err != nil {
+		return
+	}
+	type item struct {
+		id     string
+		score  float64
+		uptime float64
+	}
+	var list []item
+	for rows.Next() {
+		var it item
+		if rows.Scan(&it.id, &it.score, &it.uptime) == nil {
+			list = append(list, it)
+		}
+	}
+	rows.Close()
+
+	for _, it := range list {
+		prov, _, err := s.LoadProvider(ctx, it.id)
+		if err != nil {
+			continue
+		}
+		inbounds, testErr := prov.ListInbounds(ctx)
+
+		newScore := it.score
+		newUptime := it.uptime
+		lastErr := ""
+		if testErr != nil {
+			newScore -= 15
+			if newScore < 0 {
+				newScore = 0
+			}
+			newUptime = newUptime*0.9 + 0
+			lastErr = testErr.Error()
+		} else {
+			newScore += 5
+			if newScore > 100 {
+				newScore = 100
+			}
+			newUptime = newUptime*0.9 + 10.0
+			if newUptime > 100 {
+				newUptime = 100
+			}
+		}
+
+		status := "healthy"
+		penalty := 0.0
+		if newScore < 40 {
+			status = "down"
+			penalty = 0.10
+		} else if newScore < 75 {
+			status = "degraded"
+			penalty = 0.05
+		}
+
+		configs, tcpLatency := s.ProbePanelConfigs(ctx, prov, it.id)
+		if len(inbounds) > 0 {
+			inbJSON, _ := json.Marshal(inbounds)
+			_, _ = s.pool.Exec(ctx, `
+				UPDATE panels
+				SET quality_score = $1, quality_status = $2, penalty_rate = $3, uptime_pct = $4,
+				    cached_inbounds = $5, last_error = $6, last_health_check = NOW(), updated_at = NOW()
+				WHERE id = $7
+			`, newScore, status, penalty, newUptime, inbJSON, lastErr, it.id)
+		} else {
+			_, _ = s.pool.Exec(ctx, `
+				UPDATE panels
+				SET quality_score = $1, quality_status = $2, penalty_rate = $3, uptime_pct = $4,
+				    last_error = $5, last_health_check = NOW(), updated_at = NOW()
+				WHERE id = $6
+			`, newScore, status, penalty, newUptime, lastErr, it.id)
+		}
+
+		if len(configs) > 0 {
+			cfgJSON, _ := json.Marshal(configs)
+			_, _ = s.pool.Exec(ctx, `
+				UPDATE panels SET cached_configs = $1, latency_ms = $2, updated_at = NOW() WHERE id = $3
+			`, cfgJSON, tcpLatency, it.id)
+		}
+	}
+}
+
+func (s *SyncService) ListSubUsers(ctx context.Context, resellerID string) ([]models.SubUser, error) {
+	query := `
+		SELECT su.id, su.reseller_id, su.group_id, COALESCE(ug.name, ''), COALESCE(ug.color, ''),
+		       su.username, su.sub_token, COALESCE(su.sub_domain, ''), su.data_limit_bytes, su.used_bytes, su.lifetime_used_bytes, su.expire_at, su.status, su.ip_limit, su.note, su.panel_specific_options, su.created_at, su.updated_at
+		FROM sub_users su
+		LEFT JOIN user_groups ug ON ug.id = su.group_id `
+	var args []any
+	if resellerID != "" {
+		query += `WHERE su.reseller_id = $1 `
+		args = append(args, resellerID)
+	}
+	query += `ORDER BY su.created_at DESC LIMIT 200`
+	rows, err := s.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var users []models.SubUser
+	for rows.Next() {
+		var u models.SubUser
+		if err := rows.Scan(
+			&u.ID, &u.ResellerID, &u.GroupID, &u.GroupName, &u.GroupColor,
+			&u.Username, &u.SubToken, &u.SubDomain, &u.DataLimitBytes,
+			&u.UsedBytes, &u.LifetimeUsedBytes, &u.ExpireAt, &u.Status, &u.IPLimit, &u.Note,
+			&u.PanelSpecificOptions, &u.CreatedAt, &u.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		u.SubURL = s.buildSubURL(u.SubDomain, u.SubToken)
+		u.PanelAccounts, _ = s.GetUserPanelAccounts(ctx, u.ID)
+		users = append(users, u)
+	}
+	return users, nil
+}
+
+func (s *SyncService) GetUserPanelAccounts(ctx context.Context, subUserID string) ([]models.UserPanelAccount, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT upa.id, upa.sub_user_id, upa.panel_id, p.name, p.panel_type,
+		       upa.remote_user_id, upa.inbound_id, upa.remote_sub_url,
+		       upa.last_synced_used_bytes, upa.archived_used_bytes, upa.is_active, upa.sync_status, upa.sync_error, upa.last_synced_at
+		FROM user_panel_accounts upa
+		JOIN panels p ON p.id = upa.panel_id
+		WHERE upa.sub_user_id = $1
+		ORDER BY upa.is_active DESC, p.name ASC
+	`, subUserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []models.UserPanelAccount
+	for rows.Next() {
+		var a models.UserPanelAccount
+		if err := rows.Scan(
+			&a.ID, &a.SubUserID, &a.PanelID, &a.PanelName, &a.PanelType,
+			&a.RemoteUserID, &a.InboundID, &a.RemoteSubURL,
+			&a.LastSyncedUsedBytes, &a.ArchivedUsedBytes, &a.IsActive, &a.SyncStatus, &a.SyncError, &a.LastSyncedAt,
+		); err != nil {
+			return nil, err
+		}
+		out = append(out, a)
+	}
+	return out, nil
+}
+
+func (s *SyncService) invalidateSubCache(ctx context.Context, subToken string) {
+	if s.rdb != nil && subToken != "" {
+		_ = s.rdb.Del(ctx, "submix:sub:"+subToken).Err()
+	}
+}
+
+func generateToken(numBytes int) string {
+	b := make([]byte, numBytes)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
+}

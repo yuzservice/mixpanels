@@ -1,0 +1,164 @@
+package api
+
+import (
+	"encoding/json"
+	"net/http"
+	"sort"
+
+	"github.com/submix/submix/backend/internal/auth"
+	"github.com/submix/submix/backend/internal/service"
+)
+
+type ResellerHostItem struct {
+	PanelID        string `json:"panel_id"`
+	PanelName      string `json:"panel_name"`
+	SupplierName   string `json:"supplier_name"`
+	OriginalRemark string `json:"original_remark"`
+	CustomRemark   string `json:"custom_remark"`
+	Protocol       string `json:"protocol"`
+	Address        string `json:"address"`
+	Port           int    `json:"port"`
+	LatencyMS      int    `json:"latency_ms"`
+	IsEnabled      bool   `json:"is_enabled"`
+	SortOrder      int    `json:"sort_order"`
+}
+
+func (h *Handler) ListResellerHosts(w http.ResponseWriter, r *http.Request) {
+	claims := auth.ClaimsFromContext(r.Context())
+	if claims == nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+
+	// Load existing overrides for this reseller
+	type ov struct {
+		custom  string
+		enabled bool
+		order   int
+	}
+	overrides := make(map[string]ov)
+	ovRows, err := h.pool.Query(r.Context(), `
+		SELECT panel_id::text, original_remark, custom_remark, is_enabled, sort_order
+		FROM reseller_host_overrides WHERE reseller_id = $1
+	`, claims.AccountID)
+	if err == nil {
+		for ovRows.Next() {
+			var pid, orig, cust string
+			var en bool
+			var ord int
+			if ovRows.Scan(&pid, &orig, &cust, &en, &ord) == nil {
+				overrides[pid+"|"+orig] = ov{custom: cust, enabled: en, order: ord}
+			}
+		}
+		ovRows.Close()
+	}
+
+	rows, err := h.pool.Query(r.Context(), `
+		SELECT p.id::text, p.name, a.name, p.cached_configs
+		FROM panels p
+		JOIN accounts a ON a.id = p.supplier_id
+		WHERE p.is_active = TRUE
+		ORDER BY p.name ASC
+	`)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	defer rows.Close()
+
+	var out []ResellerHostItem
+	idx := 0
+	for rows.Next() {
+		var pid, pname, sname string
+		var raw json.RawMessage
+		if rows.Scan(&pid, &pname, &sname, &raw) != nil {
+			continue
+		}
+		var cfgs []service.CachedConfig
+		_ = json.Unmarshal(raw, &cfgs)
+		for _, c := range cfgs {
+			key := pid + "|" + c.Remark
+			item := ResellerHostItem{
+				PanelID:        pid,
+				PanelName:      pname,
+				SupplierName:   sname,
+				OriginalRemark: c.Remark,
+				CustomRemark:   c.Remark,
+				Protocol:       c.Protocol,
+				Address:        c.Address,
+				Port:           c.Port,
+				LatencyMS:      c.LatencyMS,
+				IsEnabled:      true,
+				SortOrder:      idx,
+			}
+			if o, ok := overrides[key]; ok {
+				item.CustomRemark = o.custom
+				item.IsEnabled = o.enabled
+				item.SortOrder = o.order
+			}
+			out = append(out, item)
+			idx++
+		}
+	}
+
+	sort.SliceStable(out, func(i, j int) bool {
+		return out[i].SortOrder < out[j].SortOrder
+	})
+
+	writeJSON(w, http.StatusOK, out)
+}
+
+func (h *Handler) SaveResellerHosts(w http.ResponseWriter, r *http.Request) {
+	claims := auth.ClaimsFromContext(r.Context())
+	if claims == nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	var req struct {
+		Hosts []struct {
+			PanelID        string `json:"panel_id"`
+			OriginalRemark string `json:"original_remark"`
+			CustomRemark   string `json:"custom_remark"`
+			IsEnabled      bool   `json:"is_enabled"`
+			SortOrder      int    `json:"sort_order"`
+		} `json:"hosts"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+
+	for _, item := range req.Hosts {
+		if item.PanelID == "" || item.OriginalRemark == "" {
+			continue
+		}
+		cust := item.CustomRemark
+		if cust == "" {
+			cust = item.OriginalRemark
+		}
+		_, err := h.pool.Exec(r.Context(), `
+			INSERT INTO reseller_host_overrides (reseller_id, panel_id, original_remark, custom_remark, is_enabled, sort_order, updated_at)
+			VALUES ($1, $2, $3, $4, $5, $6, NOW())
+			ON CONFLICT (reseller_id, panel_id, original_remark)
+			DO UPDATE SET custom_remark = EXCLUDED.custom_remark, is_enabled = EXCLUDED.is_enabled, sort_order = EXCLUDED.sort_order, updated_at = NOW()
+		`, claims.AccountID, item.PanelID, item.OriginalRemark, cust, item.IsEnabled, item.SortOrder)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+	}
+
+	h.syncSvc.InvalidateResellerSubCache(r.Context(), claims.AccountID)
+	writeJSON(w, http.StatusOK, map[string]any{"saved": len(req.Hosts)})
+}
+
+func (h *Handler) ResetResellerHosts(w http.ResponseWriter, r *http.Request) {
+	claims := auth.ClaimsFromContext(r.Context())
+	if claims == nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	_, _ = h.pool.Exec(r.Context(), `DELETE FROM reseller_host_overrides WHERE reseller_id = $1`, claims.AccountID)
+	h.syncSvc.InvalidateResellerSubCache(r.Context(), claims.AccountID)
+	writeJSON(w, http.StatusOK, map[string]bool{"reset": true})
+}

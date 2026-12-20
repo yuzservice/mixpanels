@@ -1,0 +1,12 @@
+CREATE TABLE IF NOT EXISTS sub_domains (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    domain TEXT NOT NULL UNIQUE,
+    max_users INT NOT NULL DEFAULT 100,
+    assigned_users INT NOT NULL DEFAULT 0,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    priority INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE sub_users
+    ADD COLUMN IF NOT EXISTS sub_domain TEXT NOT NULL DEFAULT '';
