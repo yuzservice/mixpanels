@@ -212,7 +212,29 @@ func (s *SyncService) createOnSinglePanel(ctx context.Context, user models.SubUs
 	acc.SyncError = ""
 	acc.LastSyncedAt = &now
 	s.upsertPanelAccount(ctx, &acc)
+
+	go s.refreshPanelConfigsIfEmpty(panelID)
 	return acc
+}
+
+func (s *SyncService) refreshPanelConfigsIfEmpty(panelID string) {
+	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
+	defer cancel()
+	var cfgLen int
+	if err := s.pool.QueryRow(ctx, `SELECT jsonb_array_length(COALESCE(cached_configs, '[]'::jsonb)) FROM panels WHERE id = $1`, panelID).Scan(&cfgLen); err != nil || cfgLen > 0 {
+		return
+	}
+	prov, _, err := s.LoadProvider(ctx, panelID)
+	if err != nil {
+		return
+	}
+	configs, tcpLatency := s.ProbePanelConfigs(ctx, prov, panelID)
+	if len(configs) > 0 {
+		cfgJSON, _ := json.Marshal(configs)
+		_, _ = s.pool.Exec(ctx, `
+			UPDATE panels SET cached_configs = $1, latency_ms = $2, updated_at = NOW() WHERE id = $3
+		`, cfgJSON, tcpLatency, panelID)
+	}
 }
 
 func (s *SyncService) upsertPanelAccount(ctx context.Context, acc *models.UserPanelAccount) {
