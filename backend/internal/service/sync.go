@@ -940,8 +940,8 @@ func (s *SyncService) ProbePanelConfigs(ctx context.Context, prov panels.PanelPr
 				if hidden[strings.TrimSpace(c.Remark)] {
 					continue
 				}
-				if c.LatencyMs > 0 {
-					sum += c.LatencyMs
+				if c.LatencyMS > 0 {
+					sum += c.LatencyMS
 					cnt++
 				}
 			}
