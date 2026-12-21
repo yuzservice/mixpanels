@@ -20,6 +20,21 @@
   font-variant-numeric: tabular-nums;
 }
 
+.mp-wave-card {
+  background: linear-gradient(135deg, #3730a3 0%, #4f46e5 45%, #0284c7 85%, #06b6d4 100%) !important;
+  box-shadow: 0 18px 36px -12px rgba(79, 70, 229, 0.42);
+  color: #ffffff !important;
+}
+
+.mp-wave-card * {
+  color: inherit;
+}
+
+.mp-btn-primary {
+  background: linear-gradient(135deg, #4f46e5 0%, #0284c7 100%) !important;
+  color: #ffffff !important;
+}
+
 /* Light Theme (PasarGuard-inspired clean slate-50 + white surfaces) */
 html.light body,
 html.light .bg-slate-950,

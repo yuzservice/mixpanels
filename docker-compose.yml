@@ -1,7 +1,7 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: submix-postgres
+    container_name: mixpanel-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-submix}
@@ -17,7 +17,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: submix-redis
+    container_name: mixpanel-redis
     restart: unless-stopped
     volumes:
       - redis_data:/data
@@ -31,7 +31,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: submix-backend
+    container_name: mixpanel-backend
     restart: unless-stopped
     depends_on:
       postgres:
@@ -54,7 +54,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    container_name: submix-frontend
+    container_name: mixpanel-frontend
     restart: unless-stopped
     depends_on:
       - backend
@@ -63,7 +63,7 @@ services:
 
   caddy:
     image: caddy:2-alpine
-    container_name: submix-caddy
+    container_name: mixpanel-caddy
     profiles: ["prod"]
     restart: unless-stopped
     depends_on:

@@ -91,7 +91,7 @@ func xrayPingAll(ctx context.Context, items []probedItem) ([]CachedConfig, int) 
 		},
 	}
 
-	tmpFile, err := os.CreateTemp("", "submix-xray-*.json")
+	tmpFile, err := os.CreateTemp("", "mixpanel-xray-*.json")
 	if err != nil {
 		return nil, -1
 	}

@@ -185,6 +185,24 @@ export interface ResellerHostItem {
   sort_order: number;
 }
 
+export interface SupportTicket {
+  id: string;
+  account_id: string;
+  account_name?: string;
+  subject: string;
+  message: string;
+  status: string;
+  admin_reply: string;
+  created_at: string;
+}
+
+export interface TelegramSettings {
+  has_token: boolean;
+  token_mask: string;
+  api_base: string;
+  support_url: string;
+}
+
 export interface ResellerStats {
   total_users: number;
   active_users: number;
@@ -259,6 +277,11 @@ export const api = {
     req<{ token: string; account: WalletAccount }>('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify({ name, email, password, role }),
+    }),
+  telegramAuth: (init_data: string) =>
+    req<{ token: string; account: WalletAccount }>('/api/auth/telegram', {
+      method: 'POST',
+      body: JSON.stringify({ init_data }),
     }),
   me: () => req<WalletAccount>('/api/auth/me'),
   listPanels: () => req<Panel[]>('/api/panels').then((d) => d || []),
@@ -336,4 +359,13 @@ export const api = {
   adminGetPanelDomain: () => req<{ panel_domain: string }>('/api/admin/settings/domain'),
   adminSetPanelDomain: (panel_domain: string) =>
     req<{ panel_domain: string }>('/api/admin/settings/domain', { method: 'PUT', body: JSON.stringify({ panel_domain }) }),
+  adminGetTelegramSettings: () => req<TelegramSettings>('/api/admin/settings/telegram'),
+  adminSaveTelegramSettings: (payload: { bot_token?: string; api_base: string; support_url: string }) =>
+    req<{ saved: boolean }>('/api/admin/settings/telegram', { method: 'PUT', body: JSON.stringify(payload) }),
+  getSupportInfo: () => req<{ support_url: string }>('/api/support/info'),
+  listSupportTickets: () => req<SupportTicket[]>('/api/support/tickets').then((d) => d || []),
+  createSupportTicket: (subject: string, message: string) =>
+    req<{ id: string }>('/api/support/tickets', { method: 'POST', body: JSON.stringify({ subject, message }) }),
+  adminReplySupportTicket: (id: string, reply: string) =>
+    req('/api/admin/support/tickets/' + id + '/reply', { method: 'POST', body: JSON.stringify({ reply, status: 'answered' }) }),
 };

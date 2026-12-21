@@ -63,6 +63,7 @@ func NewRouter(
 		r.Get("/sub-domains/verify", h.VerifySubDomainCaddy)
 		r.Post("/auth/login", h.Login)
 		r.Post("/auth/register", h.Register)
+		r.Post("/auth/telegram", h.TelegramMiniAppAuth)
 
 		r.Group(func(r chi.Router) {
 			r.Use(func(next http.Handler) http.Handler {
@@ -101,6 +102,12 @@ func NewRouter(
 			r.Delete("/admin/sub-domains/{id}", h.AdminDeleteSubDomain)
 			r.Get("/admin/settings/domain", h.AdminGetPanelDomain)
 			r.Put("/admin/settings/domain", h.AdminSetPanelDomain)
+			r.Get("/admin/settings/telegram", h.AdminGetTelegramSettings)
+			r.Put("/admin/settings/telegram", h.AdminSaveTelegramSettings)
+			r.Get("/support/info", h.GetSupportInfo)
+			r.Get("/support/tickets", h.ListSupportTickets)
+			r.Post("/support/tickets", h.CreateSupportTicket)
+			r.Post("/admin/support/tickets/{id}/reply", h.AdminReplySupportTicket)
 
 			r.Get("/users", h.ListUsers)
 			r.Post("/users", h.CreateUser)
@@ -152,7 +159,7 @@ func (h *Handler) Health(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]any{"status": "unhealthy", "error": err.Error()})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"status": "ok", "service": "submix"})
+	writeJSON(w, http.StatusOK, map[string]any{"status": "ok", "service": "mixpanel"})
 }
 
 func (h *Handler) ListPanels(w http.ResponseWriter, r *http.Request) {

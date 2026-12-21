@@ -9,7 +9,7 @@ fi
 cd "$INSTALL_DIR"
 
 COMPOSE_ARGS=()
-if [[ "$INSTALL_DIR" == "/opt/submix" ]] || docker ps -a --format '{{.Names}}' 2>/dev/null | grep -q '^submix-caddy$'; then
+if [[ "$INSTALL_DIR" == "/opt/submix" ]] || docker ps -a --format '{{.Names}}' 2>/dev/null | grep -qE '^(mixpanel|submix)-caddy$'; then
   COMPOSE_ARGS=(--profile prod)
 fi
 

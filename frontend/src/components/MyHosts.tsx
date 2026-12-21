@@ -144,7 +144,7 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
       <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">
-            <h2 className="text-xl font-extrabold text-white">هاست‌های من</h2>
+            <h2 className="text-xl font-extrabold text-white">کانفینگ‌های من</h2>
             <Info className="h-4 w-4 text-slate-400" />
           </div>
           <p className="text-xs font-light text-slate-300">

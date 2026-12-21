@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MixPanel — پروتوتایپ کامل پنل خرده‌فروش</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { font-family: 'Vazirmatn', system-ui, sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .mp-wave-card {
+      background: linear-gradient(135deg, #3730a3 0%, #4f46e5 45%, #0284c7 85%, #06b6d4 100%);
+      box-shadow: 0 18px 36px -12px rgba(79, 70, 229, 0.45);
+    }
+    .mp-btn-primary {
+      background: linear-gradient(135deg, #4f46e5 0%, #0284c7 100%);
+      box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.45);
+    }
+    .soft-card {
+      background: #ffffff;
+      box-shadow: 0 2px 14px rgba(15, 23, 42, 0.04);
+      border: 1px solid #eef2f7;
+    }
+  </style>
+</head>
+<body class="bg-[#EEF2F7] text-slate-900 min-h-screen flex flex-col items-center justify-start py-4 sm:py-8 px-2">
+
+  <div class="w-full max-w-[430px] bg-[#F6F8FC] h-[850px] rounded-[34px] border border-slate-200/90 shadow-2xl overflow-hidden flex flex-col relative">
+
+    <!-- Top App Bar -->
+    <header class="px-5 pt-4 pb-3 flex items-center justify-between bg-[#F6F8FC]/95 backdrop-blur sticky top-0 z-20 border-b border-slate-200/50">
+      <button onclick="goPage('home')" class="flex items-center gap-2.5 text-right">
+        <svg viewBox="0 0 36 36" fill="none" class="w-9 h-9 rounded-xl shadow-md shadow-indigo-500/25 shrink-0">
+          <defs>
+            <linearGradient id="mp-grad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#4f46e5" />
+              <stop offset="100%" stop-color="#06b6d4" />
+            </linearGradient>
+          </defs>
+          <rect width="36" height="36" rx="10" fill="url(#mp-grad)" />
+          <path d="M9 24V13l9 7 9-7v11" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="9" cy="12" r="2" fill="#ffffff" />
+          <circle cx="27" cy="12" r="2" fill="#ffffff" />
+          <circle cx="18" cy="20" r="2" fill="#a5f3fc" />
+        </svg>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-base font-extrabold tracking-tight text-slate-900">MixPanel</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700">خرده‌فروش</span>
+          </div>
+          <p id="headerSub" class="text-[11px] text-slate-400 font-light">داشبورد نمایندگی</p>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2">
+        <button onclick="goPage('wallet')" title="کیف پول" class="relative w-9 h-9 rounded-full bg-white border border-slate-200/80 flex items-center justify-center text-slate-600 hover:bg-slate-50 shadow-xs">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a2.25 2.25 0 00-2.25-2.25H15a3 3 0 11-6 0H5.25A2.25 2.25 0 003 12m18 0v6a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-6" />
+          </svg>
+        </button>
+        <button onclick="goPage('account')" title="حساب من" class="w-9 h-9 rounded-full bg-indigo-50 border border-indigo-200/80 flex items-center justify-center text-indigo-700 font-bold text-sm hover:bg-indigo-100 transition">
+          R
+        </button>
+      </div>
+    </header>
+
+    <!-- Scrollable Screen Container -->
+    <main class="flex-1 px-4 pt-3 pb-24 overflow-y-auto space-y-4">
+
+      <!-- ==================== PAGE 1: HOME ==================== -->
+      <div id="page-home" class="page-view space-y-4">
+        <!-- Hero Wallet Card -->
+        <section class="mp-wave-card relative rounded-[26px] p-5 text-white overflow-hidden">
+          <svg class="absolute inset-0 w-full h-full opacity-20 pointer-events-none" viewBox="0 0 400 180" preserveAspectRatio="none">
+            <path d="M-20,120 C70,40 160,170 250,90 C320,30 370,110 430,70" fill="none" stroke="white" stroke-width="1.5" />
+            <path d="M-20,135 C80,55 170,180 260,100 C330,40 380,120 430,85" fill="none" stroke="white" stroke-width="1.2" />
+            <path d="M-20,150 C90,70 180,190 270,110 C340,50 390,130 430,100" fill="none" stroke="white" stroke-width="1" />
+            <circle cx="315" cy="36" r="2.5" fill="white" opacity="0.8" />
+            <path d="M290 22 v8 M286 26 h8" stroke="white" stroke-width="1.4" stroke-linecap="round" opacity="0.7" />
+          </svg>
+          <div class="relative z-10 space-y-4">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2 text-xs font-medium text-sky-100">
+                <span>موجودی کیف پول</span>
+                <button onclick="toggleBalance()" class="p-1 rounded-lg hover:bg-white/15 transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                </button>
+              </div>
+              <span class="rounded-full bg-white/15 backdrop-blur px-2.5 py-0.5 text-[10px] font-medium text-sky-50 tabular-nums">
+                اعتبار منفی: -۱۰۰,۰۰۰ ت
+              </span>
+            </div>
+
+            <div class="flex items-baseline gap-2">
+              <span id="walletAmount" class="text-3xl font-extrabold tracking-tight tabular-nums">۴۹۸,۳۲۰</span>
+              <span class="text-sm font-medium text-sky-100">تومان</span>
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+              <button onclick="openTopup()" class="flex items-center gap-1.5 rounded-2xl bg-white px-4 py-2.5 text-xs font-bold text-indigo-700 shadow-md hover:bg-sky-50 transition active:scale-95">
+                <span class="text-base leading-none">+</span>
+                <span>افزایش موجودی</span>
+              </button>
+              <button onclick="goPage('wallet')" class="flex items-center gap-1 text-xs font-medium text-sky-50 hover:text-white transition">
+                <span>تراکنش‌ها</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4 Quick Action Tiles -->
+        <section class="grid grid-cols-4 gap-2 text-center pt-1">
+          <button onclick="goPage('users')" class="group flex flex-col items-center gap-1.5">
+            <div class="w-14 h-14 rounded-2xl bg-[#E8F1FF] border border-indigo-100 flex items-center justify-center text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white transition shadow-xs">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+            </div>
+            <span class="text-[11px] font-semibold text-slate-700 leading-tight">ساخت کاربر</span>
+          </button>
+
+          <button onclick="goPage('marketplace')" class="group flex flex-col items-center gap-1.5">
+            <div class="w-14 h-14 rounded-2xl bg-[#E8F1FF] border border-indigo-100 flex items-center justify-center text-sky-600 group-hover:bg-sky-600 group-hover:text-white transition shadow-xs">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 21v-7.5a.75.75 0 01.75-.75h3a.75.75 0 01.75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349m-16.5 11.65V9.35m0 0a3.001 3.001 0 003.75-.615A2.993 2.993 0 009.75 9.75c.896 0 1.7-.393 2.25-1.016a2.993 2.993 0 002.25 1.016c.896 0 1.7-.393 2.25-1.016a3.001 3.001 0 003.75.614" />
+              </svg>
+            </div>
+            <span class="text-[10.5px] font-semibold text-slate-700 leading-tight">ویترین تامین‌کننده‌ها</span>
+          </button>
+
+          <button onclick="goPage('configs')" class="group flex flex-col items-center gap-1.5">
+            <div class="w-14 h-14 rounded-2xl bg-[#E8F1FF] border border-indigo-100 flex items-center justify-center text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white transition shadow-xs">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
+              </svg>
+            </div>
+            <span class="text-[11px] font-semibold text-slate-700 leading-tight">کانفینگ‌های من</span>
+          </button>
+
+          <button onclick="goPage('wallet')" class="group flex flex-col items-center gap-1.5">
+            <div class="w-14 h-14 rounded-2xl bg-[#E8F1FF] border border-indigo-100 flex items-center justify-center text-sky-600 group-hover:bg-sky-600 group-hover:text-white transition shadow-xs">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+              </svg>
+            </div>
+            <span class="text-[11px] font-semibold text-slate-700 leading-tight">گزارش مصرف</span>
+          </button>
+        </section>
+
+        <!-- 2 Updated KPI Cards (Users Active + Remaining Traffic) -->
+        <section class="grid grid-cols-2 gap-3">
+          <div class="soft-card rounded-2xl p-4 space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] font-medium text-slate-500">
+              <span>کاربران فعال</span>
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            </div>
+            <p class="text-2xl font-extrabold text-slate-900 tabular-nums">۲۴</p>
+            <p class="text-[10.5px] text-slate-400 tabular-nums">
+              کل کاربران: <strong class="text-slate-600">۲۸</strong> • آنلاین: <strong class="text-emerald-600">۹</strong>
+            </p>
+          </div>
+
+          <div class="soft-card rounded-2xl p-4 space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] font-medium text-slate-500">
+              <span>ترافیک مانده</span>
+              <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+            </div>
+            <p class="text-2xl font-extrabold text-indigo-700 tabular-nums">۳۷۵.۵ <span class="text-xs font-semibold">GB</span></p>
+            <p class="text-[10.5px] text-slate-400 tabular-nums">
+              کل ترافیک: <strong class="text-slate-600">۵۰۰ GB</strong>
+            </p>
+          </div>
+        </section>
+
+        <!-- My Supplier Groups Card -->
+        <section class="soft-card rounded-[26px] p-5 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-900">گروه‌های تامین‌کننده من</h2>
+            <button onclick="goPage('marketplace')" class="flex items-center gap-0.5 text-xs font-semibold text-indigo-600 hover:text-indigo-700">
+              <span>مشاهده همه</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between rounded-2xl bg-[#F8FAFC] border border-slate-100 px-3.5 py-3">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-xs">VIP</div>
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-bold text-slate-800">پکیج VIP اروپا</span>
+                    <span class="rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-semibold text-amber-600">پیشنهادی</span>
+                  </div>
+                  <p class="text-[11px] text-slate-400 mt-0.5 tabular-nums">۲ پنل متصل • ۲۳ کانفیگ فعال</p>
+                </div>
+              </div>
+              <button onclick="goPage('users')" class="rounded-xl bg-indigo-600 px-3 py-1.5 text-[11px] font-semibold text-white">+ کاربر</button>
+            </div>
+
+            <div class="flex items-center justify-between rounded-2xl bg-[#F8FAFC] border border-slate-100 px-3.5 py-3">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center font-bold text-xs">DE</div>
+                <div>
+                  <span class="text-xs font-bold text-slate-800">گروه اقتصادی آلمان</span>
+                  <p class="text-[11px] text-slate-400 mt-0.5 tabular-nums">۱ پنل متصل • ۱۲,۰۰۰ ت / GB</p>
+                </div>
+              </div>
+              <button onclick="goPage('users')" class="rounded-xl bg-indigo-50 px-3 py-1.5 text-[11px] font-semibold text-indigo-700">+ کاربر</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ==================== PAGE 2: USERS ==================== -->
+      <div id="page-users" class="page-view hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-extrabold text-slate-900">کاربران من</h2>
+          <span class="text-xs text-slate-400 tabular-nums">۲۸ کاربر</span>
+        </div>
+
+        <button onclick="alert('مودال ساخت کاربر چندپنلی بر پایه گروه تامین‌کننده')" class="mp-btn-primary w-full rounded-2xl py-3 text-xs font-bold text-white flex items-center justify-center gap-1.5">
+          <span class="text-base leading-none">+</span>
+          <span>ساخت کاربر جدید</span>
+        </button>
+
+        <div class="soft-card rounded-2xl p-3 space-y-2.5">
+          <input type="text" placeholder="جستجوی نام کاربری..." class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs focus:outline-none focus:border-indigo-500" />
+          <div class="flex flex-wrap gap-1.5">
+            <span class="rounded-lg bg-indigo-600 text-white px-2.5 py-1 text-[11px] font-semibold">همه (۲۸)</span>
+            <span class="rounded-lg bg-slate-100 text-slate-600 px-2.5 py-1 text-[11px] font-medium">فعال (۲۴)</span>
+            <span class="rounded-lg bg-slate-100 text-slate-600 px-2.5 py-1 text-[11px] font-medium">اتمام حجم (۲)</span>
+            <span class="rounded-lg bg-slate-100 text-slate-600 px-2.5 py-1 text-[11px] font-medium">منقضی (۲)</span>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <div class="soft-card rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span dir="ltr" class="text-sm font-bold text-slate-900">ali_vip_01</span>
+                <span class="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] text-slate-600">۲ پنل</span>
+              </div>
+              <span class="rounded-full bg-emerald-50 text-emerald-700 px-2.5 py-0.5 text-[10.5px] font-semibold">فعال • ۲۶ روز</span>
+            </div>
+            <div class="space-y-1">
+              <div class="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                <div class="h-full w-1/3 rounded-full bg-gradient-to-l from-indigo-600 to-sky-500"></div>
+              </div>
+              <div class="flex justify-between text-[11px] text-slate-400 tabular-nums">
+                <span>۱۶.۴ GB / ۵۰ GB</span>
+                <span>مجموع: ۱۸.۲ GB</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5 pt-1 border-t border-slate-100 text-[11px] font-semibold">
+              <button class="rounded-xl bg-indigo-50 text-indigo-700 py-2">کپی ساب</button>
+              <button class="rounded-xl bg-sky-50 text-sky-700 py-2">کانفیگ‌ها</button>
+              <button class="rounded-xl bg-slate-100 text-slate-700 py-2">ویرایش</button>
+              <button class="rounded-xl bg-emerald-50 text-emerald-700 py-2">تمدید</button>
+            </div>
+          </div>
+
+          <div class="soft-card rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span dir="ltr" class="text-sm font-bold text-slate-900">reza_pro</span>
+                <span class="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] text-slate-600">۱ پنل</span>
+              </div>
+              <span class="rounded-full bg-emerald-50 text-emerald-700 px-2.5 py-0.5 text-[10.5px] font-semibold">فعال • ۱۲ روز</span>
+            </div>
+            <div class="space-y-1">
+              <div class="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                <div class="h-full w-4/5 rounded-full bg-amber-500"></div>
+              </div>
+              <div class="flex justify-between text-[11px] text-slate-400 tabular-nums">
+                <span>۲۴.۱ GB / ۳۰ GB</span>
+                <span>مجموع: ۲۴.۱ GB</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5 pt-1 border-t border-slate-100 text-[11px] font-semibold">
+              <button class="rounded-xl bg-indigo-50 text-indigo-700 py-2">کپی ساب</button>
+              <button class="rounded-xl bg-sky-50 text-sky-700 py-2">کانفیگ‌ها</button>
+              <button class="rounded-xl bg-slate-100 text-slate-700 py-2">ویرایش</button>
+              <button class="rounded-xl bg-emerald-50 text-emerald-700 py-2">تمدید</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== PAGE 3: SUPPLIERS MARKETPLACE ==================== -->
+      <div id="page-marketplace" class="page-view hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-extrabold text-slate-900">ویترین تامین‌کننده‌ها</h2>
+          <button onclick="goPage('configs')" class="text-xs font-semibold text-indigo-600">کانفینگ‌های من ←</button>
+        </div>
+
+        <div class="soft-card rounded-2xl p-3 space-y-2">
+          <input type="text" placeholder="جستجوی برند، کشور یا کانفیگ..." class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs focus:outline-none" />
+          <div class="grid grid-cols-2 gap-2">
+            <select class="rounded-xl border border-slate-200 bg-[#F8FAFC] px-2.5 py-2 text-xs">
+              <option>همه پنل‌ها</option>
+              <option>3x-ui (ثنایی)</option>
+              <option>PasarGuard</option>
+              <option>Marzban</option>
+            </select>
+            <select class="rounded-xl border border-slate-200 bg-[#F8FAFC] px-2.5 py-2 text-xs">
+              <option>بهترین کیفیت</option>
+              <option>کمترین پینگ V2Ray</option>
+              <option>ارزان‌ترین قیمت</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <div class="soft-card rounded-2xl p-4 space-y-3">
+            <div class="flex items-start justify-between">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-bold text-slate-900">AsanPanel</span>
+                  <span class="rounded bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">PasarGuard</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1 tabular-nums">
+                  <strong class="text-emerald-600">۱۵,۰۰۰ ت / GB</strong> • پینگ V2Ray: <strong class="text-sky-600">۴۹۰ ms</strong> • آپتایم: ۹۹.۸٪
+                </p>
+              </div>
+              <span class="rounded-full bg-emerald-50 text-emerald-700 px-2.5 py-0.5 text-[10px] font-semibold">سالم</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 pt-2 border-t border-slate-100 text-[10.5px]">
+              <div dir="ltr" class="flex justify-between rounded-lg bg-[#F8FAFC] px-2 py-1.5"><span>🇳🇱 Netherlands¹</span><span class="text-emerald-600 font-bold">420ms</span></div>
+              <div dir="ltr" class="flex justify-between rounded-lg bg-[#F8FAFC] px-2 py-1.5"><span>🇩🇪 Germany²</span><span class="text-emerald-600 font-bold">510ms</span></div>
+            </div>
+          </div>
+
+          <div class="soft-card rounded-2xl p-4 space-y-3">
+            <div class="flex items-start justify-between">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-bold text-slate-900">Wolf Digital</span>
+                  <span class="rounded bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700">3x-ui</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1 tabular-nums">
+                  <strong class="text-emerald-600">۱۲,۰۰۰ ت / GB</strong> • پینگ V2Ray: <strong class="text-sky-600">۵۶۰ ms</strong> • آپتایم: ۱۰۰٪
+                </p>
+              </div>
+              <span class="rounded-full bg-emerald-50 text-emerald-700 px-2.5 py-0.5 text-[10px] font-semibold">سالم</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== PAGE 4: SUPPORT ==================== -->
+      <div id="page-support" class="page-view hidden space-y-4">
+        <h2 class="text-base font-extrabold text-slate-900">پشتیبانی و راهنما</h2>
+
+        <div class="mp-wave-card rounded-[24px] p-5 text-white space-y-3">
+          <h3 class="text-sm font-bold">ارتباط مستقیم با پشتیبانی MixPanel</h3>
+          <p class="text-xs text-sky-100 font-light">برای پیگیری شارژ کیف پول، گزارش اختلال تامین‌کنندگان یا راهنمایی اتصال ربات پیام دهید.</p>
+          <button class="rounded-xl bg-white px-4 py-2 text-xs font-bold text-indigo-700">شروع گفتگوی تلگرام</button>
+        </div>
+
+        <div class="soft-card rounded-2xl p-4 space-y-3">
+          <h3 class="text-xs font-bold text-slate-800">ثبت تیکت سریع</h3>
+          <input type="text" placeholder="موضوع پیام..." class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs" />
+          <textarea rows="3" placeholder="توضیحات..." class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs"></textarea>
+          <button class="mp-btn-primary w-full rounded-xl py-2.5 text-xs font-bold text-white">ارسال تیکت</button>
+        </div>
+      </div>
+
+      <!-- ==================== PAGE 5: WALLET ==================== -->
+      <div id="page-wallet" class="page-view hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-extrabold text-slate-900">کیف پول و تراکنش‌ها</h2>
+          <button onclick="goPage('home')" class="text-xs font-semibold text-indigo-600">بازگشت ←</button>
+        </div>
+
+        <section class="mp-wave-card relative rounded-[26px] p-5 text-white space-y-4">
+          <div class="flex items-center justify-between text-xs text-sky-100">
+            <span>موجودی کیف پول</span>
+            <span>تومان</span>
+          </div>
+          <div class="text-3xl font-extrabold tabular-nums">۴۹۸,۳۲۰ <span class="text-sm font-normal">تومان</span></div>
+          <button onclick="openTopup()" class="rounded-2xl bg-white px-4 py-2.5 text-xs font-bold text-indigo-700 shadow-md">+ افزایش موجودی</button>
+        </section>
+
+        <div class="soft-card rounded-[24px] p-5 space-y-3 text-xs">
+          <h3 class="text-sm font-bold text-slate-900">جزئیات اعتبار</h3>
+          <div class="flex justify-between py-2 border-b border-slate-100">
+            <span class="text-slate-400">سقف اعتبار منفی</span>
+            <span class="font-bold text-slate-800 tabular-nums">۱۰۰,۰۰۰ تومان</span>
+          </div>
+          <div class="flex justify-between py-2 border-b border-slate-100">
+            <span class="text-slate-400">پله کارمزد فعلی</span>
+            <span class="font-bold text-indigo-600 tabular-nums">۸٪</span>
+          </div>
+          <div class="flex justify-between py-1">
+            <span class="text-slate-400">حجم تقریبی قابل خرید</span>
+            <span class="font-bold text-emerald-600 tabular-nums">~ ۳۳ گیگابایت</span>
+          </div>
+        </div>
+
+        <div class="soft-card rounded-[24px] p-5 space-y-3">
+          <h3 class="text-sm font-bold text-slate-900">تراکنش‌های اخیر (تجمیع ساعتی)</h3>
+          <div class="flex items-center justify-between rounded-xl bg-[#F8FAFC] px-3 py-2.5 text-xs">
+            <div>
+              <p class="font-semibold text-slate-800">مصرف ترافیک AsanPanel</p>
+              <p class="text-[10.5px] text-slate-400">ساعت ۲۱:۰۰</p>
+            </div>
+            <span class="font-bold text-rose-600 tabular-nums">-۱۲,۴۵۰ ت</span>
+          </div>
+          <div class="flex items-center justify-between rounded-xl bg-[#F8FAFC] px-3 py-2.5 text-xs">
+            <div>
+              <p class="font-semibold text-slate-800">شارژ تاییدشده کیف پول</p>
+              <p class="text-[10.5px] text-slate-400">امروز</p>
+            </div>
+            <span class="font-bold text-emerald-600 tabular-nums">+۵۰۰,۰۰۰ ت</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== PAGE 6: MY CONFIGS ==================== -->
+      <div id="page-configs" class="page-view hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-extrabold text-slate-900">کانفینگ‌های من</h2>
+          <button onclick="alert('تغییرات ذخیره شد')" class="rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white">ذخیره ترتیب</button>
+        </div>
+        <div class="flex gap-2 overflow-x-auto pb-1">
+          <span class="shrink-0 rounded-xl bg-indigo-600 text-white px-3 py-1.5 text-xs font-semibold">پکیج VIP اروپا (۲)</span>
+          <span class="shrink-0 rounded-xl bg-white border border-slate-200 text-slate-600 px-3 py-1.5 text-xs font-medium">گروه اقتصادی آلمان (۱)</span>
+        </div>
+        <div class="space-y-2.5">
+          <div class="soft-card rounded-2xl p-3.5 space-y-2">
+            <div class="flex items-center gap-2">
+              <span class="text-slate-400 cursor-grab">⋮⋮</span>
+              <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold">#1</span>
+              <input dir="ltr" value="🇳🇱 هلند اختصاصی • {DATA_LEFT}" class="flex-1 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-1.5 text-xs" />
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-400">
+              <span>AsanPanel • VLESS</span>
+              <span class="text-emerald-600 font-semibold">فعال در ساب • ۴۲۰ ms</span>
+            </div>
+          </div>
+          <div class="soft-card rounded-2xl p-3.5 space-y-2">
+            <div class="flex items-center gap-2">
+              <span class="text-slate-400 cursor-grab">⋮⋮</span>
+              <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold">#2</span>
+              <input dir="ltr" value="🇩🇪 آلمان VIP • {USERNAME}" class="flex-1 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-1.5 text-xs" />
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-400">
+              <span>Wolf Digital • VLESS</span>
+              <span class="text-emerald-600 font-semibold">فعال در ساب • ۵۶۰ ms</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== PAGE 7: ACCOUNT (Screenshot 1 & 4 Style) ==================== -->
+      <div id="page-account" class="page-view hidden space-y-4">
+        <div class="soft-card rounded-[26px] p-5 space-y-4">
+          <div class="flex flex-col items-center text-center space-y-2">
+            <div class="w-16 h-16 rounded-full bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-700 font-extrabold text-xl">R</div>
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900">Reza Reseller</h2>
+              <p dir="ltr" class="text-xs text-slate-400">yuz@mixpanel.ir</p>
+            </div>
+          </div>
+          <div class="space-y-2.5 text-xs pt-2">
+            <div class="flex justify-between py-2 border-b border-slate-100"><span class="text-slate-400">مجموع شارژ</span><span class="font-bold tabular-nums">۱,۵۰۰,۰۰۰ تومان</span></div>
+            <div class="flex justify-between py-2 border-b border-slate-100"><span class="text-slate-400">مجموع هزینه</span><span class="font-bold tabular-nums">۱,۰۰۱,۶۸۰ تومان</span></div>
+            <div class="flex justify-between py-1"><span class="text-slate-400">گروه‌های فعال</span><span class="font-bold tabular-nums">۲ گروه</span></div>
+          </div>
+        </div>
+
+        <div class="soft-card rounded-[26px] p-4 space-y-1">
+          <h3 class="text-xs font-bold text-slate-800 px-2 pb-2">دسترسی‌ها</h3>
+          <button onclick="goPage('configs')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-slate-50 text-xs font-semibold">
+            <span>کانفینگ‌های من</span><span class="text-slate-400">‹</span>
+          </button>
+          <button onclick="goPage('wallet')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-slate-50 text-xs font-semibold">
+            <span>کیف پول و تراکنش‌ها</span><span class="text-slate-400">‹</span>
+          </button>
+          <button onclick="goPage('support')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-slate-50 text-xs font-semibold">
+            <span>پشتیبانی</span><span class="text-slate-400">‹</span>
+          </button>
+          <button class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-rose-50 text-xs font-semibold text-rose-600">
+            <span>خروج از حساب</span><span>‹</span>
+          </button>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Bottom Navigation Bar (Requested Order: خانه | کاربران | تامین‌کننده‌ها | پشتیبانی) -->
+    <nav class="absolute bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-slate-200/80 px-3 py-2 grid grid-cols-4 gap-1 z-20">
+      <button onclick="goPage('home')" data-nav="home" class="nav-btn relative flex flex-col items-center gap-1 py-1 text-indigo-600">
+        <span class="nav-ind absolute -top-2 w-7 h-1 rounded-full bg-indigo-600"></span>
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75" />
+        </svg>
+        <span class="text-[11px] font-bold">خانه</span>
+      </button>
+
+      <button onclick="goPage('users')" data-nav="users" class="nav-btn relative flex flex-col items-center gap-1 py-1 text-slate-400">
+        <span class="nav-ind hidden absolute -top-2 w-7 h-1 rounded-full bg-indigo-600"></span>
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0z" />
+        </svg>
+        <span class="text-[11px] font-medium">کاربران</span>
+      </button>
+
+      <button onclick="goPage('marketplace')" data-nav="marketplace" class="nav-btn relative flex flex-col items-center gap-1 py-1 text-slate-400">
+        <span class="nav-ind hidden absolute -top-2 w-7 h-1 rounded-full bg-indigo-600"></span>
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6.429 9.75L2.25 12l4.179 2.25m0-4.5l5.571 3 5.571-3m-11.142 0L2.25 7.5 12 2.25l9.75 5.25-4.179 2.25m0 0L21.75 12l-4.179 2.25m0 0l4.179 2.25L12 21.75 2.25 16.5l4.179-2.25" />
+        </svg>
+        <span class="text-[11px] font-medium">تامین‌کننده‌ها</span>
+      </button>
+
+      <button onclick="goPage('support')" data-nav="support" class="nav-btn relative flex flex-col items-center gap-1 py-1 text-slate-400">
+        <span class="nav-ind hidden absolute -top-2 w-7 h-1 rounded-full bg-indigo-600"></span>
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 9.75a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375m-13.5 3.01c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.184-4.183a1.14 1.14 0 01.778-.332 48.294 48.294 0 005.83-.498c1.585-.233 2.708-1.626 2.708-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z" />
+        </svg>
+        <span class="text-[11px] font-medium">پشتیبانی</span>
+      </button>
+    </nav>
+
+    <!-- Interactive Topup Bottom Sheet -->
+    <div id="topupSheet" class="hidden absolute inset-0 bg-slate-900/45 backdrop-blur-xs z-30 flex items-end">
+      <div class="w-full bg-white rounded-t-[28px] p-5 space-y-4 shadow-2xl">
+        <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto"></div>
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-900">درخواست شارژ کیف پول</h3>
+          <button onclick="closeTopup()" class="text-xs text-slate-400 hover:text-slate-700">بستن</button>
+        </div>
+        <input type="number" value="500000" dir="ltr" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-left tabular-nums" />
+        <select class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-medium">
+          <option>کارت به کارت</option>
+          <option>تتر (USDT - TRC20)</option>
+          <option>درگاه پرداخت</option>
+        </select>
+        <input type="text" dir="ltr" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-xs text-left" placeholder="شماره پیگیری / TxHash" />
+        <button onclick="closeTopup()" class="mp-btn-primary w-full rounded-2xl py-3 text-xs font-bold text-white">
+          ثبت درخواست شارژ
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let hidden = false;
+    function toggleBalance() {
+      hidden = !hidden;
+      document.getElementById('walletAmount').textContent = hidden ? '••••••' : '۴۹۸,۳۲۰';
+    }
+    function openTopup() {
+      document.getElementById('topupSheet').classList.remove('hidden');
+    }
+    function closeTopup() {
+      document.getElementById('topupSheet').classList.add('hidden');
+    }
+    const subtitles = {
+      home: 'داشبورد نمایندگی',
+      users: 'مدیریت کاربران',
+      marketplace: 'ویترین تامین‌کننده‌ها',
+      support: 'پشتیبانی و راهنما',
+      wallet: 'کیف پول و تراکنش‌ها',
+      configs: 'کانفینگ‌های من',
+      account: 'حساب من',
+    };
+    function goPage(name) {
+      document.querySelectorAll('.page-view').forEach((el) => el.classList.add('hidden'));
+      document.getElementById('page-' + name).classList.remove('hidden');
+      document.getElementById('headerSub').textContent = subtitles[name] || '';
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const active = btn.dataset.nav === name;
+        btn.classList.toggle('text-indigo-600', active);
+        btn.classList.toggle('text-slate-400', !active);
+        btn.querySelector('.nav-ind').classList.toggle('hidden', !active);
+      });
+    }
+  </script>
+</body>
+</html>

@@ -11,6 +11,7 @@ import (
 	"github.com/redis/go-redis/v9"
 	"github.com/submix/submix/backend/internal/api"
 	"github.com/submix/submix/backend/internal/auth"
+	"github.com/submix/submix/backend/internal/bot"
 	"github.com/submix/submix/backend/internal/config"
 	"github.com/submix/submix/backend/internal/crypto"
 	"github.com/submix/submix/backend/internal/db"
@@ -65,6 +66,9 @@ func main() {
 
 	syncWorker := worker.NewSyncWorker(pool, syncSvc, cfg.SyncInterval)
 	go syncWorker.Start(ctx)
+
+	tgBot := bot.NewTelegramBot(pool, syncSvc)
+	go tgBot.Start(ctx)
 
 	router := api.NewRouter(pool, cipher, syncSvc, walletSvc, marketplaceSvc, cfg.JWTSecret, cfg.AllowPrivatePanelURLs)
 	srv := &http.Server{

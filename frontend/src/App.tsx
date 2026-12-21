@@ -29,12 +29,16 @@ import {
   Sun,
   Moon,
   Menu,
+  Headphones,
+  Home,
 } from 'lucide-react';
 import SupplierDashboard from './components/SupplierDashboard';
 import ResellerDashboard from './components/ResellerDashboard';
 import SupplierMarketplace from './components/SupplierMarketplace';
 import MyHosts from './components/MyHosts';
 import MixPanelLogo from './components/MixPanelLogo';
+import SupportView from './components/SupportView';
+import AccountView from './components/AccountView';
 import {
   api,
   APIKeyInfo,
@@ -112,7 +116,7 @@ export default function App() {
   const [authPass, setAuthPass] = useState('');
   const [authRole, setAuthRole] = useState<'reseller' | 'supplier'>('reseller');
 
-  const [tab, setTab] = useState<'supplier_home' | 'reseller_home' | 'marketplace' | 'hosts' | 'panels' | 'users' | 'wallet' | 'apikeys' | 'admin'>('panels');
+  const [tab, setTab] = useState<'supplier_home' | 'reseller_home' | 'marketplace' | 'hosts' | 'panels' | 'users' | 'wallet' | 'apikeys' | 'support' | 'account' | 'admin'>('panels');
   const [userSearch, setUserSearch] = useState('');
   const [userStatusFilter, setUserStatusFilter] = useState<'all' | 'active' | 'disabled' | 'limited' | 'expired'>('all');
   const [showCreateUserModal, setShowCreateUserModal] = useState(false);
@@ -143,6 +147,10 @@ export default function App() {
   const [sdDomain, setSdDomain] = useState('');
   const [sdMaxUsers, setSdMaxUsers] = useState('100');
   const [panelDomain, setPanelDomain] = useState('');
+  const [tgToken, setTgToken] = useState('');
+  const [tgApiBase, setTgApiBase] = useState('https://api.telegram.org');
+  const [tgSupportUrl, setTgSupportUrl] = useState('');
+  const [tgTokenMask, setTgTokenMask] = useState('');
   const [showManualPanels, setShowManualPanels] = useState(false);
   const [showEditManualPanels, setShowEditManualPanels] = useState(false);
   const [pgIsRecommended, setPgIsRecommended] = useState(false);
@@ -261,18 +269,22 @@ export default function App() {
       setTiers(tr);
       setCampaigns(cp);
       if (activeAcc.role === 'superadmin') {
-        const [accs, pos, tps, sds, pdom] = await Promise.all([
+        const [accs, pos, tps, sds, pdom, tgSet] = await Promise.all([
           api.adminListAccounts(),
           api.adminListPayouts(),
           api.adminListTopups(),
           api.adminListSubDomains(),
           api.adminGetPanelDomain(),
+          api.adminGetTelegramSettings(),
         ]);
         setAdminAccounts(accs);
         setAdminPayouts(pos);
         setAdminTopups(tps);
         setSubDomains(sds);
         setPanelDomain(pdom?.panel_domain || '');
+        setTgApiBase(tgSet?.api_base || 'https://api.telegram.org');
+        setTgSupportUrl(tgSet?.support_url || '');
+        setTgTokenMask(tgSet?.token_mask || '');
       }
     } catch (e: unknown) {
       notify('err', e instanceof Error ? e.message : 'خطا در دریافت اطلاعات');
@@ -280,6 +292,28 @@ export default function App() {
   };
 
   useEffect(() => {
+    const tg = (window as unknown as { Telegram?: { WebApp?: { initData?: string; colorScheme?: string; ready?: () => void; expand?: () => void } } }).Telegram?.WebApp;
+    if (tg) {
+      tg.ready?.();
+      tg.expand?.();
+      if (!localStorage.getItem('mixpanel_theme') && tg.colorScheme === 'light') {
+        setTheme('light');
+      }
+      if (tg.initData) {
+        api
+          .telegramAuth(tg.initData)
+          .then((res) => {
+            setStoredToken(res.token);
+            setMe(res.account);
+            setTab(res.account.role === 'supplier' ? 'supplier_home' : res.account.role === 'reseller' ? 'reseller_home' : 'panels');
+            loadAll(res.account);
+          })
+          .catch(() => setStoredToken(''))
+          .finally(() => setAuthChecked(true));
+        return;
+      }
+    }
+
     const tok = getStoredToken();
     if (!tok) {
       setAuthChecked(true);
@@ -780,7 +814,15 @@ export default function App() {
                     tab === 'hosts' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
                   }`}
                 >
-                  <Sliders className="h-4 w-4" /> هاست‌های من
+                  <Sliders className="h-4 w-4" /> کانفینگ‌های من
+                </button>
+                <button
+                  onClick={() => setTab('support')}
+                  className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                    tab === 'support' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+                  }`}
+                >
+                  <Headphones className="h-4 w-4" /> پشتیبانی
                 </button>
               </>
             )}
@@ -836,6 +878,15 @@ export default function App() {
               className="flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-2 text-xs text-slate-300 hover:bg-slate-800"
             >
               {theme === 'dark' ? <Sun className="h-3.5 w-3.5 text-amber-400" /> : <Moon className="h-3.5 w-3.5 text-indigo-400" />}
+            </button>
+            <button
+              onClick={() => setTab('account')}
+              title="حساب من"
+              className={`flex h-8 w-8 items-center justify-center rounded-full border text-xs font-bold transition ${
+                tab === 'account' ? 'border-indigo-500 bg-indigo-600 text-white' : 'border-slate-700 bg-slate-800 text-indigo-300 hover:bg-slate-700'
+              }`}
+            >
+              {(me.name || 'M').slice(0, 1).toUpperCase()}
             </button>
             <button
               onClick={handleLogout}
@@ -963,7 +1014,7 @@ export default function App() {
         )}
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6">
+      <main className="mx-auto max-w-6xl px-4 py-5 pb-24 md:pb-8">
         {banner && (
           <div
             className={`mb-4 flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium ${
@@ -990,10 +1041,34 @@ export default function App() {
         {tab === 'reseller_home' && me.role === 'reseller' && (
           <ResellerDashboard
             me={me}
+            users={users}
             panelGroups={panelGroups}
             panelsCount={panels.length}
             onNotify={notify}
             onOpenMarketplace={() => setTab('marketplace')}
+            onOpenUsers={() => setTab('users')}
+            onOpenCreateUser={() => {
+              setTab('users');
+              setShowCreateUserModal(true);
+            }}
+            onOpenConfigs={() => setTab('hosts')}
+            onOpenWallet={() => setTab('wallet')}
+          />
+        )}
+
+        {tab === 'support' && (
+          <SupportView onNotify={notify} />
+        )}
+
+        {tab === 'account' && (
+          <AccountView
+            me={me}
+            panelGroups={panelGroups}
+            onOpenConfigs={() => setTab('hosts')}
+            onOpenWallet={() => setTab('wallet')}
+            onOpenAPIKeys={() => setTab('apikeys')}
+            onOpenSupport={() => setTab('support')}
+            onLogout={handleLogout}
           />
         )}
 
@@ -1940,6 +2015,56 @@ export default function App() {
 
         {tab === 'admin' && me.role === 'superadmin' && (
           <div className="space-y-6">
+            {/* Telegram Bot & Mini App Settings */}
+            <div className="space-y-3 rounded-2xl border border-sky-500/25 bg-slate-900/70 p-5">
+              <div>
+                <h3 className="text-base font-bold text-white">تنظیمات ربات و مینی‌اپ تلگرام</h3>
+                <p className="mt-0.5 text-xs font-light text-slate-400">
+                  توکن ربات تلگرام را وارد کنید تا ربات داخلی و ورود خودکار مینی‌اپ فعال شود. روی سرورهای ایران، آدرس Cloudflare Worker را در فیلد Base URL قرار دهید.
+                </p>
+              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  api
+                    .adminSaveTelegramSettings({ bot_token: tgToken, api_base: tgApiBase, support_url: tgSupportUrl })
+                    .then(() => {
+                      setTgToken('');
+                      notify('ok', 'تنظیمات ربات تلگرام ذخیره و فعال شد.');
+                      loadAll();
+                    })
+                    .catch((err) => notify('err', err instanceof Error ? err.message : 'خطا در ذخیره تنظیمات تلگرام'));
+                }}
+                className="grid gap-2 sm:grid-cols-4"
+              >
+                <input
+                  dir="ltr"
+                  type="password"
+                  placeholder={tgTokenMask ? `Token (${tgTokenMask})` : 'Telegram Bot Token'}
+                  value={tgToken}
+                  onChange={(e) => setTgToken(e.target.value)}
+                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-left"
+                />
+                <input
+                  dir="ltr"
+                  placeholder="API Base (e.g. https://tg.worker.dev)"
+                  value={tgApiBase}
+                  onChange={(e) => setTgApiBase(e.target.value)}
+                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-left"
+                />
+                <input
+                  dir="ltr"
+                  placeholder="Support URL (e.g. https://t.me/your_id)"
+                  value={tgSupportUrl}
+                  onChange={(e) => setTgSupportUrl(e.target.value)}
+                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-left"
+                />
+                <button className="rounded-lg bg-sky-600 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-500">
+                  ذخیره تنظیمات تلگرام
+                </button>
+              </form>
+            </div>
+
             {/* Primary Panel Domain + Auto-SSL */}
             <div className="space-y-3 rounded-2xl border border-indigo-500/25 bg-slate-900/70 p-5">
               <div>
@@ -2614,6 +2739,52 @@ export default function App() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Mobile & Telegram Mini-App Bottom Navigation (Reseller) */}
+      {me.role === 'reseller' && (
+        <nav className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-4 gap-1 border-t border-slate-800 bg-slate-900/95 px-2 py-2 backdrop-blur md:hidden">
+          <button
+            onClick={() => setTab('reseller_home')}
+            className={`relative flex flex-col items-center gap-1 py-1 ${
+              tab === 'reseller_home' ? 'text-indigo-400' : 'text-slate-400'
+            }`}
+          >
+            {tab === 'reseller_home' && <span className="absolute -top-2 h-1 w-7 rounded-full bg-indigo-500" />}
+            <Home className="h-5 w-5" />
+            <span className="text-[11px] font-bold">خانه</span>
+          </button>
+          <button
+            onClick={() => setTab('users')}
+            className={`relative flex flex-col items-center gap-1 py-1 ${
+              tab === 'users' ? 'text-indigo-400' : 'text-slate-400'
+            }`}
+          >
+            {tab === 'users' && <span className="absolute -top-2 h-1 w-7 rounded-full bg-indigo-500" />}
+            <Users className="h-5 w-5" />
+            <span className="text-[11px] font-semibold">کاربران</span>
+          </button>
+          <button
+            onClick={() => setTab('marketplace')}
+            className={`relative flex flex-col items-center gap-1 py-1 ${
+              tab === 'marketplace' ? 'text-indigo-400' : 'text-slate-400'
+            }`}
+          >
+            {tab === 'marketplace' && <span className="absolute -top-2 h-1 w-7 rounded-full bg-indigo-500" />}
+            <Store className="h-5 w-5" />
+            <span className="text-[11px] font-semibold">تامین‌کننده‌ها</span>
+          </button>
+          <button
+            onClick={() => setTab('support')}
+            className={`relative flex flex-col items-center gap-1 py-1 ${
+              tab === 'support' ? 'text-indigo-400' : 'text-slate-400'
+            }`}
+          >
+            {tab === 'support' && <span className="absolute -top-2 h-1 w-7 rounded-full bg-indigo-500" />}
+            <Headphones className="h-5 w-5" />
+            <span className="text-[11px] font-semibold">پشتیبانی</span>
+          </button>
+        </nav>
       )}
     </div>
   );
