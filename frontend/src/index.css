@@ -30,9 +30,13 @@
   color: inherit;
 }
 
+.mp-btn-primary,
+.mp-btn-primary * {
+  color: #ffffff !important;
+}
+
 .mp-btn-primary {
   background: linear-gradient(135deg, #4f46e5 0%, #0284c7 100%) !important;
-  color: #ffffff !important;
 }
 
 /* Light Theme (PasarGuard-inspired clean slate-50 + white surfaces) */
@@ -40,6 +44,8 @@ html.light body,
 html.light .bg-slate-950,
 html.light .bg-slate-950\/50,
 html.light .bg-slate-950\/60,
+html.light .bg-slate-950\/70,
+html.light .bg-slate-950\/75,
 html.light .bg-slate-950\/80,
 html.light .bg-slate-950\/90 {
   background-color: #f8fafc !important;
@@ -50,14 +56,17 @@ html.light .bg-slate-900,
 html.light .bg-slate-900\/50,
 html.light .bg-slate-900\/60,
 html.light .bg-slate-900\/70,
+html.light .bg-slate-900\/75,
 html.light .bg-slate-900\/80,
+html.light .bg-slate-900\/90,
 html.light .bg-slate-900\/95 {
   background-color: #ffffff !important;
   box-shadow: 0 1px 2px 0 rgb(15 23 42 / 0.04);
 }
 
 html.light .bg-slate-800,
-html.light .bg-slate-800\/30 {
+html.light .bg-slate-800\/30,
+html.light .bg-slate-800\/80 {
   background-color: #f1f5f9 !important;
 }
 
@@ -92,10 +101,14 @@ html.light .text-slate-500 {
   color: #64748b !important;
 }
 
-html.light .text-white:not(.bg-indigo-600):not(.bg-emerald-600):not(.bg-amber-600):not(.bg-rose-600):not([class*="bg-indigo-600"]):not([class*="bg-emerald-600"]):not([class*="bg-amber-600"]):not([class*="bg-rose-600"]) {
+html.light .text-white:not(.mp-btn-primary):not(.mp-wave-card):not(.bg-indigo-600):not(.bg-emerald-600):not(.bg-amber-600):not(.bg-rose-600):not([class*="bg-indigo-600"]):not([class*="bg-emerald-600"]):not([class*="bg-amber-600"]):not([class*="bg-rose-600"]) {
   color: #0f172a !important;
 }
 
+html.light .mp-btn-primary,
+html.light .mp-btn-primary *,
+html.light .mp-wave-card,
+html.light .mp-wave-card *,
 html.light .bg-indigo-600,
 html.light .bg-emerald-600,
 html.light .bg-amber-600,
