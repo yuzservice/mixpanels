@@ -1294,89 +1294,105 @@ export default function App() {
         )}
 
         {tab === 'users' && (
-          <div className="space-y-5">
-            {/* Header matching PasarGuard Users */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-xl font-extrabold text-white">کاربران</h2>
-                <p className="mt-0.5 text-xs font-light text-slate-400">
-                  کنترل، به‌روزرسانی و مدیریت حساب‌های کاربری چندپنلی
-                </p>
+          <div className="space-y-3.5">
+            {/* 1. Sleek 3-Stat KPI Cards at the Very Top (Zero Empty Space) */}
+            <div className="grid grid-cols-3 gap-2.5 tabular-nums">
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/75 p-3 space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10.5px] font-semibold text-slate-400">کل کاربران</span>
+                  <span className="h-2 w-2 rounded-full bg-slate-400" />
+                </div>
+                <div className="text-lg font-extrabold text-white">{toFaDigits(users.length)}</div>
               </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowCreateUserModal(true)}
-                  className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
-                >
-                  <Plus className="h-4 w-4" /> افزودن کاربر
-                </button>
-              </div>
-            </div>
-
-            {/* Compact 3-Stat Summary Strip */}
-            <div className="grid grid-cols-3 gap-2 tabular-nums">
-              <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2.5">
-                <span className="text-[11px] font-medium text-slate-400">کل</span>
-                <span className="text-sm font-extrabold text-white">{toFaDigits(users.length)}</span>
-              </div>
-              <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2.5">
-                <span className="text-[11px] font-medium text-indigo-400">فعال</span>
-                <span className="text-sm font-extrabold text-indigo-300">
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/75 p-3 space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10.5px] font-semibold text-indigo-400">کاربران فعال</span>
+                  <span className="h-2 w-2 rounded-full bg-indigo-500" />
+                </div>
+                <div className="text-lg font-extrabold text-indigo-300">
                   {toFaDigits(users.filter((u) => u.status === 'active').length)}
-                </span>
+                </div>
               </div>
-              <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2.5">
-                <span className="text-[11px] font-medium text-emerald-400">مصرف</span>
-                <span className="text-xs font-extrabold text-emerald-300">
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/75 p-3 space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10.5px] font-semibold text-emerald-400">مصرف دوره</span>
+                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                </div>
+                <div className="text-sm font-extrabold text-emerald-300 truncate">
                   {formatBytes(users.reduce((acc, u) => acc + (u.used_bytes || 0), 0))}
-                </span>
+                </div>
               </div>
             </div>
 
-            {/* Search + Status Pills + Group Filter */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-3.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="relative min-w-[200px]">
+            {/* 2. Primary Action + Bulk Mode Toggle */}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowCreateUserModal(true)}
+                className="mp-btn-primary flex flex-1 items-center justify-center gap-1.5 rounded-2xl py-3 text-xs font-bold text-white"
+              >
+                <Plus className="h-4 w-4" />
+                <span>ساخت کاربر جدید</span>
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setSelectedUserIds(
+                    selectedUserIds.length === filteredUsers.length ? [] : filteredUsers.map((u) => u.id),
+                  )
+                }
+                className={`shrink-0 rounded-2xl border px-3.5 py-3 text-xs font-bold transition ${
+                  selectedUserIds.length > 0
+                    ? 'border-indigo-500 bg-indigo-500/15 text-indigo-300'
+                    : 'border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800'
+                }`}
+              >
+                {selectedUserIds.length > 0 ? `لغو انتخاب (${toFaDigits(selectedUserIds.length)})` : 'عملیات دسته‌جمعی'}
+              </button>
+            </div>
+
+            {/* 3. Clean 2-Row Search + Refresh + Single-Line Filter Pills */}
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-3 space-y-2.5">
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1">
                   <Search className="pointer-events-none absolute right-3 top-2.5 h-4 w-4 text-slate-500" />
                   <input
-                    placeholder="جستجو..."
+                    placeholder="جستجوی نام کاربری یا گروه..."
                     value={userSearch}
                     onChange={(e) => setUserSearch(e.target.value)}
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 py-1.5 pr-9 pl-3 text-xs"
+                    className="w-full rounded-xl border border-slate-700 bg-slate-950 py-2 pr-9 pl-3 text-xs text-white focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
+                <button
+                  type="button"
+                  onClick={() => loadAll()}
+                  title="به‌روزرسانی"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-950 text-slate-300 hover:bg-slate-800 transition"
+                >
+                  <RefreshCw className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
                 {[
-                  { k: 'all', l: 'همه' },
-                  { k: 'active', l: 'فعال' },
-                  { k: 'disabled', l: 'غیرفعال' },
-                  { k: 'limited', l: 'اتمام حد مصرف' },
-                  { k: 'expired', l: 'منقضی شده' },
+                  { k: 'all', l: 'همه', c: users.length },
+                  { k: 'active', l: 'فعال', c: users.filter((u) => u.status === 'active').length },
+                  { k: 'limited', l: 'اتمام حجم', c: users.filter((u) => u.status === 'limited').length },
+                  { k: 'expired', l: 'منقضی', c: users.filter((u) => u.status === 'expired').length },
+                  { k: 'disabled', l: 'غیرفعال', c: users.filter((u) => u.status === 'disabled').length },
                 ].map((st) => (
                   <button
                     key={st.k}
                     type="button"
                     onClick={() => setUserStatusFilter(st.k as typeof userStatusFilter)}
-                    className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
+                    className={`shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition tabular-nums ${
                       userStatusFilter === st.k
-                        ? 'bg-indigo-600 text-white'
+                        ? 'bg-indigo-600 text-white shadow-xs'
                         : 'bg-slate-950 text-slate-300 hover:bg-slate-800'
                     }`}
                   >
-                    {st.l}
+                    {st.l} ({toFaDigits(st.c)})
                   </button>
                 ))}
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => loadAll()}
-                  title="به‌روزرسانی"
-                  className="rounded-xl border border-slate-700 bg-slate-950 p-2 text-slate-300 hover:bg-slate-800"
-                >
-                  <RefreshCw className="h-3.5 w-3.5" />
-                </button>
               </div>
             </div>
 
