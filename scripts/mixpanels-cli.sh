@@ -23,10 +23,35 @@ case "${1:-help}" in
   update)
     echo "==> Pulling latest changes from GitHub..."
     git config core.fileMode false
+    OLD_HEAD=$(git rev-parse HEAD 2>/dev/null || echo "")
     git fetch origin main
     git reset --hard origin/main
-    echo "==> Rebuilding and restarting containers..."
-    docker compose "${COMPOSE_ARGS[@]}" up -d --build --remove-orphans
+    NEW_HEAD=$(git rev-parse HEAD 2>/dev/null || echo "")
+
+    ln -sf "$INSTALL_DIR/scripts/mixpanels-cli.sh" /usr/local/bin/mixpanels
+    ln -sf "$INSTALL_DIR/scripts/mixpanels-cli.sh" /usr/bin/mixpanels
+
+    CHANGED=""
+    if [[ -n "$OLD_HEAD" && "$OLD_HEAD" != "$NEW_HEAD" ]]; then
+      CHANGED=$(git diff --name-only "$OLD_HEAD" "$NEW_HEAD" || true)
+    fi
+
+    SERVICES=()
+    if [[ -z "$OLD_HEAD" ]] || echo "$CHANGED" | grep -qE '^backend/'; then
+      SERVICES+=(backend)
+    fi
+    if [[ -z "$OLD_HEAD" ]] || echo "$CHANGED" | grep -qE '^frontend/'; then
+      SERVICES+=(frontend)
+    fi
+
+    export DOCKER_BUILDKIT=1
+    if [[ ${#SERVICES[@]} -gt 0 ]]; then
+      echo "==> Incrementally rebuilding changed services: ${SERVICES[*]}..."
+      docker compose "${COMPOSE_ARGS[@]}" up -d --build "${SERVICES[@]}"
+    else
+      echo "==> No backend/frontend code changes detected; skipping image rebuild."
+      docker compose "${COMPOSE_ARGS[@]}" up -d --remove-orphans
+    fi
     echo "==> MixPanels updated!"
     ;;
   status)

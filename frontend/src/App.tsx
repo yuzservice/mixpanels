@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   Server,
   Users,
@@ -32,13 +32,13 @@ import {
   Headphones,
   Home,
 } from 'lucide-react';
-import SupplierDashboard from './components/SupplierDashboard';
-import ResellerDashboard from './components/ResellerDashboard';
-import SupplierMarketplace from './components/SupplierMarketplace';
-import MyHosts from './components/MyHosts';
+const SupplierDashboard = lazy(() => import('./components/SupplierDashboard'));
+const ResellerDashboard = lazy(() => import('./components/ResellerDashboard'));
+const SupplierMarketplace = lazy(() => import('./components/SupplierMarketplace'));
+const MyHosts = lazy(() => import('./components/MyHosts'));
 import MixPanelsLogo from './components/MixPanelsLogo';
-import SupportView from './components/SupportView';
-import AccountView from './components/AccountView';
+const SupportView = lazy(() => import('./components/SupportView'));
+const AccountView = lazy(() => import('./components/AccountView'));
 import {
   api,
   APIKeyInfo,
@@ -1057,6 +1057,7 @@ export default function App() {
           </div>
         )}
 
+        <Suspense fallback={<div className="py-12 text-center text-xs text-slate-400">در حال بارگذاری...</div>}>
         {tab === 'supplier_home' && me.role === 'supplier' && (
           <SupplierDashboard
             me={me}
@@ -1110,6 +1111,7 @@ export default function App() {
         {tab === 'hosts' && me.role === 'reseller' && (
           <MyHosts panelGroups={panelGroups} onNotify={notify} />
         )}
+        </Suspense>
 
         {tab === 'panels' && (
           <div className={`grid gap-6 ${me.role === 'reseller' ? 'lg:grid-cols-1' : 'lg:grid-cols-3'}`}>
