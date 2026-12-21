@@ -992,9 +992,13 @@ export default function App() {
             <button
               onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
               title={theme === 'dark' ? 'تم روشن' : 'تم تیره'}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-800 transition"
+              className={`flex h-9 w-9 items-center justify-center rounded-full border transition ${
+                theme === 'light'
+                  ? 'border-slate-200 bg-white text-indigo-600 hover:bg-slate-50 shadow-xs'
+                  : 'border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-800'
+              }`}
             >
-              {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-indigo-400" />}
+              {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-indigo-600" />}
             </button>
             <button
               onClick={() => setUserMenuOpen((o) => !o)}
