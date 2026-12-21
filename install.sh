@@ -98,7 +98,8 @@ fi
 echo "==> [4/5] Installing 'mixpanels' CLI..."
 chmod +x "$INSTALL_DIR/scripts/mixpanels-cli.sh"
 ln -sf "$INSTALL_DIR/scripts/mixpanels-cli.sh" /usr/local/bin/mixpanels
-rm -f /usr/local/bin/submix /usr/local/bin/mixpanel
+ln -sf "$INSTALL_DIR/scripts/mixpanels-cli.sh" /usr/bin/mixpanels
+rm -f /usr/local/bin/submix /usr/local/bin/mixpanel /usr/bin/submix /usr/bin/mixpanel
 
 echo "==> [5/5] Building & starting MixPanels (with Caddy Auto-SSL)..."
 docker compose --profile prod up -d --build
