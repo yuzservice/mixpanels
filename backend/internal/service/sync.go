@@ -922,7 +922,37 @@ func (s *SyncService) ProbePanelConfigs(ctx context.Context, prov panels.PanelPr
 	if err != nil || len(links) == 0 {
 		return nil, 0
 	}
-	return ParseAndPingConfigs(ctx, links)
+	configs, avgLatency := ParseAndPingConfigs(ctx, links)
+
+	// Exclude superadmin-hidden info/timeout configs from panel average latency
+	var optsRaw json.RawMessage
+	if err := s.pool.QueryRow(ctx, `SELECT COALESCE(panel_options, '{}'::jsonb) FROM panels WHERE id = $1`, panelID).Scan(&optsRaw); err == nil {
+		var opts struct {
+			HiddenConfigs []string `json:"hidden_configs"`
+		}
+		if json.Unmarshal(optsRaw, &opts) == nil && len(opts.HiddenConfigs) > 0 {
+			hidden := make(map[string]bool, len(opts.HiddenConfigs))
+			for _, rm := range opts.HiddenConfigs {
+				hidden[strings.TrimSpace(rm)] = true
+			}
+			sum, cnt := 0, 0
+			for _, c := range configs {
+				if hidden[strings.TrimSpace(c.Remark)] {
+					continue
+				}
+				if c.LatencyMs > 0 {
+					sum += c.LatencyMs
+					cnt++
+				}
+			}
+			if cnt > 0 {
+				avgLatency = sum / cnt
+			} else {
+				avgLatency = 0
+			}
+		}
+	}
+	return configs, avgLatency
 }
 
 func (s *SyncService) EvaluatePanelQuality(ctx context.Context) {

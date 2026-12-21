@@ -242,7 +242,8 @@ export default function SupplierMarketplace({ panels, panelGroups, onNotify, onR
           <div className="space-y-3">
             {filteredPanels.map((p) => {
               const isSel = selectedForGroup.includes(p.id);
-              const configs = p.cached_configs || [];
+              const hiddenSet = new Set((p.panel_options?.hidden_configs || []).map((x) => x.trim()));
+              const configs = (p.cached_configs || []).filter((c) => !hiddenSet.has((c.remark || '').trim()));
               const isExp = !!expandedConfigs[p.id];
               const previewCount = 4;
               const shown = isExp ? configs : configs.slice(0, previewCount);

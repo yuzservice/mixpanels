@@ -76,6 +76,7 @@ func NewRouter(
 			r.Post("/panels", h.CreatePanel)
 			r.Put("/panels/{id}", h.UpdatePanel)
 			r.Patch("/panels/{id}/price", h.UpdatePanelPrice)
+			r.Put("/panels/{id}/hidden-configs", h.UpdatePanelHiddenConfigs)
 			r.Delete("/panels/{id}", h.DeletePanel)
 			r.Post("/panels/{id}/test", h.TestPanel)
 			r.Get("/panels/{id}/inbounds", h.ListPanelInbounds)
@@ -364,6 +365,75 @@ func (h *Handler) TestPanel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "status": "healthy", "latency_ms": tcpLatency, "configs_count": len(configs)})
+}
+
+// UpdatePanelHiddenConfigs allows superadmin to hide info/timeout configs from supplier showcase & latency averaging.
+func (h *Handler) UpdatePanelHiddenConfigs(w http.ResponseWriter, r *http.Request) {
+	if !auth.HasRole(r.Context(), "superadmin") {
+		writeError(w, http.StatusForbidden, "superadmin only")
+		return
+	}
+	id := chi.URLParam(r, "id")
+	var req struct {
+		HiddenConfigs []string `json:"hidden_configs"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	hiddenSet := make(map[string]bool, len(req.HiddenConfigs))
+	cleanList := make([]string, 0, len(req.HiddenConfigs))
+	for _, rm := range req.HiddenConfigs {
+		rm = strings.TrimSpace(rm)
+		if rm != "" && !hiddenSet[rm] {
+			hiddenSet[rm] = true
+			cleanList = append(cleanList, rm)
+		}
+	}
+
+	var optsRaw, cfgRaw json.RawMessage
+	if err := h.pool.QueryRow(r.Context(), `
+		SELECT COALESCE(panel_options, '{}'::jsonb), COALESCE(cached_configs, '[]'::jsonb)
+		FROM panels WHERE id = $1
+	`, id).Scan(&optsRaw, &cfgRaw); err != nil {
+		writeError(w, http.StatusNotFound, "panel not found")
+		return
+	}
+
+	opts := map[string]any{}
+	_ = json.Unmarshal(optsRaw, &opts)
+	opts["hidden_configs"] = cleanList
+	newOptsJSON, _ := json.Marshal(opts)
+
+	// Recompute average latency excluding hidden configs
+	var cfgs []struct {
+		Remark    string `json:"remark"`
+		LatencyMs int    `json:"latency_ms"`
+	}
+	_ = json.Unmarshal(cfgRaw, &cfgs)
+	sum, count := 0, 0
+	for _, c := range cfgs {
+		if hiddenSet[strings.TrimSpace(c.Remark)] {
+			continue
+		}
+		if c.LatencyMs > 0 {
+			sum += c.LatencyMs
+			count++
+		}
+	}
+	avgLat := 0
+	if count > 0 {
+		avgLat = sum / count
+	}
+
+	_, err := h.pool.Exec(r.Context(), `
+		UPDATE panels SET panel_options = $1, latency_ms = $2, updated_at = NOW() WHERE id = $3
+	`, newOptsJSON, avgLat, id)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "hidden_configs": cleanList, "latency_ms": avgLat})
 }
 
 func (h *Handler) ListPanelInbounds(w http.ResponseWriter, r *http.Request) {

@@ -14,6 +14,7 @@ export interface Panel {
   uptime_pct: number;
   cached_inbounds?: InboundInfo[];
   cached_configs?: CachedConfig[];
+  panel_options?: { hidden_configs?: string[]; [k: string]: unknown };
   is_active: boolean;
   last_health_check?: string;
   last_error?: string;
@@ -344,6 +345,11 @@ export const api = {
 
   updatePanelPrice: (id: string, price_per_gb: number) =>
     req('/api/panels/' + id + '/price', { method: 'PATCH', body: JSON.stringify({ price_per_gb }) }),
+  updatePanelHiddenConfigs: (id: string, hidden_configs: string[]) =>
+    req<{ ok: boolean; hidden_configs: string[]; latency_ms: number }>('/api/panels/' + id + '/hidden-configs', {
+      method: 'PUT',
+      body: JSON.stringify({ hidden_configs }),
+    }),
   resellerStats: () => req<ResellerStats>('/api/reseller/stats'),
   listResellerTopups: () => req<TopupRequest[]>('/api/reseller/topups').then((d) => d || []),
   createResellerTopup: (payload: unknown) => req<{ id: string }>('/api/reseller/topups', { method: 'POST', body: JSON.stringify(payload) }),

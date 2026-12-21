@@ -231,6 +231,8 @@ export default function App() {
   const [subQrModal, setSubQrModal] = useState<{ username: string; url: string } | null>(null);
   const [configQrPopup, setConfigQrPopup] = useState<{ label: string; link: string } | null>(null);
   const [showCreateRateDetails, setShowCreateRateDetails] = useState(false);
+  const [hideCfgPanel, setHideCfgPanel] = useState<Panel | null>(null);
+  const [hideCfgDraft, setHideCfgDraft] = useState<string[]>([]);
 
   // Edit Panel & Panel Groups modals
   const [editingPanel, setEditingPanel] = useState<Panel | null>(null);
@@ -1258,6 +1260,17 @@ export default function App() {
                       </div>
                       {me.role !== 'reseller' && (
                         <div className="flex items-center gap-2">
+                          {me.role === 'superadmin' && (
+                            <button
+                              onClick={() => {
+                                setHideCfgPanel(p);
+                                setHideCfgDraft(p.panel_options?.hidden_configs || []);
+                              }}
+                              className="flex items-center gap-1 rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1.5 text-xs font-medium text-indigo-300 hover:bg-indigo-500/20"
+                            >
+                              <Eye className="h-3.5 w-3.5" /> مخفی‌سازی کانفیگ‌ها
+                            </button>
+                          )}
                           <button
                             onClick={() => openEditPanel(p)}
                             className="flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs font-medium hover:bg-slate-800"
@@ -2897,6 +2910,94 @@ export default function App() {
             >
               بستن
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* SuperAdmin Hide Panel Configs Modal (On/Off Toggle per Config) */}
+      {hideCfgPanel && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 p-0 sm:p-4 backdrop-blur-xs">
+          <div className="w-full max-w-lg rounded-t-[28px] sm:rounded-[28px] border border-slate-700 bg-slate-900 p-5 space-y-4 shadow-2xl max-h-[85vh] flex flex-col">
+            <div className="flex items-center justify-between shrink-0">
+              <div>
+                <h3 className="text-sm font-bold text-white">مخفی‌سازی کانفیگ‌های پنل — {hideCfgPanel.name}</h3>
+                <p className="text-[11px] text-slate-400 mt-0.5">
+                  کانفیگ‌های مخفی در بخش تامین‌کننده‌ها نمایش داده نمی‌شوند و روی میانگین پینگ تاثیر نمی‌گذارند.
+                </p>
+              </div>
+              <button onClick={() => setHideCfgPanel(null)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-800">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-2 overflow-y-auto flex-1">
+              {(hideCfgPanel.cached_configs || []).length === 0 ? (
+                <p className="rounded-xl bg-slate-950 p-4 text-center text-xs text-slate-400">
+                  هنوز کانفیگی برای این پنل دریافت نشده است.
+                </p>
+              ) : (
+                (hideCfgPanel.cached_configs || []).map((cfg, idx) => {
+                  const rm = (cfg.remark || '').trim();
+                  const isHidden = hideCfgDraft.includes(rm);
+                  return (
+                    <div
+                      key={`${rm}-${idx}`}
+                      className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-xs ${
+                        isHidden ? 'border-slate-800/60 bg-slate-950/50 opacity-65' : 'border-slate-800 bg-slate-950'
+                      }`}
+                    >
+                      <div dir="ltr" className="min-w-0 flex-1">
+                        <div className="truncate font-semibold text-slate-100">{cfg.remark}</div>
+                        <div className="text-[10px] text-slate-400">
+                          {cfg.protocol} • {cfg.latency_ms > 0 ? `${cfg.latency_ms}ms` : 'Timeout'}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setHideCfgDraft((prev) => (prev.includes(rm) ? prev.filter((x) => x !== rm) : [...prev, rm]))
+                        }
+                        className="inline-flex shrink-0 items-center gap-2"
+                      >
+                        <span className={`text-[10.5px] font-bold ${isHidden ? 'text-slate-500' : 'text-emerald-400'}`}>
+                          {isHidden ? 'مخفی' : 'نمایش'}
+                        </span>
+                        <span
+                          dir="ltr"
+                          className={`inline-flex h-5 w-9 items-center rounded-full p-0.5 transition ${
+                            isHidden ? 'bg-slate-700 justify-start' : 'bg-emerald-500 justify-end'
+                          }`}
+                        >
+                          <span className="h-4 w-4 rounded-full bg-white shadow-xs" />
+                        </span>
+                      </button>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+            <div className="flex items-center gap-2 pt-1 shrink-0">
+              <button
+                onClick={async () => {
+                  try {
+                    const res = await api.updatePanelHiddenConfigs(hideCfgPanel.id, hideCfgDraft);
+                    notify('ok', `ذخیره شد. میانگین پینگ جدید: ${res.latency_ms > 0 ? `${toFaDigits(res.latency_ms)} ms` : 'بدون پاسخ'}`);
+                    setHideCfgPanel(null);
+                    loadAll();
+                  } catch (err: unknown) {
+                    notify('err', err instanceof Error ? err.message : 'خطا در ذخیره');
+                  }
+                }}
+                className="mp-btn-primary flex-1 rounded-2xl py-2.5 text-xs font-bold text-white"
+              >
+                ذخیره تغییرات و محاسبه مجدد پینگ
+              </button>
+              <button
+                onClick={() => setHideCfgPanel(null)}
+                className="rounded-2xl border border-slate-700 px-4 py-2.5 text-xs font-semibold text-slate-300"
+              >
+                انصراف
+              </button>
+            </div>
           </div>
         </div>
       )}
