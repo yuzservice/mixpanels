@@ -1,4 +1,4 @@
-# MixPanel (formerly SubMix) — Master Handoff & Architecture Guide
+# MixPanels (formerly SubMix) — Master Handoff & Architecture Guide
 
 > **Purpose:** This document is the single source of truth for any developer or AI coding agent (Claude Code, Codex, Antigravity, Cursor) working on **SubMix**. Keep this file updated whenever business rules, database schemas, panel adapters, or deployment flows change.
 

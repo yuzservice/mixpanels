@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/yuzservice/mixpanel/backend/internal/service"
+	"github.com/yuzservice/mixpanels/backend/internal/service"
 )
 
 type TelegramBot struct {
@@ -164,12 +164,12 @@ func (b *TelegramBot) pollOnce(ctx context.Context, token, apiBase, webAppURL st
 }
 
 func (b *TelegramBot) sendStartMenu(ctx context.Context, token, apiBase, webAppURL string, chatID int64, firstName string) {
-	text := fmt.Sprintf("سلام %s عزیز 👋\nبه ربات و مینی‌اپ **MixPanel** خوش آمدید.\n\nاز طریق دکمه زیر می‌توانید مستقیماً وارد پنل نمایندگی چندتامین‌کننده شوید:", firstName)
+	text := fmt.Sprintf("سلام %s عزیز 👋\nبه ربات و مینی‌اپ **MixPanels** خوش آمدید.\n\nاز طریق دکمه زیر می‌توانید مستقیماً وارد پنل نمایندگی چندتامین‌کننده شوید:", firstName)
 
 	var rows [][]map[string]any
 	if strings.HasPrefix(webAppURL, "https://") {
 		rows = append(rows, []map[string]any{{
-			"text":    "🚀 ورود به مینی‌اپ MixPanel",
+			"text":    "🚀 ورود به مینی‌اپ MixPanels",
 			"web_app": map[string]string{"url": webAppURL},
 		}})
 	}
@@ -193,7 +193,7 @@ func (b *TelegramBot) handleCallback(ctx context.Context, token, apiBase string,
 	if err != nil {
 		_ = b.callMethod(ctx, token, apiBase, "sendMessage", map[string]any{
 			"chat_id": chatID,
-			"text":    "حساب تلگرام شما هنوز متصل نشده است؛ ابتدا دکمه «ورود به مینی‌اپ MixPanel» را بزنید تا حساب نمایندگی شما ساخته شود.",
+			"text":    "حساب تلگرام شما هنوز متصل نشده است؛ ابتدا دکمه «ورود به مینی‌اپ MixPanels» را بزنید تا حساب نمایندگی شما ساخته شود.",
 		})
 		return
 	}

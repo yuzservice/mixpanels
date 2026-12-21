@@ -1,4 +1,4 @@
 UPDATE accounts
-SET email = REPLACE(email, '@submix.local', '@mixpanel.local'),
-    name = REPLACE(name, 'SubMix', 'MixPanel')
-WHERE email LIKE '%@submix.local';
+SET email = REGEXP_REPLACE(email, '@(submix|mixpanel)\.local$', '@mixpanels.local'),
+    name = REGEXP_REPLACE(name, '(SubMix|MixPanel)(?!s)', 'MixPanels')
+WHERE email LIKE '%@submix.local' OR email LIKE '%@mixpanel.local';

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-INSTALL_DIR="/opt/mixpanel"
+INSTALL_DIR="/opt/mixpanels"
 if [[ ! -d "$INSTALL_DIR" ]]; then
   INSTALL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 fi
@@ -15,7 +15,7 @@ if [[ -f .env ]]; then
 fi
 
 COMPOSE_ARGS=()
-if [[ "$INSTALL_DIR" == "/opt/mixpanel" ]] || docker ps -a --format '{{.Names}}' 2>/dev/null | grep -q '^mixpanel-caddy$'; then
+if [[ "$INSTALL_DIR" == "/opt/mixpanels" ]] || docker ps -a --format '{{.Names}}' 2>/dev/null | grep -q '^mixpanels-caddy$'; then
   COMPOSE_ARGS=(--profile prod)
 fi
 
@@ -27,7 +27,7 @@ case "${1:-help}" in
     git reset --hard origin/main
     echo "==> Rebuilding and restarting containers..."
     docker compose "${COMPOSE_ARGS[@]}" up -d --build --remove-orphans
-    echo "==> MixPanel updated!"
+    echo "==> MixPanels updated!"
     ;;
   status)
     docker compose "${COMPOSE_ARGS[@]}" ps
@@ -40,12 +40,12 @@ case "${1:-help}" in
     ;;
   backup)
     mkdir -p "$INSTALL_DIR/backups"
-    FILE="$INSTALL_DIR/backups/mixpanel_$(date +%Y%m%d_%H%M%S).sql.gz"
-    docker compose exec -T postgres pg_dump -U "${POSTGRES_USER:-mixpanel}" "${POSTGRES_DB:-mixpanel}" | gzip > "$FILE"
+    FILE="$INSTALL_DIR/backups/mixpanels_$(date +%Y%m%d_%H%M%S).sql.gz"
+    docker compose exec -T postgres pg_dump -U "${POSTGRES_USER:-mixpanels}" "${POSTGRES_DB:-mixpanels}" | gzip > "$FILE"
     echo "==> Backup saved to $FILE"
     ;;
   *)
-    echo "MixPanel CLI"
-    echo "Usage: mixpanel {update|status|logs [service]|restart|backup}"
+    echo "MixPanels CLI"
+    echo "Usage: mixpanels {update|status|logs [service]|restart|backup}"
     ;;
 esac

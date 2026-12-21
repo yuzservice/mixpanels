@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# MixPanel One-Command Installer for Ubuntu 24.04 LTS
-# Usage: curl -sSL https://raw.githubusercontent.com/yuzservice/mixpanel/main/install.sh | sudo bash
+# MixPanels One-Command Installer for Ubuntu 24.04 LTS
+# Usage: curl -sSL https://raw.githubusercontent.com/yuzservice/mixpanels/main/install.sh | sudo bash
 
-REPO_URL="${MIXPANEL_REPO_URL:-https://github.com/yuzservice/mixpanel.git}"
-INSTALL_DIR="/opt/mixpanel"
+REPO_URL="${MIXPANELS_REPO_URL:-https://github.com/yuzservice/mixpanels.git}"
+INSTALL_DIR="/opt/mixpanels"
 
 if [[ $EUID -ne 0 ]]; then
   echo "Please run as root (use sudo)."
@@ -50,19 +50,25 @@ EOF
   sleep 2
 fi
 
-# Migrate legacy /opt/submix directory and Docker volume if upgrading
-if [[ -d /opt/submix && ! -d "$INSTALL_DIR" ]]; then
-  echo "==> Migrating /opt/submix to /opt/mixpanel..."
-  docker compose -f /opt/submix/docker-compose.yml --profile prod down >/dev/null 2>&1 || true
-  mv /opt/submix "$INSTALL_DIR"
-  if docker volume inspect submix_postgres_data >/dev/null 2>&1 && ! docker volume inspect mixpanel_postgres_data >/dev/null 2>&1; then
-    docker volume create mixpanel_postgres_data >/dev/null
-    docker run --rm -v submix_postgres_data:/from -v mixpanel_postgres_data:/to alpine:3.21 sh -c "cp -a /from/. /to/"
+# Migrate legacy /opt/submix or /opt/mixpanel directory and Docker volume if upgrading
+for OLD_DIR in /opt/submix /opt/mixpanel; do
+  if [[ -d "$OLD_DIR" && ! -d "$INSTALL_DIR" ]]; then
+    echo "==> Migrating $OLD_DIR to $INSTALL_DIR..."
+    docker compose -f "$OLD_DIR/docker-compose.yml" --profile prod down >/dev/null 2>&1 || true
+    mv "$OLD_DIR" "$INSTALL_DIR"
+    git -C "$INSTALL_DIR" remote set-url origin "$REPO_URL" >/dev/null 2>&1 || true
+    OLD_VOL="$(basename "$OLD_DIR")_postgres_data"
+    if docker volume inspect "$OLD_VOL" >/dev/null 2>&1 && ! docker volume inspect mixpanels_postgres_data >/dev/null 2>&1; then
+      docker volume create mixpanels_postgres_data >/dev/null
+      docker run --rm -v "${OLD_VOL}:/from" -v mixpanels_postgres_data:/to alpine:3.21 sh -c "cp -a /from/. /to/"
+    fi
+    break
   fi
-fi
+done
 
-echo "==> [2/5] Cloning / updating MixPanel repository..."
+echo "==> [2/5] Cloning / updating MixPanels repository..."
 if [[ -d "$INSTALL_DIR/.git" ]]; then
+  git -C "$INSTALL_DIR" remote set-url origin "$REPO_URL"
   git -C "$INSTALL_DIR" config core.fileMode false
   git -C "$INSTALL_DIR" fetch origin main
   git -C "$INSTALL_DIR" reset --hard origin/main
@@ -84,23 +90,23 @@ if [[ ! -f .env ]]; then
   sed -i "s|AES_ENCRYPTION_KEY=.*|AES_ENCRYPTION_KEY=${AES_KEY}|" .env
   sed -i "s|JWT_SECRET=.*|JWT_SECRET=${JWT_SEC}|" .env
   sed -i "s|POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=${DB_PASS}|" .env
-  sed -i "s|DATABASE_URL=.*|DATABASE_URL=postgres://mixpanel:${DB_PASS}@postgres:5432/mixpanel?sslmode=disable|" .env
+  sed -i "s|DATABASE_URL=.*|DATABASE_URL=postgres://mixpanels:${DB_PASS}@postgres:5432/mixpanels?sslmode=disable|" .env
   sed -i "s|ALLOW_PRIVATE_PANEL_URLS=.*|ALLOW_PRIVATE_PANEL_URLS=false|" .env
   echo "Generated fresh .env with secure random keys."
 fi
 
-echo "==> [4/5] Installing 'mixpanel' CLI..."
-chmod +x "$INSTALL_DIR/scripts/mixpanel-cli.sh"
-ln -sf "$INSTALL_DIR/scripts/mixpanel-cli.sh" /usr/local/bin/mixpanel
-rm -f /usr/local/bin/submix
+echo "==> [4/5] Installing 'mixpanels' CLI..."
+chmod +x "$INSTALL_DIR/scripts/mixpanels-cli.sh"
+ln -sf "$INSTALL_DIR/scripts/mixpanels-cli.sh" /usr/local/bin/mixpanels
+rm -f /usr/local/bin/submix /usr/local/bin/mixpanel
 
-echo "==> [5/5] Building & starting MixPanel (with Caddy Auto-SSL)..."
+echo "==> [5/5] Building & starting MixPanels (with Caddy Auto-SSL)..."
 docker compose --profile prod up -d --build
 
 echo ""
 echo "============================================"
-echo " MixPanel installed successfully!"
+echo " MixPanels installed successfully!"
 echo " Dashboard: http://$(hostname -I | awk '{print $1}'):3000"
 echo " API:       http://$(hostname -I | awk '{print $1}'):8080/api/health"
-echo " CLI:       mixpanel update | status | logs | backup | restart"
+echo " CLI:       mixpanels update | status | logs | backup | restart"
 echo "============================================"

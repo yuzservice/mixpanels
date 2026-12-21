@@ -8,7 +8,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/yuzservice/mixpanel/backend/internal/models"
+	"github.com/yuzservice/mixpanels/backend/internal/models"
 )
 
 func formatBytesHuman(b int64) string {
@@ -113,7 +113,7 @@ func renderSubHTML(w http.ResponseWriter, r *http.Request, user *models.SubUser,
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>MixPanel — %s</title>
+  <title>MixPanels — %s</title>
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #020617; color: #f1f5f9; padding: 24px 16px; }
@@ -145,7 +145,7 @@ func renderSubHTML(w http.ResponseWriter, r *http.Request, user *models.SubUser,
     <div class="card">
       <div class="top">
         <div>
-          <div class="brand">MixPanel Unified Subscription</div>
+          <div class="brand">MixPanels Unified Subscription</div>
           <h1>%s</h1>
         </div>
         <span class="badge">%s</span>

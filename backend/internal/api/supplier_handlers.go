@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/yuzservice/mixpanel/backend/internal/auth"
+	"github.com/yuzservice/mixpanels/backend/internal/auth"
 )
 
 type SupplierDailyStat struct {

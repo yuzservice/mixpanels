@@ -1,6 +1,6 @@
-export default function MixPanelLogo({ className = 'h-9 w-9' }: { className?: string }) {
+export default function MixPanelsLogo({ className = 'h-9 w-9' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 36 36" fill="none" className={className} aria-label="MixPanel Logo">
+    <svg viewBox="0 0 36 36" fill="none" className={className} aria-label="MixPanels Logo">
       <defs>
         <linearGradient id="mp-logo-grad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#4f46e5" />

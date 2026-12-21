@@ -9,14 +9,14 @@ import (
 	"time"
 
 	"github.com/redis/go-redis/v9"
-	"github.com/yuzservice/mixpanel/backend/internal/api"
-	"github.com/yuzservice/mixpanel/backend/internal/auth"
-	"github.com/yuzservice/mixpanel/backend/internal/bot"
-	"github.com/yuzservice/mixpanel/backend/internal/config"
-	"github.com/yuzservice/mixpanel/backend/internal/crypto"
-	"github.com/yuzservice/mixpanel/backend/internal/db"
-	"github.com/yuzservice/mixpanel/backend/internal/service"
-	"github.com/yuzservice/mixpanel/backend/internal/worker"
+	"github.com/yuzservice/mixpanels/backend/internal/api"
+	"github.com/yuzservice/mixpanels/backend/internal/auth"
+	"github.com/yuzservice/mixpanels/backend/internal/bot"
+	"github.com/yuzservice/mixpanels/backend/internal/config"
+	"github.com/yuzservice/mixpanels/backend/internal/crypto"
+	"github.com/yuzservice/mixpanels/backend/internal/db"
+	"github.com/yuzservice/mixpanels/backend/internal/service"
+	"github.com/yuzservice/mixpanels/backend/internal/worker"
 )
 
 func main() {
@@ -37,9 +37,9 @@ func main() {
 
 	// Ensure seeded demo accounts have bcrypt password hashes
 	seedPasswords := map[string]string{
-		"admin@mixpanel.local":    "admin123",
-		"supplier@mixpanel.local": "supplier123",
-		"yuz@mixpanel.local":      "reseller123",
+		"admin@mixpanels.local":    "admin123",
+		"supplier@mixpanels.local": "supplier123",
+		"yuz@mixpanels.local":      "reseller123",
 	}
 	for email, pw := range seedPasswords {
 		if hash, err := auth.HashPassword(pw); err == nil {
@@ -79,14 +79,14 @@ func main() {
 	}
 
 	go func() {
-		log.Printf("MixPanel backend listening on :%s", cfg.Port)
+		log.Printf("MixPanels backend listening on :%s", cfg.Port)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("server error: %v", err)
 		}
 	}()
 
 	<-ctx.Done()
-	log.Println("Shutting down MixPanel backend...")
+	log.Println("Shutting down MixPanels backend...")
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	_ = srv.Shutdown(shutdownCtx)

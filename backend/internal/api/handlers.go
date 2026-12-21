@@ -11,11 +11,11 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/yuzservice/mixpanel/backend/internal/auth"
-	"github.com/yuzservice/mixpanel/backend/internal/crypto"
-	"github.com/yuzservice/mixpanel/backend/internal/models"
-	"github.com/yuzservice/mixpanel/backend/internal/panels"
-	"github.com/yuzservice/mixpanel/backend/internal/service"
+	"github.com/yuzservice/mixpanels/backend/internal/auth"
+	"github.com/yuzservice/mixpanels/backend/internal/crypto"
+	"github.com/yuzservice/mixpanels/backend/internal/models"
+	"github.com/yuzservice/mixpanels/backend/internal/panels"
+	"github.com/yuzservice/mixpanels/backend/internal/service"
 )
 
 type Handler struct {
@@ -159,7 +159,7 @@ func (h *Handler) Health(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]any{"status": "unhealthy", "error": err.Error()})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"status": "ok", "service": "mixpanel"})
+	writeJSON(w, http.StatusOK, map[string]any{"status": "ok", "service": "mixpanels"})
 }
 
 func (h *Handler) ListPanels(w http.ResponseWriter, r *http.Request) {
@@ -770,7 +770,7 @@ func (h *Handler) ServeUnifiedSub(w http.ResponseWriter, r *http.Request) {
 	if user.ExpireAt != nil {
 		expireSec = user.ExpireAt.Unix()
 	}
-	w.Header().Set("Profile-Title", "MixPanel - "+user.Username)
+	w.Header().Set("Profile-Title", "MixPanels - "+user.Username)
 	w.Header().Set("Profile-Update-Interval", "1")
 	w.Header().Set("Subscription-Userinfo", fmt.Sprintf(
 		"upload=0; download=%d; total=%d; expire=%d",

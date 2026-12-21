@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"sort"
 
-	"github.com/yuzservice/mixpanel/backend/internal/auth"
-	"github.com/yuzservice/mixpanel/backend/internal/service"
+	"github.com/yuzservice/mixpanels/backend/internal/auth"
+	"github.com/yuzservice/mixpanels/backend/internal/service"
 )
 
 type ResellerHostItem struct {

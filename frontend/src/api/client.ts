@@ -238,15 +238,15 @@ export interface WalletLedgerEntry {
 }
 
 export function getStoredToken(): string {
-  return localStorage.getItem('mixpanel_token') || localStorage.getItem('submix_token') || '';
+  return localStorage.getItem('mixpanels_token') || localStorage.getItem('submix_token') || '';
 }
 
 export function setStoredToken(t: string) {
   if (t) {
-    localStorage.setItem('mixpanel_token', t);
+    localStorage.setItem('mixpanels_token', t);
     localStorage.removeItem('submix_token');
   } else {
-    localStorage.removeItem('mixpanel_token');
+    localStorage.removeItem('mixpanels_token');
     localStorage.removeItem('submix_token');
   }
 }

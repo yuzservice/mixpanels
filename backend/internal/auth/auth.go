@@ -24,7 +24,7 @@ type Claims struct {
 
 type ctxKey string
 
-const claimsCtxKey ctxKey = "mixpanel_claims"
+const claimsCtxKey ctxKey = "mixpanels_claims"
 
 func HashPassword(pw string) (string, error) {
 	b, err := bcrypt.GenerateFromPassword([]byte(pw), bcrypt.DefaultCost)

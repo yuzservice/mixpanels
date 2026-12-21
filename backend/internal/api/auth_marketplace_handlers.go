@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/yuzservice/mixpanel/backend/internal/auth"
-	"github.com/yuzservice/mixpanel/backend/internal/models"
+	"github.com/yuzservice/mixpanels/backend/internal/auth"
+	"github.com/yuzservice/mixpanels/backend/internal/models"
 )
 
 func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {

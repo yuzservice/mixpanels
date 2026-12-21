@@ -1,23 +1,23 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: mixpanel-postgres
+    container_name: mixpanels-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-mixpanel}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mixpanel_dev_password_change_me}
-      POSTGRES_DB: ${POSTGRES_DB:-mixpanel}
+      POSTGRES_USER: ${POSTGRES_USER:-mixpanels}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mixpanels_dev_password_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-mixpanels}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mixpanel} -d ${POSTGRES_DB:-mixpanel}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mixpanels} -d ${POSTGRES_DB:-mixpanels}"]
       interval: 5s
       timeout: 5s
       retries: 10
 
   redis:
     image: redis:7-alpine
-    container_name: mixpanel-redis
+    container_name: mixpanels-redis
     restart: unless-stopped
     volumes:
       - redis_data:/data
@@ -31,7 +31,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: mixpanel-backend
+    container_name: mixpanels-backend
     restart: unless-stopped
     depends_on:
       postgres:
@@ -41,7 +41,7 @@ services:
     environment:
       PORT: "8080"
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
-      DATABASE_URL: ${DATABASE_URL:-postgres://mixpanel:mixpanel_dev_password_change_me@postgres:5432/mixpanel?sslmode=disable}
+      DATABASE_URL: ${DATABASE_URL:-postgres://mixpanels:mixpanels_dev_password_change_me@postgres:5432/mixpanels?sslmode=disable}
       REDIS_ADDR: ${REDIS_ADDR:-redis:6379}
       AES_ENCRYPTION_KEY: ${AES_ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
       JWT_SECRET: ${JWT_SECRET:-dev_jwt_secret_change_me_in_production}
@@ -54,7 +54,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    container_name: mixpanel-frontend
+    container_name: mixpanels-frontend
     restart: unless-stopped
     depends_on:
       - backend
@@ -63,7 +63,7 @@ services:
 
   caddy:
     image: caddy:2-alpine
-    container_name: mixpanel-caddy
+    container_name: mixpanels-caddy
     profiles: ["prod"]
     restart: unless-stopped
     depends_on:

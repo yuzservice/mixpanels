@@ -1,4 +1,4 @@
-module github.com/yuzservice/mixpanel/backend
+module github.com/yuzservice/mixpanels/backend
 
 go 1.24
 

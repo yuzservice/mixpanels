@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/yuzservice/mixpanel/backend/internal/models"
+	"github.com/yuzservice/mixpanels/backend/internal/models"
 )
 
 type WalletService struct {

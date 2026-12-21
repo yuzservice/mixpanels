@@ -36,7 +36,7 @@ import SupplierDashboard from './components/SupplierDashboard';
 import ResellerDashboard from './components/ResellerDashboard';
 import SupplierMarketplace from './components/SupplierMarketplace';
 import MyHosts from './components/MyHosts';
-import MixPanelLogo from './components/MixPanelLogo';
+import MixPanelsLogo from './components/MixPanelsLogo';
 import SupportView from './components/SupportView';
 import AccountView from './components/AccountView';
 import {
@@ -123,12 +123,12 @@ export default function App() {
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
-    localStorage.getItem('mixpanel_theme') === 'light' ? 'light' : 'dark',
+    localStorage.getItem('mixpanels_theme') === 'light' ? 'light' : 'dark',
   );
 
   useEffect(() => {
     document.documentElement.classList.toggle('light', theme === 'light');
-    localStorage.setItem('mixpanel_theme', theme);
+    localStorage.setItem('mixpanels_theme', theme);
   }, [theme]);
   const [panels, setPanels] = useState<Panel[]>([]);
   const [panelGroups, setPanelGroups] = useState<PanelGroup[]>([]);
@@ -296,7 +296,7 @@ export default function App() {
     if (tg) {
       tg.ready?.();
       tg.expand?.();
-      if (!localStorage.getItem('mixpanel_theme') && tg.colorScheme === 'light') {
+      if (!localStorage.getItem('mixpanels_theme') && tg.colorScheme === 'light') {
         setTheme('light');
       }
       if (tg.initData) {
@@ -635,7 +635,7 @@ export default function App() {
   if (!authChecked) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-950 text-sm font-medium text-slate-400">
-        در حال بارگذاری MixPanel...
+        در حال بارگذاری MixPanels...
       </div>
     );
   }
@@ -646,9 +646,9 @@ export default function App() {
         <div className="w-full max-w-md space-y-5 rounded-2xl border border-slate-800 bg-slate-900/80 p-6 shadow-2xl">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <MixPanelLogo className="h-11 w-11 shrink-0 shadow-lg shadow-indigo-600/25 rounded-xl" />
+              <MixPanelsLogo className="h-11 w-11 shrink-0 shadow-lg shadow-indigo-600/25 rounded-xl" />
               <div>
-                <h1 className="text-xl font-bold tracking-tight">MixPanel</h1>
+                <h1 className="text-xl font-bold tracking-tight">MixPanels</h1>
                 <p className="text-xs font-light text-slate-400">مارکت‌پلیس چندتامین‌کننده و موتور ساب تلفیقی VPN</p>
               </div>
             </div>
@@ -733,21 +733,21 @@ export default function App() {
             <div className="grid grid-cols-3 gap-2 text-xs font-medium">
               <button
                 type="button"
-                onClick={() => quickLogin('admin@mixpanel.local', 'admin123')}
+                onClick={() => quickLogin('admin@mixpanels.local', 'admin123')}
                 className="rounded-lg border border-amber-500/30 bg-amber-500/10 py-2 text-amber-300 hover:bg-amber-500/20"
               >
                 سوپرادمین
               </button>
               <button
                 type="button"
-                onClick={() => quickLogin('supplier@mixpanel.local', 'supplier123')}
+                onClick={() => quickLogin('supplier@mixpanels.local', 'supplier123')}
                 className="rounded-lg border border-sky-500/30 bg-sky-500/10 py-2 text-sky-300 hover:bg-sky-500/20"
               >
                 تامین‌کننده
               </button>
               <button
                 type="button"
-                onClick={() => quickLogin('yuz@mixpanel.local', 'reseller123')}
+                onClick={() => quickLogin('yuz@mixpanels.local', 'reseller123')}
                 className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 py-2 text-emerald-300 hover:bg-emerald-500/20"
               >
                 خرده‌فروش (Yuz)
@@ -764,10 +764,10 @@ export default function App() {
       <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-900/80 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-3">
-            <MixPanelLogo className="h-9 w-9 shrink-0 shadow-lg shadow-indigo-600/25 rounded-xl" />
+            <MixPanelsLogo className="h-9 w-9 shrink-0 shadow-lg shadow-indigo-600/25 rounded-xl" />
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="text-base sm:text-lg font-bold tracking-tight">MixPanel</h1>
+                <h1 className="text-base sm:text-lg font-bold tracking-tight">MixPanels</h1>
                 <span className="rounded bg-indigo-500/20 px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-indigo-300">
                   {roleLabel(me.role)}
                 </span>
@@ -2248,7 +2248,7 @@ export default function App() {
               </div>
 
               <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-                <h3 className="text-base font-bold">کمپین‌های مناسبتی (تخفیف از کمیسیون MixPanel)</h3>
+                <h3 className="text-base font-bold">کمپین‌های مناسبتی (تخفیف از کمیسیون MixPanels)</h3>
                 <div className="grid grid-cols-4 gap-2">
                   <input placeholder="نام کمپین (مثلاً نوروز)" value={cName} onChange={(e) => setCName(e.target.value)} className="col-span-2 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs" />
                   <input dir="ltr" type="number" step="0.05" placeholder="تخفیف (0.2)" value={cDisc} onChange={(e) => setCDisc(e.target.value)} className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-left" />
@@ -2460,7 +2460,7 @@ export default function App() {
               {me.role === 'superadmin' && (
                 <label className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-2 text-xs font-medium text-amber-300">
                   <input type="checkbox" checked={pgIsRecommended} onChange={(e) => setPgIsRecommended(e.target.checked)} />
-                  نمایش به عنوان «گروه پیشنهادی MixPanel» برای همه خرده‌فروش‌ها
+                  نمایش به عنوان «گروه پیشنهادی MixPanels» برای همه خرده‌فروش‌ها
                 </label>
               )}
               <button className="w-full rounded-lg bg-sky-600 py-2 text-xs font-semibold text-white hover:bg-sky-500">

@@ -16,8 +16,8 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/yuzservice/mixpanel/backend/internal/auth"
-	"github.com/yuzservice/mixpanel/backend/internal/models"
+	"github.com/yuzservice/mixpanels/backend/internal/auth"
+	"github.com/yuzservice/mixpanels/backend/internal/models"
 )
 
 func (h *Handler) getSetting(ctxReq *http.Request, key, fallback string) string {
@@ -116,7 +116,7 @@ func (h *Handler) TelegramMiniAppAuth(w http.ResponseWriter, r *http.Request) {
 		var rnd [16]byte
 		_, _ = rand.Read(rnd[:])
 		pwHash, _ := auth.HashPassword(hex.EncodeToString(rnd[:]))
-		email := fmt.Sprintf("tg_%d@mixpanel.local", tgID)
+		email := fmt.Sprintf("tg_%d@mixpanels.local", tgID)
 		err = h.pool.QueryRow(r.Context(), `
 			INSERT INTO accounts (name, email, role, password_hash, telegram_id, telegram_username, wallet_balance, negative_grace_limit, commission_rate)
 			VALUES ($1, $2, 'reseller', $3, $4, $5, 0, 100000, 0.08)
