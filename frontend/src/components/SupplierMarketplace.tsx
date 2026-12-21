@@ -1,18 +1,5 @@
 import { useMemo, useState } from 'react';
-import {
-  Search,
-  Filter,
-  FolderKanban,
-  Trash2,
-  Sparkles,
-  Gauge,
-  Layers,
-  Pencil,
-  X,
-  Wifi,
-  Clock,
-  Wallet,
-} from 'lucide-react';
+import { Trash2, X } from 'lucide-react';
 import { api, Panel, PanelGroup, WalletAccount } from '../api/client';
 
 interface Props {
@@ -27,8 +14,8 @@ function toFaDigits(val: number | string): string {
   return String(val).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 }
 
-function faNum(n: number): string {
-  return n.toLocaleString('fa-IR');
+function faSlash(n: number): string {
+  return toFaDigits(Math.round(n).toLocaleString('en-US')).replace(/,/g, '/');
 }
 
 function panelTypeLabel(t: string): string {
@@ -44,24 +31,20 @@ function panelTypeLabel(t: string): string {
   }
 }
 
-function pingBadgeClass(ms: number): string {
-  if (ms <= 0) return 'border-rose-500/30 bg-rose-500/10 text-rose-400';
-  if (ms < 350) return 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400';
-  if (ms < 750) return 'border-amber-500/30 bg-amber-500/10 text-amber-400';
-  return 'border-rose-500/30 bg-rose-500/10 text-rose-400';
-}
-
-export default function SupplierMarketplace({ me, panels, panelGroups, onNotify, onRefresh }: Props) {
+export default function SupplierMarketplace({ panels, panelGroups, onNotify, onRefresh }: Props) {
+  const [subTab, setSubTab] = useState<'suppliers' | 'groups'>('suppliers');
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | '3x-ui' | 'marzban' | 'pasarguard'>('all');
-  const [onlyHealthy, setOnlyHealthy] = useState(false);
-  const [sortBy, setSortBy] = useState<'quality' | 'price_asc' | 'ping_asc' | 'uptime_desc'>('quality');
+  const [sortBy, setSortBy] = useState<'quality' | 'price_asc' | 'ping_asc'>('quality');
 
-  const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
   const [selectedForGroup, setSelectedForGroup] = useState<string[]>([]);
-  const [groupName, setGroupName] = useState('');
-  const [groupColor, setGroupColor] = useState('#4f46e5');
+  const [newGroupName, setNewGroupName] = useState('');
   const [expandedConfigs, setExpandedConfigs] = useState<Record<string, boolean>>({});
+
+  // Edit Group Bottom Sheet state
+  const [editingGroup, setEditingGroup] = useState<PanelGroup | null>(null);
+  const [editGroupName, setEditGroupName] = useState('');
+  const [editGroupPanelIds, setEditGroupPanelIds] = useState<string[]>([]);
 
   const panelMap = useMemo(() => {
     const m = new Map<string, Panel>();
@@ -74,7 +57,6 @@ export default function SupplierMarketplace({ me, panels, panelGroups, onNotify,
     return panels
       .filter((p) => {
         if (typeFilter !== 'all' && p.panel_type !== typeFilter) return false;
-        if (onlyHealthy && p.quality_status !== 'healthy') return false;
         if (!q) return true;
         const cfgNames = (p.cached_configs || [])
           .map((c) => `${c.remark || ''} ${c.protocol || ''} ${c.address || ''}`)
@@ -90,162 +72,208 @@ export default function SupplierMarketplace({ me, panels, panelGroups, onNotify,
       .sort((a, b) => {
         if (sortBy === 'price_asc') return a.price_per_gb - b.price_per_gb;
         if (sortBy === 'ping_asc') return (a.latency_ms || 9999) - (b.latency_ms || 9999);
-        if (sortBy === 'uptime_desc') return b.uptime_pct - a.uptime_pct;
         return b.quality_score - a.quality_score;
       });
-  }, [panels, search, typeFilter, onlyHealthy, sortBy]);
+  }, [panels, search, typeFilter, sortBy]);
 
-  const resetGroupForm = () => {
-    setEditingGroupId(null);
-    setGroupName('');
-    setGroupColor('#4f46e5');
-    setSelectedForGroup([]);
+  const toggleSelect = (id: string) => {
+    setSelectedForGroup((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
-  const startEditGroup = (pg: PanelGroup) => {
-    setEditingGroupId(pg.id);
-    setGroupName(pg.name);
-    setGroupColor(pg.color || '#4f46e5');
-    setSelectedForGroup(pg.panel_ids || []);
-  };
-
-  const handleSaveGroup = async (e: React.FormEvent) => {
+  const handleCreateGroup = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (selectedForGroup.length === 0) {
-      onNotify('err', 'ابتدا حداقل یک تامین‌کننده را از لیست انتخاب کنید');
+    if (!newGroupName.trim() || selectedForGroup.length === 0) {
+      onNotify('err', 'نام گروه و حداقل یک تامین‌کننده را انتخاب کنید');
       return;
     }
     try {
-      if (editingGroupId) {
-        await api.updatePanelGroup(editingGroupId, {
-          name: groupName,
-          color: groupColor,
-          panel_ids: selectedForGroup,
-        });
-        onNotify('ok', 'تغییرات گروه تامین‌کننده با موفقیت ذخیره شد.');
-      } else {
-        await api.createPanelGroup({
-          name: groupName,
-          color: groupColor,
-          panel_ids: selectedForGroup,
-        });
-        onNotify('ok', 'گروه تامین‌کننده ساخته شد و در فرم ساخت کاربر قابل انتخاب است.');
-      }
-      resetGroupForm();
+      await api.createPanelGroup({
+        name: newGroupName.trim(),
+        color: '#4f46e5',
+        panel_ids: selectedForGroup,
+      });
+      setNewGroupName('');
+      setSelectedForGroup([]);
+      onNotify('ok', 'گروه تامین‌کننده با موفقیت ساخته شد.');
+      setSubTab('groups');
       onRefresh();
     } catch (err: unknown) {
-      onNotify('err', err instanceof Error ? err.message : 'خطا در ذخیره گروه');
+      onNotify('err', err instanceof Error ? err.message : 'خطا در ساخت گروه');
+    }
+  };
+
+  const openEditGroup = (pg: PanelGroup) => {
+    setEditingGroup(pg);
+    setEditGroupName(pg.name);
+    setEditGroupPanelIds(pg.panel_ids || []);
+  };
+
+  const handleSaveEditGroup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingGroup) return;
+    if (!editGroupName.trim() || editGroupPanelIds.length === 0) {
+      onNotify('err', 'نام گروه و حداقل یک تامین‌کننده الزامی است');
+      return;
+    }
+    try {
+      await api.updatePanelGroup(editingGroup.id, {
+        name: editGroupName.trim(),
+        color: editingGroup.color || '#4f46e5',
+        panel_ids: editGroupPanelIds,
+      });
+      setEditingGroup(null);
+      onNotify('ok', 'تغییرات گروه ذخیره شد.');
+      onRefresh();
+    } catch (err: unknown) {
+      onNotify('err', err instanceof Error ? err.message : 'خطا در ویرایش گروه');
     }
   };
 
   return (
-    <div className="space-y-5">
-      {/* Blue Wave Header */}
-      <div className="mp-wave-card relative overflow-hidden rounded-[26px] p-5">
-        <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-15" viewBox="0 0 400 140" preserveAspectRatio="none">
-          <path d="M-20,90 C80,30 160,130 260,60 C330,15 370,85 430,50" fill="none" stroke="white" strokeWidth="1.5" />
-          <path d="M-20,110 C90,50 170,150 270,80 C340,35 380,105 430,70" fill="none" stroke="white" strokeWidth="1.1" />
-        </svg>
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-extrabold">تامین‌کننده‌ها ({faNum(filteredPanels.length)})</h2>
-            <p className="mt-0.5 text-xs font-light text-sky-100">
-              کیفیت، قیمت هر گیگابایت، پینگ واقعی و کانفیگ‌های هر تامین‌کننده را مقایسه و گروه‌بندی کنید.
-            </p>
-          </div>
-          <div className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-[11px] font-medium backdrop-blur">
-            <Wifi className="h-3.5 w-3.5" />
-            <span>پینگ واقعی از طریق هسته Xray</span>
-          </div>
+    <div className="space-y-4">
+      {/* Header matching Prototype */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-base font-extrabold text-white">تامین‌کننده‌ها و گروه‌بندی</h2>
+          <p className="text-[11px] text-slate-400">پینگ واقعی V2Ray از هسته Xray روی سرور ایران</p>
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
-          {/* Search & Filters */}
-          <div className="space-y-3 rounded-[24px] border border-slate-800 bg-slate-900/70 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="flex items-center gap-2 text-sm font-bold">
-                <Filter className="h-4 w-4 text-indigo-400" /> فیلتر و مرتب‌سازی ({faNum(filteredPanels.length)})
-              </h3>
-              <label className="flex items-center gap-2 text-xs font-medium text-slate-300">
-                <input type="checkbox" checked={onlyHealthy} onChange={(e) => setOnlyHealthy(e.target.checked)} />
-                فقط سرورهای سالم
-              </label>
-            </div>
-            <div className="grid gap-2 sm:grid-cols-3">
-              <div className="relative">
-                <Search className="pointer-events-none absolute right-3 top-2.5 h-4 w-4 text-slate-500" />
-                <input
-                  placeholder="جستجوی برند، کشور یا کانفیگ..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 py-2 pr-9 pl-3 text-xs"
-                />
-              </div>
+      {/* Segmented Sub-tabs: Suppliers vs Created Groups */}
+      <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-900/90 border border-slate-800 p-1">
+        <button
+          type="button"
+          onClick={() => setSubTab('suppliers')}
+          className={`rounded-xl py-2 text-xs font-bold transition ${
+            subTab === 'suppliers'
+              ? 'bg-indigo-600 text-white shadow-xs'
+              : 'text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          لیست تامین‌کننده‌ها ({toFaDigits(panels.length)})
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubTab('groups')}
+          className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition ${
+            subTab === 'groups'
+              ? 'bg-indigo-600 text-white shadow-xs'
+              : 'text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <span>گروه‌های من</span>
+          <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] tabular-nums">
+            {toFaDigits(panelGroups.length)}
+          </span>
+        </button>
+      </div>
+
+      {subTab === 'suppliers' ? (
+        <div className="space-y-3.5">
+          {/* Search & Filter Card */}
+          <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-3 space-y-2">
+            <input
+              type="text"
+              placeholder="جستجوی برند، کشور یا کانفیگ..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none"
+            />
+            <div className="grid grid-cols-2 gap-2">
               <select
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value as 'all' | '3x-ui' | 'marzban' | 'pasarguard')}
-                className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-medium"
+                className="rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-slate-200"
               >
-                <option value="all">همه نوع پنل‌ها</option>
+                <option value="all">همه پنل‌ها</option>
                 <option value="3x-ui">ثنایی (3x-ui)</option>
-                <option value="marzban">مرزبان</option>
                 <option value="pasarguard">پاسارگارد</option>
+                <option value="marzban">مرزبان</option>
               </select>
               <select
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as 'quality' | 'price_asc' | 'ping_asc' | 'uptime_desc')}
-                className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-medium"
+                onChange={(e) => setSortBy(e.target.value as 'quality' | 'price_asc' | 'ping_asc')}
+                className="rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-slate-200"
               >
-                <option value="quality">مرتب‌سازی: بهترین کیفیت</option>
-                <option value="price_asc">مرتب‌سازی: ارزان‌ترین قیمت</option>
-                <option value="ping_asc">مرتب‌سازی: کمترین پینگ</option>
-                <option value="uptime_desc">مرتب‌سازی: بالاترین آپتایم</option>
+                <option value="quality">بهترین کیفیت</option>
+                <option value="ping_asc">کمترین پینگ V2Ray</option>
+                <option value="price_asc">ارزان‌ترین قیمت</option>
               </select>
             </div>
           </div>
 
-          {/* Supplier Cards */}
-          <div className="space-y-3.5">
+          {/* Inline Group Builder (when 1+ suppliers selected) */}
+          {selectedForGroup.length > 0 ? (
+            <form onSubmit={handleCreateGroup} className="rounded-2xl border border-indigo-500/35 bg-indigo-500/10 p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-indigo-200 tabular-nums">
+                  ساخت گروه جدید ({toFaDigits(selectedForGroup.length)} تامین‌کننده انتخاب شده)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedForGroup([])}
+                  className="text-[11px] font-medium text-slate-400 hover:text-rose-400"
+                >
+                  لغو
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  required
+                  type="text"
+                  value={newGroupName}
+                  onChange={(e) => setNewGroupName(e.target.value)}
+                  placeholder="نام گروه (مثلاً: پکیج VIP اروپا)"
+                  className="flex-1 rounded-xl border border-indigo-500/30 bg-slate-950 px-3 py-2 text-xs text-white focus:border-indigo-400 focus:outline-none"
+                />
+                <button className="mp-btn-primary shrink-0 rounded-xl px-3.5 py-2 text-xs font-bold text-white">
+                  + ساخت گروه
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900/50 px-3 py-2 text-[11px] text-slate-400">
+              <span>برای ساخت گروه، تیک تامین‌کننده‌های دلخواه را بزنید</span>
+              <span className="font-semibold text-indigo-400">انتخاب چندتایی</span>
+            </div>
+          )}
+
+          {/* Suppliers Cards (Exact Prototype Style) */}
+          <div className="space-y-3">
             {filteredPanels.map((p) => {
-              const checked = selectedForGroup.includes(p.id);
+              const isSel = selectedForGroup.includes(p.id);
               const configs = p.cached_configs || [];
-              const supplierDisplay =
-                !p.supplier_name || p.supplier_name === 'Default Supplier' ? 'تامین‌کننده رسمی' : p.supplier_name;
+              const isExp = !!expandedConfigs[p.id];
+              const previewCount = 4;
+              const shown = isExp ? configs : configs.slice(0, previewCount);
+              const extra = configs.length - previewCount;
 
               return (
                 <div
                   key={p.id}
-                  onClick={() =>
-                    setSelectedForGroup((prev) =>
-                      prev.includes(p.id) ? prev.filter((x) => x !== p.id) : [...prev, p.id],
-                    )
-                  }
-                  className={`cursor-pointer rounded-[24px] border p-4 sm:p-5 transition ${
-                    checked
-                      ? 'border-indigo-500 ring-2 ring-indigo-500/20 bg-indigo-950/20'
-                      : 'border-slate-800 bg-slate-900/70 hover:border-slate-700'
+                  className={`rounded-2xl border bg-slate-900/75 p-4 space-y-3 transition ${
+                    isSel ? 'border-indigo-500 ring-2 ring-indigo-500/25' : 'border-slate-800'
                   }`}
                 >
-                  {/* Card Top Row */}
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="flex items-start gap-2.5">
-                      <input type="checkbox" readOnly checked={checked} className="mt-1 h-4 w-4 accent-indigo-600" />
+                  <div className="flex items-start justify-between gap-2">
+                    <label className="flex items-start gap-2.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={isSel}
+                        onChange={() => toggleSelect(p.id)}
+                        className="mt-1 h-4 w-4 accent-indigo-600 rounded cursor-pointer"
+                      />
                       <div>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-sm font-extrabold text-slate-100">{p.name}</span>
-                          <span className="rounded-lg bg-sky-500/15 px-2 py-0.5 text-[10.5px] font-semibold text-sky-300">
-                            {supplierDisplay}
-                          </span>
-                          <span className="rounded-lg bg-slate-800 px-2 py-0.5 text-[10.5px] font-semibold text-indigo-300">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-sm font-bold text-white">{p.name}</span>
+                          <span className="rounded-md bg-indigo-500/15 px-2 py-0.5 text-[10px] font-semibold text-indigo-300">
                             {panelTypeLabel(p.panel_type)}
                           </span>
                         </div>
                       </div>
-                    </div>
+                    </label>
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
                         p.quality_status === 'healthy'
                           ? 'bg-emerald-500/15 text-emerald-300'
                           : p.quality_status === 'down'
@@ -257,90 +285,65 @@ export default function SupplierMarketplace({ me, panels, panelGroups, onNotify,
                     </span>
                   </div>
 
-                  {/* 4 Clean Metric Pills (Prototype Style) */}
-                  <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 text-[11px]">
-                    <div className="rounded-xl bg-slate-950/90 border border-slate-800/80 px-2.5 py-2">
-                      <span className="flex items-center gap-1 text-[10px] text-slate-400">
-                        <Wallet className="h-3 w-3 text-emerald-400" /> تعرفه هر گیگ
-                      </span>
-                      <p className="mt-0.5 font-bold text-emerald-400 tabular-nums">
-                        {faNum(p.price_per_gb)} تومان
-                      </p>
+                  {/* 3 Clean Colored Metric Pills */}
+                  <div className="grid grid-cols-3 gap-2 tabular-nums">
+                    <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-2 text-center">
+                      <div className="text-[10px] font-medium text-emerald-300/80">تعرفه هر گیگ</div>
+                      <div className="mt-0.5 text-[11.5px] font-extrabold text-emerald-300">
+                        {faSlash(p.price_per_gb)} ت
+                      </div>
                     </div>
-
-                    <div className="rounded-xl bg-slate-950/90 border border-slate-800/80 px-2.5 py-2">
-                      <span className="flex items-center gap-1 text-[10px] text-slate-400">
-                        <Wifi className="h-3 w-3 text-sky-400" /> میانگین پینگ
-                      </span>
-                      <p className="mt-0.5 font-bold text-sky-300 tabular-nums">
-                        {p.latency_ms > 0 ? `${faNum(p.latency_ms)} میلی‌ثانیه` : 'در انتظار تست'}
-                      </p>
+                    <div className="rounded-xl border border-sky-500/20 bg-sky-500/10 px-2.5 py-2 text-center">
+                      <div className="text-[10px] font-medium text-sky-300/80">پینگ V2Ray</div>
+                      <div className="mt-0.5 text-[11.5px] font-extrabold text-sky-300">
+                        {p.latency_ms > 0 ? `${toFaDigits(p.latency_ms)} ms` : 'بدون پاسخ'}
+                      </div>
                     </div>
-
-                    <div className="rounded-xl bg-slate-950/90 border border-slate-800/80 px-2.5 py-2">
-                      <span className="flex items-center gap-1 text-[10px] text-slate-400">
-                        <Clock className="h-3 w-3 text-indigo-400" /> پایداری (آپتایم)
-                      </span>
-                      <p className="mt-0.5 font-bold text-slate-200 tabular-nums">
+                    <div className="rounded-xl border border-indigo-500/20 bg-indigo-500/10 px-2.5 py-2 text-center">
+                      <div className="text-[10px] font-medium text-indigo-300/80">آپتایم</div>
+                      <div className="mt-0.5 text-[11.5px] font-extrabold text-indigo-300">
                         {toFaDigits(p.uptime_pct.toFixed(1))}٪
-                      </p>
-                    </div>
-
-                    <div className="rounded-xl bg-slate-950/90 border border-slate-800/80 px-2.5 py-2">
-                      <span className="flex items-center gap-1 text-[10px] text-slate-400">
-                        <Gauge className="h-3 w-3 text-amber-400" /> امتیاز کیفیت
-                      </span>
-                      <p className="mt-0.5 font-bold text-slate-200 tabular-nums">
-                        {faNum(p.quality_score)} از ۱۰۰
-                      </p>
+                      </div>
                     </div>
                   </div>
 
-                  {/* Configs Preview + Expandable */}
-                  <div className="mt-3 border-t border-slate-800/80 pt-3">
-                    <div className="mb-2 flex items-center justify-between text-[11px] font-medium text-slate-400">
-                      <span className="flex items-center gap-1.5">
-                        <Layers className="h-3.5 w-3.5 text-indigo-400" />
-                        کانفیگ‌های فعال ({faNum(configs.length)}):
-                      </span>
-                      {configs.length > 4 && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setExpandedConfigs((prev) => ({ ...prev, [p.id]: !prev[p.id] }));
-                          }}
-                          className="rounded-lg bg-indigo-500/15 px-2.5 py-1 text-[10.5px] font-semibold text-indigo-300 hover:bg-indigo-500/25"
-                        >
-                          {expandedConfigs[p.id] ? 'نمایش خلاصه' : `مشاهده همه (${faNum(configs.length)})`}
-                        </button>
-                      )}
-                    </div>
+                  {/* 2-Column Configs Grid + Show More Button */}
+                  <div className="pt-2.5 border-t border-slate-800 space-y-2">
                     {configs.length > 0 ? (
-                      <div
-                        className={`grid gap-1.5 sm:grid-cols-2 ${
-                          expandedConfigs[p.id] ? 'max-h-64 overflow-y-auto pl-1' : ''
-                        }`}
-                      >
-                        {(expandedConfigs[p.id] ? configs : configs.slice(0, 4)).map((cfg, idx) => (
-                          <div
-                            key={idx}
-                            className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/90 px-2.5 py-2 text-[11px]"
-                          >
-                            <div dir="ltr" className="min-w-0 truncate text-left">
-                              <span className="font-medium text-slate-100">{cfg.remark}</span>
-                              <span className="ml-1.5 text-[10px] uppercase text-slate-500">{cfg.protocol}</span>
+                      <>
+                        <div className="grid grid-cols-2 gap-1.5 text-[10.5px]">
+                          {shown.map((cfg, idx) => (
+                            <div
+                              key={idx}
+                              dir="ltr"
+                              className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5"
+                            >
+                              <span className="truncate font-medium text-slate-200">{cfg.remark}</span>
+                              {cfg.latency_ms > 0 ? (
+                                <span className="ml-1 shrink-0 font-bold text-emerald-400">{cfg.latency_ms}ms</span>
+                              ) : (
+                                <span className="ml-1 shrink-0 font-bold text-rose-400">قطع</span>
+                              )}
                             </div>
-                            <span className={`shrink-0 rounded-lg border px-2 py-0.5 text-[10px] font-semibold tabular-nums ${pingBadgeClass(cfg.latency_ms)}`}>
-                              {cfg.latency_ms > 0 ? `${faNum(cfg.latency_ms)} ms` : 'بدون پاسخ'}
+                          ))}
+                        </div>
+                        {extra > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setExpandedConfigs((prev) => ({ ...prev, [p.id]: !prev[p.id] }))}
+                            className="flex w-full items-center justify-center gap-1 rounded-xl border border-slate-800 bg-slate-950 py-1.5 text-[11px] font-semibold text-indigo-400 hover:bg-slate-800/70 transition"
+                          >
+                            <span>
+                              {isExp
+                                ? 'بستن لیست کانفیگ‌ها'
+                                : `نمایش ${toFaDigits(extra)} کانفیگ بیشتر (همه ${toFaDigits(configs.length)} مورد)`}
                             </span>
-                          </div>
-                        ))}
-                      </div>
+                            <span>{isExp ? '▲' : '▼'}</span>
+                          </button>
+                        )}
+                      </>
                     ) : (
-                      <p className="text-[11px] font-light text-slate-500">
-                        هنوز کانفیگی برای این پنل دریافت نشده است.
-                      </p>
+                      <p className="text-[11px] text-slate-500">هنوز کانفیگی برای این پنل دریافت نشده است.</p>
                     )}
                   </div>
                 </div>
@@ -348,111 +351,158 @@ export default function SupplierMarketplace({ me, panels, panelGroups, onNotify,
             })}
           </div>
         </div>
-
-        {/* Panel Group Builder + Edit + List */}
-        <div className="space-y-4">
-          <form onSubmit={handleSaveGroup} className="space-y-3 rounded-[24px] border border-slate-800 bg-slate-900/70 p-5">
-            <div className="flex items-center justify-between">
-              <h3 className="flex items-center gap-2 text-sm font-bold">
-                <FolderKanban className="h-4 w-4 text-sky-400" />
-                {editingGroupId ? 'ویرایش گروه تامین‌کننده' : 'ساخت گروه تامین‌کننده'}
-              </h3>
-              {editingGroupId && (
-                <button
-                  type="button"
-                  onClick={resetGroupForm}
-                  className="flex items-center gap-1 rounded-lg bg-slate-800 px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-700"
-                >
-                  <X className="h-3 w-3" /> انصراف
-                </button>
-              )}
-            </div>
-            <p className="text-xs font-light text-slate-400">
-              تامین‌کننده‌های دلخواه را از لیست تیک بزنید ({faNum(selectedForGroup.length)} انتخاب‌شده) و ذخیره کنید.
-            </p>
-            <div className="flex gap-2">
-              <input
-                required
-                placeholder="نام گروه (مثلاً پکیج VIP اروپا)"
-                value={groupName}
-                onChange={(e) => setGroupName(e.target.value)}
-                className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs"
-              />
-              <input
-                type="color"
-                value={groupColor}
-                onChange={(e) => setGroupColor(e.target.value)}
-                className="h-9 w-11 rounded-xl border border-slate-700 bg-slate-950 p-1"
-              />
-            </div>
-            <button className="mp-btn-primary w-full rounded-2xl py-2.5 text-xs font-bold text-white">
-              {editingGroupId ? `ذخیره تغییرات (${faNum(selectedForGroup.length)} پنل)` : `ذخیره گروه (${faNum(selectedForGroup.length)} پنل)`}
+      ) : (
+        /* TAB 2: CREATED GROUPS + EDIT */
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] text-slate-400">هنگام ساخت کاربر جدید فقط این گروه‌ها نمایش داده می‌شوند</p>
+            <button type="button" onClick={() => setSubTab('suppliers')} className="text-xs font-bold text-indigo-400">
+              + گروه جدید
             </button>
-          </form>
+          </div>
 
-          <div className="space-y-3 rounded-[24px] border border-slate-800 bg-slate-900/70 p-5">
-            <h3 className="text-sm font-bold">گروه‌های ساخته‌شده و پیشنهادی</h3>
-            {panelGroups.length === 0 ? (
-              <p className="text-xs font-light text-slate-400">هنوز گروهی وجود ندارد.</p>
-            ) : (
-              panelGroups.map((pg) => {
-                const canEdit = !pg.is_recommended && pg.owner_id === me.id;
-                const isEditingThis = editingGroupId === pg.id;
+          {panelGroups.length === 0 ? (
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 text-center space-y-1.5">
+              <div className="text-xs font-bold text-slate-200">هنوز گروهی نساخته‌اید</div>
+              <p className="text-[11px] text-slate-400">از تب لیست تامین‌کننده‌ها چند پنل را انتخاب و گروه بسازید</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {panelGroups.map((pg) => {
+                const members = (pg.panel_ids || []).map((id) => panelMap.get(id)).filter(Boolean) as Panel[];
+                const totalCfg = members.reduce((sum, s) => sum + (s.cached_configs?.length || 0), 0);
+                const avgPrice = members.length
+                  ? Math.round(members.reduce((sum, s) => sum + (s.price_per_gb || 0), 0) / members.length)
+                  : 0;
+
                 return (
-                  <div
-                    key={pg.id}
-                    className={`space-y-2 rounded-2xl border p-3.5 text-xs ${
-                      isEditingThis ? 'border-indigo-500 bg-indigo-950/20' : 'border-slate-800 bg-slate-950'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="h-3 w-3 rounded-full" style={{ backgroundColor: pg.color }} />
-                        <span className="font-bold text-slate-100">{pg.name}</span>
-                        {pg.is_recommended && (
-                          <span className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium text-amber-300">
-                            <Sparkles className="h-3 w-3" /> پیشنهادی
-                          </span>
-                        )}
+                  <div key={pg.id} className="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h3 className="text-sm font-bold text-white">{pg.name}</h3>
+                        <p className="mt-0.5 text-[11px] text-slate-400 tabular-nums">
+                          {toFaDigits(members.length)} تامین‌کننده • {toFaDigits(totalCfg)} کانفیگ • میانگین{' '}
+                          {faSlash(avgPrice)} ت/گیگ
+                        </p>
                       </div>
-                      {canEdit && (
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => startEditGroup(pg)}
-                            title="ویرایش گروه"
-                            className="rounded-lg bg-slate-800 p-1.5 text-sky-300 hover:bg-slate-700"
-                          >
-                            <Pencil className="h-3 w-3" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => api.deletePanelGroup(pg.id).then(onRefresh)}
-                            title="حذف گروه"
-                            className="rounded-lg bg-slate-800 p-1.5 text-rose-400 hover:bg-slate-700"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </button>
-                        </div>
-                      )}
+                      <span className="rounded-full bg-indigo-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-indigo-300">
+                        فعال
+                      </span>
                     </div>
-                    <div className="flex flex-wrap gap-1">
-                      {(pg.panel_ids || []).map((pid) => {
-                        const pnl = panelMap.get(pid);
-                        return (
-                          <span key={pid} className="rounded-lg border border-slate-800 bg-slate-900 px-2 py-0.5 text-[10px] text-slate-300">
-                            {pnl ? `${pnl.name} (${faNum(pnl.price_per_gb)} ت)` : pid.slice(0, 6)}
-                          </span>
-                        );
-                      })}
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {members.map((m) => (
+                        <span
+                          key={m.id}
+                          className="rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-200"
+                        >
+                          {m.name}
+                        </span>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center gap-2 border-t border-slate-800 pt-2.5">
+                      <button
+                        type="button"
+                        onClick={() => openEditGroup(pg)}
+                        className="flex-1 rounded-xl bg-indigo-500/15 py-2 text-xs font-bold text-indigo-300 hover:bg-indigo-500/25 transition"
+                      >
+                        ویرایش گروه
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          api.deletePanelGroup(pg.id).then(() => {
+                            onNotify('ok', 'گروه حذف شد.');
+                            onRefresh();
+                          })
+                        }
+                        className="flex items-center gap-1 rounded-xl bg-rose-500/15 px-3.5 py-2 text-xs font-bold text-rose-400 hover:bg-rose-500/25 transition"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" /> حذف
+                      </button>
                     </div>
                   </div>
                 );
-              })
-            )}
-          </div>
+              })}
+            </div>
+          )}
         </div>
-      </div>
+      )}
+
+      {/* Edit Group Bottom Sheet */}
+      {editingGroup && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4 backdrop-blur-xs">
+          <form
+            onSubmit={handleSaveEditGroup}
+            className="w-full max-w-md rounded-t-[28px] sm:rounded-[28px] border border-slate-700 bg-slate-900 p-5 space-y-4 shadow-2xl max-h-[85vh] flex flex-col"
+          >
+            <div className="flex items-center justify-between shrink-0">
+              <h3 className="text-sm font-bold text-white">ویرایش گروه تامین‌کننده</h3>
+              <button type="button" onClick={() => setEditingGroup(null)} className="text-slate-400 hover:text-white">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-3 overflow-y-auto flex-1">
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-slate-400">نام گروه</label>
+                <input
+                  required
+                  value={editGroupName}
+                  onChange={(e) => setEditGroupName(e.target.value)}
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs font-semibold text-white focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-[11px] font-semibold text-slate-400">تامین‌کننده‌های عضو گروه</label>
+                <div className="space-y-2">
+                  {panels.map((p) => {
+                    const checked = editGroupPanelIds.includes(p.id);
+                    return (
+                      <label
+                        key={p.id}
+                        className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950 px-3 py-2.5 cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() =>
+                              setEditGroupPanelIds((prev) =>
+                                prev.includes(p.id) ? prev.filter((x) => x !== p.id) : [...prev, p.id],
+                              )
+                            }
+                            className="h-4 w-4 accent-indigo-600 rounded"
+                          />
+                          <div>
+                            <div className="text-xs font-bold text-slate-100">{p.name}</div>
+                            <div className="text-[10.5px] text-slate-400 tabular-nums">
+                              {panelTypeLabel(p.panel_type)} • {faSlash(p.price_per_gb)} ت / گیگ
+                            </div>
+                          </div>
+                        </div>
+                        <span className="rounded-lg bg-indigo-500/15 px-2 py-0.5 text-[10px] font-bold text-indigo-300 tabular-nums">
+                          {toFaDigits(p.cached_configs?.length || 0)} کانفیگ
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 pt-1 shrink-0">
+              <button className="mp-btn-primary flex-1 rounded-2xl py-3 text-xs font-bold text-white">ذخیره تغییرات</button>
+              <button
+                type="button"
+                onClick={() => setEditingGroup(null)}
+                className="rounded-2xl border border-slate-700 px-4 py-3 text-xs font-semibold text-slate-300"
+              >
+                انصراف
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
