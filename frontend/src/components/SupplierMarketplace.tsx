@@ -118,16 +118,16 @@ export default function SupplierMarketplace({ me, panels, panelGroups, onNotify,
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-500/20 bg-gradient-to-l from-indigo-950/30 to-slate-900/70 p-4">
+      <div className="mp-wave-card flex flex-wrap items-center justify-between gap-3 rounded-[26px] p-5">
         <div>
-          <h2 className="text-lg font-bold text-white">ویترین تامین‌کنندگان</h2>
-          <p className="mt-0.5 text-xs font-light text-slate-400">
-            تمامی کانفیگ‌های واقعی هر تامین‌کننده، پینگ مستقیم سرور به کانفیگ، آپتایم و قیمت را بررسی و گروه‌بندی کنید.
+          <h2 className="text-lg font-extrabold">تامین‌کننده‌ها</h2>
+          <p className="mt-0.5 text-xs font-light text-sky-100">
+            تمامی کانفیگ‌های واقعی، پینگ V2Ray، آپتایم و قیمت هر تامین‌کننده را مقایسه و برای ساخت کاربر گروه‌بندی کنید.
           </p>
         </div>
-        <div className="flex items-center gap-1.5 rounded-lg bg-slate-950/80 px-3 py-1.5 text-[11px] text-emerald-300">
+        <div className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-[11px] font-medium backdrop-blur">
           <Wifi className="h-3.5 w-3.5" />
-          <span>پینگ واقعی V2Ray (تست 204 از طریق Xray) روی تک‌تک کانفیگ‌ها</span>
+          <span>پینگ واقعی V2Ray (تست 204 از طریق Xray)</span>
         </div>
       </div>
 

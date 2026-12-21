@@ -806,7 +806,7 @@ export default function App() {
                     tab === 'marketplace' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
                   }`}
                 >
-                  <Store className="h-4 w-4" /> ویترین تامین‌کنندگان ({panels.length})
+                  <Store className="h-4 w-4" /> تامین‌کننده‌ها ({panels.length})
                 </button>
                 <button
                   onClick={() => setTab('hosts')}
@@ -952,7 +952,7 @@ export default function App() {
                     tab === 'marketplace' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
                   }`}
                 >
-                  <Store className="h-4 w-4" /> ویترین تامین‌کنندگان ({panels.length})
+                  <Store className="h-4 w-4" /> تامین‌کننده‌ها ({panels.length})
                 </button>
                 <button
                   onClick={() => { setTab('hosts'); setMobileNavOpen(false); }}

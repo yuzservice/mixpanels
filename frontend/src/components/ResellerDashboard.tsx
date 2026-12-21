@@ -160,7 +160,7 @@ export default function ResellerDashboard({
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-sky-500/20 bg-sky-500/10 text-sky-400 transition group-hover:bg-sky-600 group-hover:text-white">
             <Store className="h-6 w-6" />
           </div>
-          <span className="text-[10.5px] font-semibold text-slate-300 leading-tight">ویترین تامین‌کننده‌ها</span>
+          <span className="text-[11px] font-semibold text-slate-300 leading-tight">تامین‌کننده‌ها</span>
         </button>
 
         <button type="button" onClick={onOpenConfigs} className="group flex flex-col items-center gap-1.5">
@@ -232,7 +232,7 @@ export default function ResellerDashboard({
               onClick={onOpenMarketplace}
               className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
             >
-              + انتخاب از ویترین تامین‌کننده‌ها
+              + انتخاب از تامین‌کننده‌ها
             </button>
           </div>
         ) : (
