@@ -114,6 +114,33 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
     });
   };
 
+  // Mobile + Desktop touch-friendly drag-and-drop via Pointer Events
+  useEffect(() => {
+    if (dragPos === null) return;
+    const handlePointerMove = (e: PointerEvent) => {
+      const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-link-pos]') as HTMLElement | null;
+      if (el) {
+        const pos = Number(el.dataset.linkPos);
+        if (!Number.isNaN(pos)) setDragOverPos(pos);
+      }
+    };
+    const handlePointerUp = () => {
+      if (dragPos !== null && dragOverPos !== null && dragPos !== dragOverPos) {
+        reorderFiltered(dragPos, dragOverPos);
+      }
+      setDragPos(null);
+      setDragOverPos(null);
+    };
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerUp);
+    };
+  }, [dragPos, dragOverPos, filtered]);
+
   const handleSave = async () => {
     setSaving(true);
     try {
@@ -144,7 +171,7 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
       <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">
-            <h2 className="text-xl font-extrabold text-white">کانفینگ‌های من</h2>
+            <h2 className="text-xl font-extrabold text-white">ویرایش لینک‌ها</h2>
             <Info className="h-4 w-4 text-slate-400" />
           </div>
           <p className="text-xs font-light text-slate-300">
@@ -274,6 +301,7 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
           {filtered.map((h, fPos) => (
             <div
               key={`${h.panel_id}|${h.original_remark}|${h._idx}`}
+              data-link-pos={fPos}
               draggable
               onDragStart={() => setDragPos(fPos)}
               onDragOver={(e) => {
@@ -303,8 +331,13 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
             >
               <div className="flex items-center gap-2">
                 <span
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    setDragPos(fPos);
+                    setDragOverPos(fPos);
+                  }}
                   title="بکشید و جابه‌جا کنید"
-                  className="cursor-grab active:cursor-grabbing rounded-lg border border-slate-700 bg-slate-950 p-1.5 text-slate-400 hover:text-indigo-400"
+                  className="touch-none select-none cursor-grab active:cursor-grabbing rounded-lg border border-slate-700 bg-slate-950 p-1.5 text-slate-400 hover:text-indigo-400"
                 >
                   <GripVertical className="h-4 w-4" />
                 </span>
@@ -324,16 +357,20 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
                   <button
                     type="button"
                     onClick={() => updateAt(h._idx, { is_enabled: !h.is_enabled })}
-                    className={`relative inline-flex h-5 w-9 items-center rounded-full transition ${
-                      h.is_enabled ? 'bg-indigo-600' : 'bg-slate-700'
-                    }`}
-                    title={h.is_enabled ? 'فعال در ساب' : 'غیرفعال'}
+                    className="inline-flex items-center gap-2 cursor-pointer"
+                    title={h.is_enabled ? 'روشن (نمایش در ساب)' : 'خاموش (مخفی)'}
                   >
+                    <span className={`text-[10.5px] font-bold ${h.is_enabled ? 'text-emerald-400' : 'text-slate-500'}`}>
+                      {h.is_enabled ? 'روشن' : 'خاموش'}
+                    </span>
                     <span
-                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition ${
-                        h.is_enabled ? '-translate-x-1' : '-translate-x-4.5'
+                      dir="ltr"
+                      className={`inline-flex h-5 w-9 items-center rounded-full p-0.5 transition ${
+                        h.is_enabled ? 'bg-emerald-500 justify-end' : 'bg-slate-700 justify-start'
                       }`}
-                    />
+                    >
+                      <span className="h-4 w-4 rounded-full bg-white shadow-xs" />
+                    </span>
                   </button>
 
                   <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-medium text-sky-300">

@@ -167,7 +167,7 @@ export default function ResellerDashboard({
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-indigo-500/20 bg-indigo-500/10 text-indigo-400 transition group-hover:bg-indigo-600 group-hover:text-white">
             <Sliders className="h-6 w-6" />
           </div>
-          <span className="text-[11px] font-semibold text-slate-300 leading-tight">کانفینگ‌های من</span>
+          <span className="text-[11px] font-semibold text-slate-300 leading-tight">ویرایش لینک‌ها</span>
         </button>
 
         <button type="button" onClick={onOpenWallet} className="group flex flex-col items-center gap-1.5">
@@ -202,10 +202,10 @@ export default function ResellerDashboard({
           </div>
           <p className="text-2xl font-extrabold text-indigo-400 tabular-nums">
             {totalTrafficBytes > 0 ? formatGB(remainingTrafficBytes) : 'نامحدود'}{' '}
-            {totalTrafficBytes > 0 && <span className="text-xs font-semibold">GB</span>}
+            {totalTrafficBytes > 0 && <span className="text-xs font-semibold">گیگ</span>}
           </p>
           <p className="text-[10.5px] text-slate-400 tabular-nums">
-            کل ترافیک: <strong className="text-slate-200">{totalTrafficBytes > 0 ? `${formatGB(totalTrafficBytes)} GB` : 'نامحدود'}</strong>
+            کل ترافیک: <strong className="text-slate-200">{totalTrafficBytes > 0 ? `${formatGB(totalTrafficBytes)} گیگ` : 'نامحدود'}</strong>
           </p>
         </div>
       </section>
@@ -287,19 +287,67 @@ export default function ResellerDashboard({
         </section>
       )}
 
-      {/* Topup Request Modal / Sheet */}
+      {/* Topup Request Modal / Sheet (Full Card-to-Card Form) */}
       {showTopupModal && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4 backdrop-blur-xs">
           <form
             onSubmit={handleTopupSubmit}
-            className="w-full max-w-md space-y-3.5 rounded-t-[28px] sm:rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl"
+            className="w-full max-w-md space-y-3.5 rounded-t-[28px] sm:rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl max-h-[90vh] overflow-y-auto"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-white">درخواست شارژ کیف پول</h3>
+              <h3 className="text-base font-bold text-white">افزایش موجودی کیف پول</h3>
               <button type="button" onClick={() => setShowTopupModal(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-800">
                 <X className="h-4 w-4" />
               </button>
             </div>
+            <div>
+              <label className="text-[11px] font-medium text-slate-400">روش پرداخت</label>
+              <select
+                value={tMethod}
+                onChange={(e) => setTMethod(e.target.value as 'card_to_card' | 'usdt_trc20' | 'gateway')}
+                className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs font-medium"
+              >
+                <option value="card_to_card">کارت به کارت (تایید سریع)</option>
+                <option value="usdt_trc20">تتر (USDT - TRC20)</option>
+                <option value="gateway">درگاه پرداخت آنلاین</option>
+              </select>
+            </div>
+
+            {tMethod === 'card_to_card' && (
+              <div className="rounded-2xl border border-indigo-500/25 bg-indigo-500/10 p-3.5 space-y-2">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="font-bold text-indigo-300">شماره کارت مقصد</span>
+                  <span className="text-slate-400">قابل تنظیم در پنل مدیریت</span>
+                </div>
+                <div className="flex items-center justify-between rounded-xl border border-slate-700 bg-slate-950 px-3 py-2">
+                  <span dir="ltr" className="text-xs font-extrabold tracking-wider text-white tabular-nums">6037-9975-9012-4810</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText('6037997590124810');
+                      onNotify('ok', 'شماره کارت کپی شد');
+                    }}
+                    className="rounded-lg bg-indigo-600 px-2.5 py-1 text-[10.5px] font-bold text-white hover:bg-indigo-500"
+                  >
+                    کپی
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-3 gap-1.5 tabular-nums">
+              {[500000, 1000000, 2000000].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setTAmount(String(preset))}
+                  className="rounded-xl border border-slate-700 bg-slate-950 py-2 text-[11px] font-bold text-slate-200 hover:border-indigo-500"
+                >
+                  {preset.toLocaleString()} ت
+                </button>
+              ))}
+            </div>
+
             <div>
               <label className="text-[11px] font-medium text-slate-400">مبلغ شارژ (تومان)</label>
               <input
@@ -312,24 +360,15 @@ export default function ResellerDashboard({
                 className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-left tabular-nums"
               />
             </div>
+
             <div>
-              <label className="text-[11px] font-medium text-slate-400">روش پرداخت</label>
-              <select
-                value={tMethod}
-                onChange={(e) => setTMethod(e.target.value as 'card_to_card' | 'usdt_trc20' | 'gateway')}
-                className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs font-medium"
-              >
-                <option value="card_to_card">کارت به کارت</option>
-                <option value="usdt_trc20">تتر (USDT - TRC20)</option>
-                <option value="gateway">درگاه پرداخت</option>
-              </select>
-            </div>
-            <div>
-              <label className="text-[11px] font-medium text-slate-400">شماره پیگیری / هش تراکنش (TxHash)</label>
+              <label className="text-[11px] font-medium text-slate-400">
+                {tMethod === 'card_to_card' ? 'کد پیگیری / ۴ رقم آخر کارت' : 'شماره پیگیری / هش تراکنش (TxHash)'}
+              </label>
               <input
                 required
                 dir="ltr"
-                placeholder="Ref / TxHash"
+                placeholder={tMethod === 'card_to_card' ? 'Ref / Last 4 digits' : 'Ref / TxHash'}
                 value={tRef}
                 onChange={(e) => setTRef(e.target.value)}
                 className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-left"

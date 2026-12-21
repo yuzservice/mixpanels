@@ -28,7 +28,7 @@ import {
   X,
   Sun,
   Moon,
-  Menu,
+  QrCode,
   Headphones,
   Home,
 } from 'lucide-react';
@@ -60,22 +60,30 @@ import {
 
 const DEFAULT_RESELLER_ID = '22222222-2222-2222-2222-222222222222';
 
+function toFaDigits(v: string | number): string {
+  return String(v).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+}
+
+function faSlashMoney(n: number): string {
+  return toFaDigits(Math.round(n).toLocaleString('en-US')).replace(/,/g, '/');
+}
+
 function formatBytes(bytes: number): string {
-  if (!bytes) return '۰ B';
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  if (!bytes) return '۰ بایت';
+  const units = ['بایت', 'کیلوبایت', 'مگابایت', 'گیگ', 'ترابایت'];
   let i = 0;
   let v = bytes;
   while (v >= 1024 && i < units.length - 1) {
     v /= 1024;
     i++;
   }
-  return `${v.toFixed(2)} ${units[i]}`;
+  return `${toFaDigits(v.toFixed(2))} ${units[i]}`;
 }
 
 function roleLabel(role: string): string {
   if (role === 'superadmin') return 'سوپرادمین';
   if (role === 'supplier') return 'تامین‌کننده';
-  return 'خرده‌فروش';
+  return 'فروشنده';
 }
 
 function statusLabel(status: string): string {
@@ -112,6 +120,9 @@ export default function App() {
   const [authChecked, setAuthChecked] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [authName, setAuthName] = useState('');
+  const [authMobile, setAuthMobile] = useState('');
+  const [authTelegram, setAuthTelegram] = useState('');
+  const [authSupplierInfo, setAuthSupplierInfo] = useState('');
   const [authEmail, setAuthEmail] = useState('');
   const [authPass, setAuthPass] = useState('');
   const [authRole, setAuthRole] = useState<'reseller' | 'supplier'>('reseller');
@@ -121,7 +132,7 @@ export default function App() {
   const [userStatusFilter, setUserStatusFilter] = useState<'all' | 'active' | 'disabled' | 'limited' | 'expired'>('all');
   const [showCreateUserModal, setShowCreateUserModal] = useState(false);
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
     localStorage.getItem('mixpanels_theme') === 'light' ? 'light' : 'dark',
   );
@@ -214,8 +225,11 @@ export default function App() {
   // Wallet topup
   const [topupAmount, setTopupAmount] = useState('500000');
 
-  // Sub preview modal
+  // Sub preview & QR modals
   const [subPreview, setSubPreview] = useState<{ username: string; url: string; raw: string; links: string[] } | null>(null);
+  const [subQrModal, setSubQrModal] = useState<{ username: string; url: string } | null>(null);
+  const [configQrPopup, setConfigQrPopup] = useState<{ label: string; link: string } | null>(null);
+  const [showCreateRateDetails, setShowCreateRateDetails] = useState(false);
 
   // Edit Panel & Panel Groups modals
   const [editingPanel, setEditingPanel] = useState<Panel | null>(null);
@@ -332,11 +346,25 @@ export default function App() {
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (authMode === 'register' && !/^09\d{9}$/.test(authMobile.trim())) {
+      notify('err', 'وارد کردن شماره موبایل معتبر اجباری است (مثلاً 09123456789)');
+      return;
+    }
     try {
       const res =
         authMode === 'login'
           ? await api.login(authEmail, authPass)
           : await api.register(authName, authEmail, authPass, authRole);
+      if (authMode === 'register' && authMobile.trim()) {
+        try {
+          localStorage.setItem(
+            `mixpanels_profile_${res.account.id}`,
+            JSON.stringify({ name: res.account.name, mobile: authMobile.trim(), email: res.account.email }),
+          );
+        } catch {
+          // ignore
+        }
+      }
       setStoredToken(res.token);
       setMe(res.account);
       setTab(res.account.role === 'supplier' ? 'supplier_home' : res.account.role === 'reseller' ? 'reseller_home' : 'panels');
@@ -668,42 +696,105 @@ export default function App() {
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-950 p-1 text-xs">
+          <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-950 p-1 text-xs">
             <button
               type="button"
               onClick={() => setAuthMode('login')}
-              className={`rounded-lg py-2 font-semibold transition ${authMode === 'login' ? 'bg-indigo-600 text-white' : 'text-slate-400'}`}
+              className={`rounded-xl py-2.5 font-bold transition ${authMode === 'login' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'}`}
             >
-              ورود به حساب
+              ورود به پنل
             </button>
             <button
               type="button"
               onClick={() => setAuthMode('register')}
-              className={`rounded-lg py-2 font-semibold transition ${authMode === 'register' ? 'bg-indigo-600 text-white' : 'text-slate-400'}`}
+              className={`rounded-xl py-2.5 font-bold transition ${authMode === 'register' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'}`}
             >
-              ثبت‌نام جدید
+              درخواست نمایندگی
             </button>
           </div>
 
           <form onSubmit={handleAuthSubmit} className="space-y-3">
-            {authMode === 'register' && (
+            {authMode === 'register' ? (
               <>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAuthRole('reseller')}
+                    className={`rounded-xl border p-2.5 text-right transition ${
+                      authRole === 'reseller'
+                        ? 'border-indigo-500 bg-indigo-500/15 text-white'
+                        : 'border-slate-700 bg-slate-950 text-slate-400'
+                    }`}
+                  >
+                    <div className="text-xs font-extrabold">فروشنده</div>
+                    <div className="text-[10px] opacity-75 mt-0.5">خرید ترافیک و فروش اشتراک</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAuthRole('supplier')}
+                    className={`rounded-xl border p-2.5 text-right transition ${
+                      authRole === 'supplier'
+                        ? 'border-indigo-500 bg-indigo-500/15 text-white'
+                        : 'border-slate-700 bg-slate-950 text-slate-400'
+                    }`}
+                  >
+                    <div className="text-xs font-extrabold">تامین‌کننده</div>
+                    <div className="text-[10px] opacity-75 mt-0.5">عرضه سرور و فروش ترافیک</div>
+                  </button>
+                </div>
                 <input
                   required
-                  placeholder="نام کسب‌وکار یا ربات"
+                  placeholder="نام و نام خانوادگی / نام برند *"
                   value={authName}
                   onChange={(e) => setAuthName(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs"
                 />
-                <select
-                  value={authRole}
-                  onChange={(e) => setAuthRole(e.target.value as 'reseller' | 'supplier')}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm font-medium"
-                >
-                  <option value="reseller">خریدار / خرده‌فروش (Reseller)</option>
-                  <option value="supplier">تامین‌کننده سرور (Supplier)</option>
-                </select>
+                <input
+                  required
+                  dir="ltr"
+                  type="tel"
+                  placeholder="شماره موبایل اجباری (0912xxxxxxx)"
+                  value={authMobile}
+                  onChange={(e) => setAuthMobile(e.target.value)}
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-left tabular-nums"
+                />
+                <input
+                  dir="ltr"
+                  placeholder="آیدی تلگرام (@username)"
+                  value={authTelegram}
+                  onChange={(e) => setAuthTelegram(e.target.value)}
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-left"
+                />
+                {authRole === 'supplier' && (
+                  <input
+                    placeholder="نوع پنل و ظرفیت آماده عرضه (مثلاً پاسارگارد / ۱۰ ترابایت)"
+                    value={authSupplierInfo}
+                    onChange={(e) => setAuthSupplierInfo(e.target.value)}
+                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs"
+                  />
+                )}
               </>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAuthRole('reseller')}
+                  className={`rounded-xl border py-2 text-xs font-bold transition ${
+                    authRole === 'reseller' ? 'border-indigo-500 bg-indigo-500/15 text-indigo-300' : 'border-slate-700 bg-slate-950 text-slate-400'
+                  }`}
+                >
+                  فروشنده
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAuthRole('supplier')}
+                  className={`rounded-xl border py-2 text-xs font-bold transition ${
+                    authRole === 'supplier' ? 'border-indigo-500 bg-indigo-500/15 text-indigo-300' : 'border-slate-700 bg-slate-950 text-slate-400'
+                  }`}
+                >
+                  تامین‌کننده
+                </button>
+              </div>
             )}
             <input
               required
@@ -712,7 +803,7 @@ export default function App() {
               placeholder="Email"
               value={authEmail}
               onChange={(e) => setAuthEmail(e.target.value)}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left"
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-left"
             />
             <input
               required
@@ -721,10 +812,10 @@ export default function App() {
               placeholder="Password"
               value={authPass}
               onChange={(e) => setAuthPass(e.target.value)}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left"
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-left"
             />
-            <button className="w-full rounded-lg bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">
-              {authMode === 'login' ? 'ورود به داشبورد' : 'ساخت حساب کاربری'}
+            <button className="mp-btn-primary w-full rounded-xl py-2.5 text-xs font-bold text-white">
+              {authMode === 'login' ? 'ورود به حساب کاربری' : 'ثبت درخواست نمایندگی'}
             </button>
           </form>
 
@@ -750,7 +841,7 @@ export default function App() {
                 onClick={() => quickLogin('yuz@mixpanels.local', 'reseller123')}
                 className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 py-2 text-emerald-300 hover:bg-emerald-500/20"
               >
-                خرده‌فروش (Yuz)
+                فروشنده (Yuz)
               </button>
             </div>
           </div>
@@ -897,121 +988,56 @@ export default function App() {
             </button>
           </div>
 
-          {/* Mobile Controls */}
-          <div className="flex md:hidden items-center gap-1.5">
+          {/* Mobile Controls (Exact Prototype Header: Theme Toggle + User Avatar Dropdown, No Hamburger) */}
+          <div className="flex md:hidden items-center gap-2 relative shrink-0">
             <button
               onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
               title={theme === 'dark' ? 'تم روشن' : 'تم تیره'}
-              className="rounded-lg border border-slate-700 p-2 text-slate-300 hover:bg-slate-800"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-800 transition"
             >
               {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-indigo-400" />}
             </button>
             <button
-              onClick={handleLogout}
-              title="خروج"
-              className="rounded-lg border border-slate-700 p-2 text-slate-300 hover:bg-slate-800"
+              onClick={() => setUserMenuOpen((o) => !o)}
+              title="منوی کاربری"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-indigo-500/40 bg-indigo-500/15 text-sm font-bold text-indigo-300 hover:bg-indigo-500/25 transition"
             >
-              <LogOut className="h-4 w-4" />
+              {(me.name || 'M').slice(0, 1).toUpperCase()}
             </button>
-            <button
-              onClick={() => setMobileNavOpen((o) => !o)}
-              className="rounded-lg bg-indigo-600 p-2 text-white"
-              aria-label="منو"
-            >
-              {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-            </button>
+
+            {userMenuOpen && (
+              <div className="absolute left-0 top-11 z-50 w-52 rounded-2xl border border-slate-800 bg-slate-900 p-2 shadow-2xl space-y-1">
+                <div className="border-b border-slate-800 px-3 py-2">
+                  <div className="text-xs font-extrabold text-white truncate">{me.name}</div>
+                  <div dir="ltr" className="text-[10.5px] text-slate-400 truncate text-right">{me.email}</div>
+                </div>
+                <button
+                  onClick={() => { setTab('account'); setUserMenuOpen(false); }}
+                  className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800"
+                >
+                  <span>اطلاعات حساب کاربری</span>
+                  <span className="text-slate-500">‹</span>
+                </button>
+                <button
+                  onClick={() => { setTab('wallet'); setUserMenuOpen(false); }}
+                  className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800"
+                >
+                  <span>کیف پول</span>
+                  <span className="text-slate-500">‹</span>
+                </button>
+                <div className="border-t border-slate-800 pt-1">
+                  <button
+                    onClick={() => { setUserMenuOpen(false); handleLogout(); }}
+                    className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-rose-400 hover:bg-rose-500/10"
+                  >
+                    <span>خروج از حساب</span>
+                    <span>↪</span>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
-
-        {/* Mobile Collapsible Drawer */}
-        {mobileNavOpen && (
-          <div className="md:hidden border-t border-slate-800 bg-slate-900 px-4 py-3 space-y-1.5">
-            {me.role === 'supplier' && (
-              <button
-                onClick={() => { setTab('supplier_home'); setMobileNavOpen(false); }}
-                className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold ${
-                  tab === 'supplier_home' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
-                }`}
-              >
-                <LayoutDashboard className="h-4 w-4" /> داشبورد تامین‌کننده
-              </button>
-            )}
-            {me.role === 'reseller' && (
-              <>
-                <button
-                  onClick={() => { setTab('reseller_home'); setMobileNavOpen(false); }}
-                  className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold ${
-                    tab === 'reseller_home' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
-                  }`}
-                >
-                  <LayoutDashboard className="h-4 w-4" /> داشبورد
-                </button>
-                <button
-                  onClick={() => { setTab('marketplace'); setMobileNavOpen(false); }}
-                  className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold ${
-                    tab === 'marketplace' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
-                  }`}
-                >
-                  <Store className="h-4 w-4" /> تامین‌کننده‌ها ({panels.length})
-                </button>
-                <button
-                  onClick={() => { setTab('hosts'); setMobileNavOpen(false); }}
-                  className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold ${
-                    tab === 'hosts' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
-                  }`}
-                >
-                  <Sliders className="h-4 w-4" /> هاست‌های من
-                </button>
-              </>
-            )}
-            {me.role !== 'reseller' && (
-              <button
-                onClick={() => { setTab('panels'); setMobileNavOpen(false); }}
-                className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold ${
-                  tab === 'panels' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
-                }`}
-              >
-                <Server className="h-4 w-4" /> پنل‌ها ({panels.length})
-              </button>
-            )}
-            {me.role !== 'supplier' && (
-              <button
-                onClick={() => { setTab('users'); setMobileNavOpen(false); }}
-                className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold ${
-                  tab === 'users' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
-                }`}
-              >
-                <Users className="h-4 w-4" /> کاربران چندپنلی ({users.length})
-              </button>
-            )}
-            <button
-              onClick={() => { setTab('wallet'); setMobileNavOpen(false); }}
-              className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold ${
-                tab === 'wallet' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
-              }`}
-            >
-              <Wallet className="h-4 w-4" /> کیف پول
-            </button>
-            <button
-              onClick={() => { setTab('apikeys'); setMobileNavOpen(false); }}
-              className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold ${
-                tab === 'apikeys' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
-              }`}
-            >
-              <KeyRound className="h-4 w-4" /> کلید API ربات‌ها
-            </button>
-            {me.role === 'superadmin' && (
-              <button
-                onClick={() => { setTab('admin'); setMobileNavOpen(false); }}
-                className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold ${
-                  tab === 'admin' ? 'bg-amber-600 text-white' : 'text-amber-300 hover:bg-slate-800'
-                }`}
-              >
-                <ShieldCheck className="h-4 w-4" /> قوانین و مدیریت
-              </button>
-            )}
-          </div>
-        )}
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-5 pb-24 md:pb-8">
@@ -1064,11 +1090,7 @@ export default function App() {
           <AccountView
             me={me}
             panelGroups={panelGroups}
-            onOpenConfigs={() => setTab('hosts')}
-            onOpenWallet={() => setTab('wallet')}
-            onOpenAPIKeys={() => setTab('apikeys')}
-            onOpenSupport={() => setTab('support')}
-            onLogout={handleLogout}
+            onNotify={notify}
           />
         )}
 
@@ -1289,30 +1311,21 @@ export default function App() {
               </div>
             </div>
 
-            {/* 3 KPI Cards matching PasarGuard */}
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div className="flex items-center justify-between rounded-2xl border border-slate-800 bg-slate-900/70 px-5 py-4">
-                <div className="flex items-center gap-2 text-xs font-medium text-slate-300">
-                  <Users className="h-4 w-4 text-indigo-400" />
-                  <span>کاربران</span>
-                </div>
-                <span className="text-2xl font-extrabold text-white tabular-nums">{users.length}</span>
+            {/* Compact 3-Stat Summary Strip */}
+            <div className="grid grid-cols-3 gap-2 tabular-nums">
+              <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2.5">
+                <span className="text-[11px] font-medium text-slate-400">کل</span>
+                <span className="text-sm font-extrabold text-white">{toFaDigits(users.length)}</span>
               </div>
-              <div className="flex items-center justify-between rounded-2xl border border-slate-800 bg-slate-900/70 px-5 py-4">
-                <div className="flex items-center gap-2 text-xs font-medium text-slate-300">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                  <span>کاربران فعال</span>
-                </div>
-                <span className="text-2xl font-extrabold text-emerald-400 tabular-nums">
-                  {users.filter((u) => u.status === 'active').length}
+              <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2.5">
+                <span className="text-[11px] font-medium text-indigo-400">فعال</span>
+                <span className="text-sm font-extrabold text-indigo-300">
+                  {toFaDigits(users.filter((u) => u.status === 'active').length)}
                 </span>
               </div>
-              <div className="flex items-center justify-between rounded-2xl border border-slate-800 bg-slate-900/70 px-5 py-4">
-                <div className="flex items-center gap-2 text-xs font-medium text-slate-300">
-                  <Activity className="h-4 w-4 text-sky-400" />
-                  <span>مصرف دوره فعلی</span>
-                </div>
-                <span className="text-xl font-extrabold text-sky-300 tabular-nums">
+              <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2.5">
+                <span className="text-[11px] font-medium text-emerald-400">مصرف</span>
+                <span className="text-xs font-extrabold text-emerald-300">
                   {formatBytes(users.reduce((acc, u) => acc + (u.used_bytes || 0), 0))}
                 </span>
               </div>
@@ -1506,10 +1519,10 @@ export default function App() {
 
                       <div className="grid grid-cols-4 gap-1.5 border-t border-slate-800 pt-2.5">
                         <button
-                          onClick={() => { navigator.clipboard.writeText(u.sub_url); notify('ok', 'لینک ساب کپی شد.'); }}
+                          onClick={() => setSubQrModal({ username: u.username, url: u.sub_url })}
                           className="flex items-center justify-center gap-1 rounded-lg bg-indigo-600/20 py-2 text-[11px] font-medium text-indigo-300"
                         >
-                          <Copy className="h-3.5 w-3.5" /> ساب
+                          <QrCode className="h-3.5 w-3.5" /> کپی ساب
                         </button>
                         <button
                           onClick={() => handlePreviewSub(u)}
@@ -1648,14 +1661,11 @@ export default function App() {
                             <td className="px-4 py-3.5">
                               <div className="flex items-center justify-end gap-1">
                                 <button
-                                  title="کپی لینک ساب"
-                                  onClick={() => {
-                                    navigator.clipboard.writeText(u.sub_url);
-                                    notify('ok', 'لینک ساب تلفیقی کپی شد.');
-                                  }}
+                                  title="کپی لینک ساب و QR"
+                                  onClick={() => setSubQrModal({ username: u.username, url: u.sub_url })}
                                   className="rounded-lg p-1.5 text-indigo-300 hover:bg-indigo-500/15"
                                 >
-                                  <Copy className="h-4 w-4" />
+                                  <QrCode className="h-4 w-4" />
                                 </button>
                                 <button
                                   title="پیش‌نمایش کانفیگ‌ها"
@@ -1756,7 +1766,7 @@ export default function App() {
                   />
                   <div className="grid grid-cols-3 gap-2">
                     <div>
-                      <label className="text-[11px] font-medium text-slate-400">حجم (GB)</label>
+                      <label className="text-[11px] font-medium text-slate-400">حجم (گیگ)</label>
                       <input
                         dir="ltr"
                         type="number"
@@ -1793,7 +1803,7 @@ export default function App() {
                     className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
                   />
 
-                  <div className="space-y-2 pt-1">
+                  <div className="space-y-2.5 pt-1">
                     <div className="flex items-center justify-between">
                       <p className="text-xs font-semibold text-slate-300">انتخاب گروه تامین‌کننده:</p>
                       <button
@@ -1804,37 +1814,68 @@ export default function App() {
                         {showManualPanels ? 'بستن انتخاب تکی' : 'انتخاب دستی تکی'}
                       </button>
                     </div>
-                    <div className="max-h-40 space-y-1.5 overflow-y-auto">
-                      {panelGroups.map((pg) => {
-                        const isSelected =
-                          pg.panel_ids.length > 0 &&
-                          pg.panel_ids.length === selectedPanelIds.length &&
-                          pg.panel_ids.every((id) => selectedPanelIds.includes(id));
+                    <select
+                      value={
+                        panelGroups.find(
+                          (pg) =>
+                            pg.panel_ids.length > 0 &&
+                            pg.panel_ids.length === selectedPanelIds.length &&
+                            pg.panel_ids.every((id) => selectedPanelIds.includes(id)),
+                        )?.id || ''
+                      }
+                      onChange={(e) => {
+                        const found = panelGroups.find((pg) => pg.id === e.target.value);
+                        if (found) setSelectedPanelIds(found.panel_ids);
+                      }}
+                      className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs font-semibold text-slate-100 focus:border-indigo-500 focus:outline-none"
+                    >
+                      <option value="">-- انتخاب گروه --</option>
+                      {panelGroups.map((pg, idx) => {
+                        const members = panels.filter((p) => pg.panel_ids.includes(p.id));
+                        const maxP = members.length ? Math.max(...members.map((m) => m.price_per_gb || 0)) : 0;
                         return (
-                          <button
-                            type="button"
-                            key={pg.id}
-                            onClick={() => setSelectedPanelIds(pg.panel_ids)}
-                            className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-xs transition ${
-                              isSelected
-                                ? 'border-indigo-500 bg-indigo-950/40 text-white'
-                                : 'border-slate-800 bg-slate-950 text-slate-300 hover:border-slate-700'
-                            }`}
-                          >
-                            <span className="flex items-center gap-2 font-medium">
-                              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: pg.color }} />
-                              {pg.name}
-                              {pg.is_recommended && (
-                                <span className="flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-amber-300">
-                                  <Sparkles className="h-2.5 w-2.5" /> پیشنهادی
-                                </span>
-                              )}
-                            </span>
-                            <span className="text-[11px] text-slate-400 tabular-nums">{pg.panel_ids.length} پنل</span>
-                          </button>
+                          <option key={pg.id} value={pg.id}>
+                            {toFaDigits(idx + 1)}- {pg.name} ( {toFaDigits(pg.panel_ids.length)} پنل - حداکثر هر گیگ {faSlashMoney(maxP)} تومان )
+                          </option>
                         );
                       })}
-                    </div>
+                    </select>
+
+                    {/* Ceiling Invoice Summary + Prominent Per-Panel Rate Details */}
+                    {(() => {
+                      const selPanels = panels.filter((p) => selectedPanelIds.includes(p.id));
+                      const maxP = selPanels.length ? Math.max(...selPanels.map((p) => p.price_per_gb || 0)) : 0;
+                      const gbVal = Math.max(0, Number(uLimitGB) || 0);
+                      const estMax = gbVal * maxP;
+                      return (
+                        <div className="rounded-2xl border border-indigo-500/25 bg-indigo-500/10 p-3.5 space-y-2.5 tabular-nums">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-bold text-indigo-200">حداکثر مبلغ کل (در صورت مصرف کامل حجم):</span>
+                            <span className="text-xs font-extrabold text-indigo-300 shrink-0">{faSlashMoney(estMax)} تومان</span>
+                          </div>
+                          {selPanels.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setShowCreateRateDetails((v) => !v)}
+                              className="w-full rounded-xl border border-indigo-400/30 bg-slate-950/70 py-2 px-3 text-[11px] font-bold text-indigo-300 hover:bg-slate-900 transition flex items-center justify-center gap-1.5"
+                            >
+                              <span>مشاهده جزئیات نرخ پنل‌های این گروه</span>
+                              <span>{showCreateRateDetails ? '▴' : '▾'}</span>
+                            </button>
+                          )}
+                          {showCreateRateDetails && selPanels.length > 0 && (
+                            <div className="space-y-1">
+                              {selPanels.map((m) => (
+                                <div key={m.id} className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/80 px-2.5 py-1.5 text-[11px]">
+                                  <span className="font-semibold text-slate-200">{m.name}</span>
+                                  <span className="font-bold text-emerald-300">هر گیگ {faSlashMoney(m.price_per_gb || 0)} تومان</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     {showManualPanels && (
                       <div className="max-h-40 space-y-1.5 overflow-y-auto pt-1">
@@ -2626,8 +2667,11 @@ export default function App() {
                             }
                           />
                           <span>{p.name}</span>
-                          <span className="font-light text-slate-500">({p.panel_type})</span>
                         </label>
+                        <div className="flex items-center gap-2">
+                          <span className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[10.5px] font-bold text-emerald-300 tabular-nums">
+                            هر گیگ {faSlashMoney(p.price_per_gb || 0)} تومان
+                          </span>
                         {!alreadyLinked && checked && (p.panel_type === '3x-ui' || p.panel_type === 'pasarguard') && (
                           <input
                             dir="ltr"
@@ -2639,6 +2683,7 @@ export default function App() {
                             }
                           />
                         )}
+                        </div>
                       </div>
                     );
                   })}
@@ -2724,19 +2769,101 @@ export default function App() {
                 subPreview.links.map((lnk, idx) => (
                   <div key={idx} className="flex items-center justify-between gap-2 rounded-lg bg-slate-950 p-2.5 text-xs">
                     <code className="truncate text-emerald-300">{lnk}</code>
-                    <button
-                      onClick={() => {
-                        navigator.clipboard.writeText(lnk);
-                        notify('ok', 'کانفیگ کپی شد.');
-                      }}
-                      className="shrink-0 rounded bg-slate-800 px-2 py-1 text-[11px] font-medium hover:bg-slate-700"
-                    >
-                      کپی
-                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        title="نمایش QR"
+                        onClick={() => setConfigQrPopup({ label: `کانفیگ #${toFaDigits(idx + 1)}`, link: lnk })}
+                        className="rounded bg-slate-800 p-1.5 text-slate-300 hover:bg-indigo-600/30 hover:text-indigo-300"
+                      >
+                        <QrCode className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        onClick={() => {
+                          navigator.clipboard.writeText(lnk);
+                          notify('ok', 'کانفیگ کپی شد.');
+                        }}
+                        className="rounded bg-slate-800 px-2.5 py-1 text-[11px] font-medium hover:bg-slate-700"
+                      >
+                        کپی
+                      </button>
+                    </div>
                   </div>
                 ))
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Dedicated Sub Link & Large QR Modal */}
+      {subQrModal && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 p-0 sm:p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-t-[28px] sm:rounded-[28px] border border-slate-700 bg-slate-900 p-5 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-white">
+                لینک اشتراک (ساب) — <span dir="ltr" className="text-indigo-400">{subQrModal.username}</span>
+              </h3>
+              <button onClick={() => setSubQrModal(null)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-800">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-800 bg-slate-950/70 p-5 space-y-2.5">
+              <div className="rounded-2xl bg-white p-3 shadow-md">
+                <img
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=${encodeURIComponent(subQrModal.url)}`}
+                  alt="QR Code"
+                  className="h-48 w-48"
+                />
+              </div>
+              <p className="text-[11px] text-slate-400">برای اسکن در V2rayNG، Streisand یا Hiddify</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                readOnly
+                dir="ltr"
+                value={subQrModal.url}
+                className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-slate-200"
+              />
+              <button
+                onClick={() => {
+                  navigator.clipboard.writeText(subQrModal.url);
+                  notify('ok', 'لینک ساب کپی شد.');
+                }}
+                className="mp-btn-primary shrink-0 rounded-xl px-4 py-2.5 text-xs font-bold text-white"
+              >
+                کپی لینک
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Large Config QR Popup */}
+      {configQrPopup && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-xs rounded-[28px] border border-slate-700 bg-slate-900 p-5 space-y-4 text-center shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-bold text-white">{configQrPopup.label}</h3>
+              <button onClick={() => setConfigQrPopup(null)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-800">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex items-center justify-center rounded-2xl border border-slate-800 bg-slate-950 p-4">
+              <div className="rounded-2xl bg-white p-3">
+                <img
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=6&data=${encodeURIComponent(configQrPopup.link)}`}
+                  alt="Config QR"
+                  className="h-52 w-52"
+                />
+              </div>
+            </div>
+            <button
+              onClick={() => setConfigQrPopup(null)}
+              className="mp-btn-primary w-full rounded-xl py-2.5 text-xs font-bold text-white"
+            >
+              بستن
+            </button>
           </div>
         </div>
       )}

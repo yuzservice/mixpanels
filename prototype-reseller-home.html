@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MixPanel — پروتوتایپ کامل پنل خرده‌فروش</title>
+  <title>MixPanel — پروتوتایپ کامل پنل فروشنده</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -49,21 +49,43 @@
         <div>
           <div class="flex items-center gap-1.5">
             <span class="text-base font-extrabold tracking-tight text-slate-900">MixPanel</span>
-            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700">خرده‌فروش</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700">فروشنده</span>
           </div>
           <p id="headerSub" class="text-[11px] text-slate-400 font-light">داشبورد نمایندگی</p>
         </div>
       </button>
 
-      <div class="flex items-center gap-2">
-        <button onclick="goPage('wallet')" title="کیف پول" class="relative w-9 h-9 rounded-full bg-white border border-slate-200/80 flex items-center justify-center text-slate-600 hover:bg-slate-50 shadow-xs">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a2.25 2.25 0 00-2.25-2.25H15a3 3 0 11-6 0H5.25A2.25 2.25 0 003 12m18 0v6a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-6" />
+      <div class="flex items-center gap-2 relative">
+        <button id="themeToggleBtn" onclick="toggleProtoTheme()" title="تغییر تم روشن و تیره" class="relative w-9 h-9 rounded-full bg-white border border-slate-200/80 flex items-center justify-center text-slate-600 hover:bg-slate-50 shadow-xs transition">
+          <svg id="themeMoonIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
           </svg>
         </button>
-        <button onclick="goPage('account')" title="حساب من" class="w-9 h-9 rounded-full bg-indigo-50 border border-indigo-200/80 flex items-center justify-center text-indigo-700 font-bold text-sm hover:bg-indigo-100 transition">
+        <button id="userMenuBtn" onclick="toggleUserMenu(event)" title="منوی کاربری" class="w-9 h-9 rounded-full bg-indigo-50 border border-indigo-200/80 flex items-center justify-center text-indigo-700 font-bold text-sm hover:bg-indigo-100 transition">
           R
         </button>
+
+        <!-- User Profile Dropdown Menu -->
+        <div id="userMenuPopover" class="hidden absolute left-0 top-11 w-52 rounded-2xl bg-white border border-slate-200/90 shadow-xl p-2 space-y-1 z-40">
+          <div class="px-3 py-2 border-b border-slate-100">
+            <div class="text-xs font-extrabold text-slate-900">Yuz Reseller</div>
+            <div dir="ltr" class="text-[10.5px] text-slate-400 truncate text-right">yuz@mixpanels.local</div>
+          </div>
+          <button onclick="closeUserMenu(); goPage('account')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+            <span>اطلاعات حساب کاربری</span>
+            <span class="text-slate-400">‹</span>
+          </button>
+          <button onclick="closeUserMenu(); goPage('wallet')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+            <span>کیف پول</span>
+            <span class="text-slate-400">‹</span>
+          </button>
+          <div class="pt-1 border-t border-slate-100">
+            <button onclick="closeUserMenu(); goPage('auth')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-rose-50 text-xs font-semibold text-rose-600 transition">
+              <span>خروج از حساب (صفحه ورود)</span>
+              <span>↪</span>
+            </button>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -143,7 +165,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
               </svg>
             </div>
-            <span class="text-[11px] font-semibold text-slate-700 leading-tight">کانفینگ‌های من</span>
+            <span class="text-[11px] font-semibold text-slate-700 leading-tight">ویرایش لینک‌ها</span>
           </button>
 
           <button onclick="goPage('wallet')" class="group flex flex-col items-center gap-1.5">
@@ -174,9 +196,9 @@
               <span>ترافیک مانده</span>
               <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
             </div>
-            <p class="text-2xl font-extrabold text-indigo-700 tabular-nums">۳۷۵.۵ <span class="text-xs font-semibold">GB</span></p>
+            <p class="text-2xl font-extrabold text-indigo-700 tabular-nums">۳۷۵.۵ <span class="text-xs font-semibold">گیگ</span></p>
             <p class="text-[10.5px] text-slate-400 tabular-nums">
-              کل ترافیک: <strong class="text-slate-600">۵۰۰ GB</strong>
+              کل ترافیک: <strong class="text-slate-600">۵۰۰ گیگ</strong>
             </p>
           </div>
         </section>
@@ -213,7 +235,7 @@
                 <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center font-bold text-xs">DE</div>
                 <div>
                   <span class="text-xs font-bold text-slate-800">گروه اقتصادی آلمان</span>
-                  <p class="text-[11px] text-slate-400 mt-0.5 tabular-nums">۱ پنل متصل • ۱۲,۰۰۰ ت / GB</p>
+                  <p class="text-[11px] text-slate-400 mt-0.5 tabular-nums">۱ پنل متصل • ۱۲,۰۰۰ ت / گیگ</p>
                 </div>
               </div>
               <button onclick="goPage('users')" class="rounded-xl bg-indigo-50 px-3 py-1.5 text-[11px] font-semibold text-indigo-700">+ کاربر</button>
@@ -225,136 +247,142 @@
       <!-- ==================== PAGE 2: USERS ==================== -->
       <div id="page-users" class="page-view hidden space-y-4">
         <div class="flex items-center justify-between">
-          <h2 class="text-base font-extrabold text-slate-900">کاربران من</h2>
-          <span class="text-xs text-slate-400 tabular-nums">۲۸ کاربر</span>
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">کاربران من</h2>
+            <p class="text-[11px] text-slate-400">مدیریت اشتراک‌های چندپنلی و عملیات دسته‌جمعی</p>
+          </div>
+          <button onclick="openSubPagePreview(mpUsers[0]?.id || 'u1')" class="rounded-xl bg-indigo-50 px-2.5 py-1.5 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100 transition">
+            نمونه صفحه ساب ↗
+          </button>
         </div>
 
-        <button onclick="alert('مودال ساخت کاربر چندپنلی بر پایه گروه تامین‌کننده')" class="mp-btn-primary w-full rounded-2xl py-3 text-xs font-bold text-white flex items-center justify-center gap-1.5">
-          <span class="text-base leading-none">+</span>
-          <span>ساخت کاربر جدید</span>
-        </button>
+        <!-- Compact 3-Stat Summary Strip (Total / Active / Online) -->
+        <div class="grid grid-cols-3 gap-2 tabular-nums">
+          <div class="soft-card rounded-xl px-2.5 py-2 flex items-center justify-between">
+            <span class="text-[10.5px] font-medium text-slate-500">کل</span>
+            <span id="usrStatTotal" class="text-xs font-extrabold text-slate-900">۴</span>
+          </div>
+          <div class="soft-card rounded-xl px-2.5 py-2 flex items-center justify-between">
+            <span class="text-[10.5px] font-medium text-indigo-600">فعال</span>
+            <span id="usrStatActive" class="text-xs font-extrabold text-indigo-700">۳</span>
+          </div>
+          <div class="soft-card rounded-xl px-2.5 py-2 flex items-center justify-between">
+            <span class="text-[10.5px] font-medium text-emerald-600">● آنلاین</span>
+            <span id="usrStatOnline" class="text-xs font-extrabold text-emerald-700">۲</span>
+          </div>
+        </div>
 
+        <!-- Primary Action + Bulk Mode Toggle -->
+        <div class="flex items-center gap-2">
+          <button onclick="openCreateUser()" class="mp-btn-primary flex-1 rounded-2xl py-3 text-xs font-bold text-white flex items-center justify-center gap-1.5">
+            <span class="text-base leading-none">+</span>
+            <span>ساخت کاربر جدید</span>
+          </button>
+          <button id="usrBulkToggleBtn" onclick="toggleUsrBulkMode()" class="rounded-2xl border border-slate-200 bg-white px-3.5 py-3 text-xs font-bold text-slate-700 hover:bg-slate-50 transition shrink-0">
+            عملیات دسته‌جمعی
+          </button>
+        </div>
+
+        <!-- Bulk Action Bar (Visible in Bulk Mode) -->
+        <div id="usrBulkBar" class="hidden rounded-2xl border border-indigo-200 bg-indigo-50/90 p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-indigo-900 tabular-nums">
+              <span id="usrBulkCount">۰</span> کاربر انتخاب شده
+            </span>
+            <div class="flex items-center gap-2">
+              <button onclick="selectAllUsers()" class="text-[11px] font-semibold text-indigo-600 hover:underline">انتخاب همه</button>
+              <button onclick="toggleUsrBulkMode()" class="text-[11px] font-medium text-slate-500 hover:text-rose-600">بستن</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 text-[11px] font-bold">
+            <button onclick="openBulkSheet('panel')" class="rounded-xl bg-white border border-indigo-200 text-indigo-700 py-2 hover:bg-indigo-50 transition">+ افزودن پنل</button>
+            <button onclick="openBulkSheet('renew')" class="rounded-xl bg-white border border-emerald-200 text-emerald-700 py-2 hover:bg-emerald-50 transition">+ تمدید / حجم</button>
+            <button onclick="bulkDeleteUsers()" class="rounded-xl bg-white border border-rose-200 text-rose-600 py-2 hover:bg-rose-50 transition">حذف گروهی</button>
+          </div>
+        </div>
+
+        <!-- Search & Interactive Filter Pills -->
         <div class="soft-card rounded-2xl p-3 space-y-2.5">
-          <input type="text" placeholder="جستجوی نام کاربری..." class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs focus:outline-none focus:border-indigo-500" />
-          <div class="flex flex-wrap gap-1.5">
-            <span class="rounded-lg bg-indigo-600 text-white px-2.5 py-1 text-[11px] font-semibold">همه (۲۸)</span>
-            <span class="rounded-lg bg-slate-100 text-slate-600 px-2.5 py-1 text-[11px] font-medium">فعال (۲۴)</span>
-            <span class="rounded-lg bg-slate-100 text-slate-600 px-2.5 py-1 text-[11px] font-medium">اتمام حجم (۲)</span>
-            <span class="rounded-lg bg-slate-100 text-slate-600 px-2.5 py-1 text-[11px] font-medium">منقضی (۲)</span>
-          </div>
+          <input id="usrSearch" oninput="renderUsers()" type="text" placeholder="جستجوی نام کاربری یا گروه..." class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs focus:outline-none focus:border-indigo-500" />
+          <div id="usrFilterPills" class="flex flex-wrap gap-1.5"></div>
         </div>
 
-        <div class="space-y-3">
-          <div class="soft-card rounded-2xl p-4 space-y-3">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <span dir="ltr" class="text-sm font-bold text-slate-900">ali_vip_01</span>
-                <span class="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] text-slate-600">۲ پنل</span>
-              </div>
-              <span class="rounded-full bg-emerald-50 text-emerald-700 px-2.5 py-0.5 text-[10.5px] font-semibold">فعال • ۲۶ روز</span>
-            </div>
-            <div class="space-y-1">
-              <div class="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
-                <div class="h-full w-1/3 rounded-full bg-gradient-to-l from-indigo-600 to-sky-500"></div>
-              </div>
-              <div class="flex justify-between text-[11px] text-slate-400 tabular-nums">
-                <span>۱۶.۴ GB / ۵۰ GB</span>
-                <span>مجموع: ۱۸.۲ GB</span>
-              </div>
-            </div>
-            <div class="grid grid-cols-4 gap-1.5 pt-1 border-t border-slate-100 text-[11px] font-semibold">
-              <button class="rounded-xl bg-indigo-50 text-indigo-700 py-2">کپی ساب</button>
-              <button class="rounded-xl bg-sky-50 text-sky-700 py-2">کانفیگ‌ها</button>
-              <button class="rounded-xl bg-slate-100 text-slate-700 py-2">ویرایش</button>
-              <button class="rounded-xl bg-emerald-50 text-emerald-700 py-2">تمدید</button>
-            </div>
-          </div>
-
-          <div class="soft-card rounded-2xl p-4 space-y-3">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <span dir="ltr" class="text-sm font-bold text-slate-900">reza_pro</span>
-                <span class="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] text-slate-600">۱ پنل</span>
-              </div>
-              <span class="rounded-full bg-emerald-50 text-emerald-700 px-2.5 py-0.5 text-[10.5px] font-semibold">فعال • ۱۲ روز</span>
-            </div>
-            <div class="space-y-1">
-              <div class="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
-                <div class="h-full w-4/5 rounded-full bg-amber-500"></div>
-              </div>
-              <div class="flex justify-between text-[11px] text-slate-400 tabular-nums">
-                <span>۲۴.۱ GB / ۳۰ GB</span>
-                <span>مجموع: ۲۴.۱ GB</span>
-              </div>
-            </div>
-            <div class="grid grid-cols-4 gap-1.5 pt-1 border-t border-slate-100 text-[11px] font-semibold">
-              <button class="rounded-xl bg-indigo-50 text-indigo-700 py-2">کپی ساب</button>
-              <button class="rounded-xl bg-sky-50 text-sky-700 py-2">کانفیگ‌ها</button>
-              <button class="rounded-xl bg-slate-100 text-slate-700 py-2">ویرایش</button>
-              <button class="rounded-xl bg-emerald-50 text-emerald-700 py-2">تمدید</button>
-            </div>
-          </div>
-        </div>
+        <!-- Dynamic Users List -->
+        <div id="usrList" class="space-y-3"></div>
       </div>
 
       <!-- ==================== PAGE 3: SUPPLIERS MARKETPLACE ==================== -->
       <div id="page-marketplace" class="page-view hidden space-y-4">
         <div class="flex items-center justify-between">
-          <h2 class="text-base font-extrabold text-slate-900">تامین‌کننده‌ها</h2>
-          <button onclick="goPage('configs')" class="text-xs font-semibold text-indigo-600">کانفینگ‌های من ←</button>
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">تامین‌کننده‌ها و گروه‌بندی</h2>
+            <p class="text-[11px] text-slate-400">پینگ واقعی V2Ray از هسته Xray روی سرور ایران</p>
+          </div>
+          <button onclick="goPage('configs')" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">کانفینگ‌های من ←</button>
         </div>
 
-        <div class="soft-card rounded-2xl p-3 space-y-2">
-          <input type="text" placeholder="جستجوی برند، کشور یا کانفیگ..." class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs focus:outline-none" />
-          <div class="grid grid-cols-2 gap-2">
-            <select class="rounded-xl border border-slate-200 bg-[#F8FAFC] px-2.5 py-2 text-xs">
-              <option>همه پنل‌ها</option>
-              <option>3x-ui (ثنایی)</option>
-              <option>PasarGuard</option>
-              <option>Marzban</option>
-            </select>
-            <select class="rounded-xl border border-slate-200 bg-[#F8FAFC] px-2.5 py-2 text-xs">
-              <option>بهترین کیفیت</option>
-              <option>کمترین پینگ V2Ray</option>
-              <option>ارزان‌ترین قیمت</option>
-            </select>
-          </div>
+        <!-- Sub-tabs: Suppliers vs Created Groups -->
+        <div class="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-200/70 p-1">
+          <button id="mpTabSuppliers" onclick="switchMpTab('suppliers')" class="rounded-xl bg-white py-2 text-xs font-bold text-indigo-700 shadow-xs transition">
+            لیست تامین‌کننده‌ها
+          </button>
+          <button id="mpTabGroups" onclick="switchMpTab('groups')" class="rounded-xl py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5">
+            <span>گروه‌های من</span>
+            <span id="mpGroupBadge" class="rounded-full bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700 tabular-nums">۲</span>
+          </button>
         </div>
 
-        <div class="space-y-3">
-          <div class="soft-card rounded-2xl p-4 space-y-3">
-            <div class="flex items-start justify-between">
-              <div>
-                <div class="flex items-center gap-2">
-                  <span class="text-sm font-bold text-slate-900">AsanPanel</span>
-                  <span class="rounded bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">PasarGuard</span>
-                </div>
-                <p class="text-[11px] text-slate-500 mt-1 tabular-nums">
-                  <strong class="text-emerald-600">۱۵,۰۰۰ ت / GB</strong> • پینگ V2Ray: <strong class="text-sky-600">۴۹۰ ms</strong> • آپتایم: ۹۹.۸٪
-                </p>
-              </div>
-              <span class="rounded-full bg-emerald-50 text-emerald-700 px-2.5 py-0.5 text-[10px] font-semibold">سالم</span>
-            </div>
-            <div class="grid grid-cols-2 gap-1.5 pt-2 border-t border-slate-100 text-[10.5px]">
-              <div dir="ltr" class="flex justify-between rounded-lg bg-[#F8FAFC] px-2 py-1.5"><span>🇳🇱 Netherlands¹</span><span class="text-emerald-600 font-bold">420ms</span></div>
-              <div dir="ltr" class="flex justify-between rounded-lg bg-[#F8FAFC] px-2 py-1.5"><span>🇩🇪 Germany²</span><span class="text-emerald-600 font-bold">510ms</span></div>
+        <!-- SUB-VIEW 1: SUPPLIERS LIST + GROUP BUILDER -->
+        <div id="mpViewSuppliers" class="space-y-3.5">
+          <div class="soft-card rounded-2xl p-3 space-y-2">
+            <input id="mpSearch" oninput="renderMpSuppliers()" type="text" placeholder="جستجوی برند، کشور یا کانفیگ..." class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs focus:outline-none focus:border-indigo-400" />
+            <div class="grid grid-cols-2 gap-2">
+              <select id="mpPanelFilter" onchange="renderMpSuppliers()" class="rounded-xl border border-slate-200 bg-[#F8FAFC] px-2.5 py-2 text-xs">
+                <option value="all">همه پنل‌ها</option>
+                <option value="3x-ui">ثنایی (3x-ui)</option>
+                <option value="PasarGuard">پاسارگارد</option>
+                <option value="Marzban">مرزبان</option>
+              </select>
+              <select id="mpSort" onchange="renderMpSuppliers()" class="rounded-xl border border-slate-200 bg-[#F8FAFC] px-2.5 py-2 text-xs">
+                <option value="score">بهترین کیفیت</option>
+                <option value="ping">کمترین پینگ V2Ray</option>
+                <option value="price">ارزان‌ترین قیمت</option>
+              </select>
             </div>
           </div>
 
-          <div class="soft-card rounded-2xl p-4 space-y-3">
-            <div class="flex items-start justify-between">
-              <div>
-                <div class="flex items-center gap-2">
-                  <span class="text-sm font-bold text-slate-900">Wolf Digital</span>
-                  <span class="rounded bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700">3x-ui</span>
-                </div>
-                <p class="text-[11px] text-slate-500 mt-1 tabular-nums">
-                  <strong class="text-emerald-600">۱۲,۰۰۰ ت / GB</strong> • پینگ V2Ray: <strong class="text-sky-600">۵۶۰ ms</strong> • آپتایم: ۱۰۰٪
-                </p>
-              </div>
-              <span class="rounded-full bg-emerald-50 text-emerald-700 px-2.5 py-0.5 text-[10px] font-semibold">سالم</span>
+          <!-- Group Builder Box (shows when 1+ suppliers selected) -->
+          <div id="mpGroupBuilder" class="hidden rounded-2xl border border-indigo-200 bg-indigo-50/80 p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-indigo-900">
+                ساخت گروه جدید (<span id="mpSelectedCount" class="tabular-nums">۰</span> تامین‌کننده انتخاب شده)
+              </span>
+              <button onclick="clearMpSelection()" class="text-[11px] font-medium text-slate-500 hover:text-rose-600">لغو</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="mpNewGroupName" type="text" placeholder="نام گروه (مثلاً: پکیج VIP اروپا)" class="flex-1 rounded-xl border border-indigo-200 bg-white px-3 py-2 text-xs focus:outline-none focus:border-indigo-500" />
+              <button onclick="createMpGroup()" class="mp-btn-primary rounded-xl px-3.5 py-2 text-xs font-bold text-white shrink-0">
+                + ساخت گروه
+              </button>
             </div>
           </div>
+
+          <div id="mpSelectHint" class="flex items-center justify-between rounded-xl bg-white/80 border border-slate-200/70 px-3 py-2 text-[11px] text-slate-500">
+            <span>برای ساخت گروه، تیک تامین‌کننده‌های دلخواه را بزنید</span>
+            <span class="font-semibold text-indigo-600">انتخاب چندتایی</span>
+          </div>
+
+          <!-- Dynamic Suppliers List -->
+          <div id="mpSuppliersList" class="space-y-3"></div>
+        </div>
+
+        <!-- SUB-VIEW 2: CREATED GROUPS + EDIT -->
+        <div id="mpViewGroups" class="hidden space-y-3">
+          <div class="flex items-center justify-between">
+            <p class="text-[11px] text-slate-500">هنگام ساخت کاربر جدید فقط این گروه‌ها نمایش داده می‌شوند</p>
+            <button onclick="switchMpTab('suppliers')" class="text-xs font-bold text-indigo-600">+ گروه جدید</button>
+          </div>
+          <div id="mpGroupsList" class="space-y-3"></div>
         </div>
       </div>
 
@@ -365,14 +393,19 @@
         <div class="mp-wave-card rounded-[24px] p-5 text-white space-y-3">
           <h3 class="text-sm font-bold">ارتباط مستقیم با پشتیبانی MixPanel</h3>
           <p class="text-xs text-sky-100 font-light">برای پیگیری شارژ کیف پول، گزارش اختلال تامین‌کنندگان یا راهنمایی اتصال ربات پیام دهید.</p>
-          <button class="rounded-xl bg-white px-4 py-2 text-xs font-bold text-indigo-700">شروع گفتگوی تلگرام</button>
+          <button onclick="showMpToast('در حال انتقال به پشتیبانی تلگرام...')" class="rounded-xl bg-white px-4 py-2 text-xs font-bold text-indigo-700 hover:bg-sky-50 transition">شروع گفتگوی تلگرام</button>
         </div>
 
         <div class="soft-card rounded-2xl p-4 space-y-3">
           <h3 class="text-xs font-bold text-slate-800">ثبت تیکت سریع</h3>
-          <input type="text" placeholder="موضوع پیام..." class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs" />
-          <textarea rows="3" placeholder="توضیحات..." class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs"></textarea>
-          <button class="mp-btn-primary w-full rounded-xl py-2.5 text-xs font-bold text-white">ارسال تیکت</button>
+          <input id="supSubject" type="text" placeholder="موضوع پیام..." class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs focus:outline-none focus:border-indigo-500" />
+          <textarea id="supBody" rows="3" placeholder="توضیحات..." class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs focus:outline-none focus:border-indigo-500"></textarea>
+          <button onclick="submitSupportTicket()" class="mp-btn-primary w-full rounded-xl py-2.5 text-xs font-bold text-white">ارسال تیکت</button>
+        </div>
+
+        <div id="supTicketsWrap" class="soft-card rounded-2xl p-4 space-y-2.5">
+          <h3 class="text-xs font-bold text-slate-800">تیکت‌های اخیر</h3>
+          <div id="supTicketsList" class="space-y-2"></div>
         </div>
       </div>
 
@@ -427,40 +460,27 @@
         </div>
       </div>
 
-      <!-- ==================== PAGE 6: MY CONFIGS ==================== -->
+      <!-- ==================== PAGE 6: EDIT LINKS (DRAG & DROP) ==================== -->
       <div id="page-configs" class="page-view hidden space-y-4">
         <div class="flex items-center justify-between">
-          <h2 class="text-base font-extrabold text-slate-900">کانفینگ‌های من</h2>
-          <button onclick="alert('تغییرات ذخیره شد')" class="rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white">ذخیره ترتیب</button>
-        </div>
-        <div class="flex gap-2 overflow-x-auto pb-1">
-          <span class="shrink-0 rounded-xl bg-indigo-600 text-white px-3 py-1.5 text-xs font-semibold">پکیج VIP اروپا (۲)</span>
-          <span class="shrink-0 rounded-xl bg-white border border-slate-200 text-slate-600 px-3 py-1.5 text-xs font-medium">گروه اقتصادی آلمان (۱)</span>
-        </div>
-        <div class="space-y-2.5">
-          <div class="soft-card rounded-2xl p-3.5 space-y-2">
-            <div class="flex items-center gap-2">
-              <span class="text-slate-400 cursor-grab">⋮⋮</span>
-              <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold">#1</span>
-              <input dir="ltr" value="🇳🇱 هلند اختصاصی • {DATA_LEFT}" class="flex-1 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-1.5 text-xs" />
-            </div>
-            <div class="flex items-center justify-between text-[11px] text-slate-400">
-              <span>AsanPanel • VLESS</span>
-              <span class="text-emerald-600 font-semibold">فعال در ساب • ۴۲۰ ms</span>
-            </div>
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">ویرایش لینک‌ها</h2>
+            <p class="text-[11px] text-slate-400">کشیدن و رها کردن (Drag) برای ترتیب نمایش در لینک ساب</p>
           </div>
-          <div class="soft-card rounded-2xl p-3.5 space-y-2">
-            <div class="flex items-center gap-2">
-              <span class="text-slate-400 cursor-grab">⋮⋮</span>
-              <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold">#2</span>
-              <input dir="ltr" value="🇩🇪 آلمان VIP • {USERNAME}" class="flex-1 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-1.5 text-xs" />
-            </div>
-            <div class="flex items-center justify-between text-[11px] text-slate-400">
-              <span>Wolf Digital • VLESS</span>
-              <span class="text-emerald-600 font-semibold">فعال در ساب • ۵۶۰ ms</span>
-            </div>
+          <button onclick="saveLinkEdits()" class="mp-btn-primary rounded-xl px-3.5 py-2 text-xs font-bold text-white shrink-0">ذخیره ترتیب</button>
+        </div>
+
+        <div id="linkGroupPills" class="flex gap-2 overflow-x-auto pb-1"></div>
+
+        <div class="rounded-xl bg-indigo-50/70 border border-indigo-100 px-3 py-2 flex items-center justify-between text-[10.5px] text-indigo-900">
+          <span>متغیرهای قابل استفاده در نام:</span>
+          <div dir="ltr" class="flex items-center gap-1 font-mono text-[10px]">
+            <span class="rounded bg-white px-1.5 py-0.5 border border-indigo-100">{USERNAME}</span>
+            <span class="rounded bg-white px-1.5 py-0.5 border border-indigo-100">{DATA_LEFT}</span>
           </div>
         </div>
+
+        <div id="linkEditList" class="space-y-2.5"></div>
       </div>
 
       <!-- ==================== PAGE 7: ACCOUNT (Screenshot 1 & 4 Style) ==================== -->
@@ -469,8 +489,9 @@
           <div class="flex flex-col items-center text-center space-y-2">
             <div class="w-16 h-16 rounded-full bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-700 font-extrabold text-xl">R</div>
             <div>
-              <h2 class="text-sm font-extrabold text-slate-900">Reza Reseller</h2>
-              <p dir="ltr" class="text-xs text-slate-400">yuz@mixpanel.ir</p>
+              <h2 id="accDisplayName" class="text-sm font-extrabold text-slate-900">Reza Reseller</h2>
+              <p id="accDisplayEmail" dir="ltr" class="text-xs text-slate-400">yuz@mixpanel.ir</p>
+              <p id="accDisplayMobile" dir="ltr" class="text-[11px] text-indigo-600 font-semibold mt-0.5 tabular-nums">09123456789</p>
             </div>
           </div>
           <div class="space-y-2.5 text-xs pt-2">
@@ -480,20 +501,188 @@
           </div>
         </div>
 
-        <div class="soft-card rounded-[26px] p-4 space-y-1">
-          <h3 class="text-xs font-bold text-slate-800 px-2 pb-2">دسترسی‌ها</h3>
-          <button onclick="goPage('configs')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-slate-50 text-xs font-semibold">
-            <span>کانفینگ‌های من</span><span class="text-slate-400">‹</span>
+        <!-- Edit Account Info Form (Mandatory Mobile) -->
+        <div class="soft-card rounded-[26px] p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold text-slate-900">ویرایش اطلاعات حساب کاربری</h3>
+            <span class="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600">موبایل اجباری</span>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">نام نمایشی</label>
+            <input id="accNameInput" type="text" value="Reza Reseller" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">شماره موبایل <span class="text-rose-500">*</span></label>
+            <input id="accMobileInput" type="tel" dir="ltr" value="09123456789" placeholder="0912xxxxxxx" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-left tabular-nums focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">ایمیل</label>
+            <input id="accEmailInput" type="email" dir="ltr" value="yuz@mixpanel.ir" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-left focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">رمز عبور جدید (اختیاری)</label>
+            <input id="accPassInput" type="password" dir="ltr" placeholder="••••••••" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-left focus:outline-none focus:border-indigo-500" />
+          </div>
+          <button onclick="saveAccountProfile()" class="mp-btn-primary w-full rounded-xl py-2.5 text-xs font-bold text-white">ذخیره اطلاعات حساب</button>
+        </div>
+      </div>
+
+      <!-- ==================== PAGE 9: LOGIN & AGENCY REQUEST ==================== -->
+      <div id="page-auth" class="page-view hidden space-y-4 pt-2 pb-6">
+        <div class="mp-wave-card rounded-[28px] p-5 text-white text-center space-y-2.5">
+          <div class="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur mx-auto flex items-center justify-center font-black text-xl shadow-inner">M</div>
+          <div>
+            <h2 class="text-base font-extrabold">پنل یکپارچه MixPanel</h2>
+            <p class="text-[11px] text-sky-100">پلتفرم مدیریت فروشندگان و تامین‌کنندگان شبکه</p>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 bg-black/15 p-1 rounded-2xl pt-1">
+            <button id="authTabLogin" onclick="switchAuthTab('login')" class="rounded-xl bg-white py-2 text-xs font-bold text-indigo-700 shadow-xs transition">ورود به پنل</button>
+            <button id="authTabRegister" onclick="switchAuthTab('register')" class="rounded-xl py-2 text-xs font-semibold text-white/90 hover:bg-white/10 transition">درخواست نمایندگی</button>
+          </div>
+        </div>
+
+        <!-- LOGIN FORM -->
+        <div id="authLoginForm" class="soft-card rounded-[26px] p-5 space-y-3.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1.5">ورود به عنوان</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="setAuthLoginRole('seller')" id="loginRoleSeller" class="rounded-xl border border-indigo-300 bg-indigo-50 py-2 text-xs font-bold text-indigo-700 transition">فروشنده</button>
+              <button type="button" onclick="setAuthLoginRole('supplier')" id="loginRoleSupplier" class="rounded-xl border border-slate-200 bg-[#F8FAFC] py-2 text-xs font-semibold text-slate-600 transition">تامین‌کننده</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">شماره موبایل یا ایمیل</label>
+            <input id="loginIdentity" type="text" dir="ltr" value="09123456789" placeholder="0912xxxxxxx / email" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs text-left focus:outline-none focus:border-indigo-500" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">رمز عبور</label>
+            <input id="loginPass" type="password" dir="ltr" value="••••••••" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs text-left focus:outline-none focus:border-indigo-500" />
+          </div>
+
+          <button onclick="submitProtoLogin()" class="mp-btn-primary w-full rounded-2xl py-3 text-xs font-bold text-white">ورود به حساب کاربری</button>
+          <button onclick="goPage('home'); showMpToast('ورود سریع با حساب تلگرام انجام شد')" class="w-full rounded-2xl border border-sky-200 bg-sky-50 py-2.5 text-xs font-bold text-sky-700 hover:bg-sky-100 transition">ورود سریع با تلگرام</button>
+        </div>
+
+        <!-- REQUEST AGENCY (SIGNUP) FORM -->
+        <div id="authRegisterForm" class="hidden soft-card rounded-[26px] p-5 space-y-3.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1.5">نوع همکاری درخواستی</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="setRegRole('seller')" id="regRoleSeller" class="rounded-xl border border-indigo-300 bg-indigo-50 p-2.5 text-right transition">
+                <div class="text-xs font-extrabold text-indigo-700">فروشنده</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">خرید ترافیک و فروش اشتراک</div>
+              </button>
+              <button type="button" onclick="setRegRole('supplier')" id="regRoleSupplier" class="rounded-xl border border-slate-200 bg-[#F8FAFC] p-2.5 text-right transition">
+                <div class="text-xs font-extrabold text-slate-700">تامین‌کننده</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">عرضه سرور و فروش ترافیک</div>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">نام و نام خانوادگی / نام برند <span class="text-rose-500">*</span></label>
+            <input id="regName" type="text" placeholder="مثلاً: رضا سلطانی / مجموعه یوز" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs focus:outline-none focus:border-indigo-500" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">شماره موبایل <span class="text-rose-500">*</span></label>
+            <input id="regMobile" type="tel" dir="ltr" placeholder="0912xxxxxxx" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-left tabular-nums focus:outline-none focus:border-indigo-500" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">ایمیل</label>
+              <input id="regEmail" type="email" dir="ltr" placeholder="mail@site.ir" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-left" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">آیدی تلگرام</label>
+              <input id="regTg" type="text" dir="ltr" placeholder="@username" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-left" />
+            </div>
+          </div>
+
+          <div id="regSupplierExtra" class="hidden">
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">نوع پنل و ظرفیت آماده عرضه</label>
+            <input id="regSupplierPanels" type="text" placeholder="مثلاً: پاسارگارد + ثنایی • ماهانه ۱۰ ترابایت" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs focus:outline-none focus:border-indigo-500" />
+          </div>
+
+          <button onclick="submitAgencyRequest()" class="mp-btn-primary w-full rounded-2xl py-3 text-xs font-bold text-white">ثبت درخواست نمایندگی</button>
+        </div>
+      </div>
+
+      <!-- ==================== PAGE 8: PUBLIC SUBSCRIPTION PAGE ==================== -->
+      <div id="page-sub" class="page-view hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">صفحه اشتراک کاربر</h2>
+            <p class="text-[11px] text-slate-400">نمای ظاهری لینک ساب هنگام باز کردن توسط مشتری</p>
+          </div>
+          <button onclick="goPage('users')" class="rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-200 transition">
+            بازگشت ←
           </button>
-          <button onclick="goPage('wallet')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-slate-50 text-xs font-semibold">
-            <span>کیف پول و تراکنش‌ها</span><span class="text-slate-400">‹</span>
-          </button>
-          <button onclick="goPage('support')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-slate-50 text-xs font-semibold">
-            <span>پشتیبانی</span><span class="text-slate-400">‹</span>
-          </button>
-          <button class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-rose-50 text-xs font-semibold text-rose-600">
-            <span>خروج از حساب</span><span>‹</span>
-          </button>
+        </div>
+
+        <!-- Sub Hero Card -->
+        <section class="mp-wave-card rounded-[26px] p-5 text-white space-y-3.5 relative overflow-hidden">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <div class="w-9 h-9 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center font-extrabold text-sm">M</div>
+              <div>
+                <div id="subPageUser" dir="ltr" class="text-sm font-extrabold">ali_vip_01</div>
+                <div class="text-[10.5px] text-sky-100">اشتراک چندپنلی MixPanel</div>
+              </div>
+            </div>
+            <span id="subPageStatus" class="rounded-full bg-emerald-400/25 border border-emerald-200/40 px-2.5 py-0.5 text-[11px] font-bold text-white">فعال • ۲۶ روز</span>
+          </div>
+
+          <div class="space-y-1.5 tabular-nums">
+            <div class="flex items-baseline justify-between">
+              <span class="text-xs text-sky-100">حجم باقیمانده</span>
+              <span id="subPageRemain" class="text-xl font-extrabold">۳۳.۶ گیگ</span>
+            </div>
+            <div class="h-2 w-full rounded-full bg-white/20 overflow-hidden">
+              <div id="subPageBar" class="h-full rounded-full bg-white" style="width: 33%"></div>
+            </div>
+            <div class="flex justify-between text-[11px] text-sky-100">
+              <span id="subPageUsed">مصرف‌شده: ۱۶.۴ گیگ از ۵۰ گیگ</span>
+              <span id="subPageHistory">کل تاریخچه: ۱۸.۲ گیگ</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Per-Panel Traffic Breakdown -->
+        <div class="soft-card rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold text-slate-900">مصرف به تفکیک هر پنل</h3>
+            <span class="text-[10.5px] text-slate-400">به‌روزرسانی خودکار</span>
+          </div>
+          <div id="subPagePanelBreakdown" class="space-y-2"></div>
+        </div>
+
+        <!-- One-Click App Import + Large QR -->
+        <div class="soft-card rounded-2xl p-4 space-y-3.5">
+          <h3 class="text-xs font-extrabold text-slate-900">اتصال سریع و QR اشتراک</h3>
+          <div class="grid grid-cols-2 gap-2 text-[11px] font-bold">
+            <button onclick="showMpToast('در حال باز کردن V2rayNG...')" class="rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-700 py-2.5 hover:bg-indigo-100 transition">افزودن به V2rayNG</button>
+            <button onclick="showMpToast('در حال باز کردن Hiddify...')" class="rounded-xl bg-sky-50 border border-sky-100 text-sky-700 py-2.5 hover:bg-sky-100 transition">افزودن به Hiddify</button>
+            <button onclick="showMpToast('در حال باز کردن Streisand...')" class="rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-700 py-2.5 hover:bg-emerald-100 transition">افزودن به Streisand</button>
+            <button onclick="showMpToast('در حال باز کردن Shadowrocket...')" class="rounded-xl bg-violet-50 border border-violet-100 text-violet-700 py-2.5 hover:bg-violet-100 transition">Shadowrocket</button>
+          </div>
+
+          <div class="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-2">
+            <div id="subPageQr" class="w-48 h-48 rounded-2xl border border-slate-200 bg-white p-3 shadow-xs flex items-center justify-center"></div>
+            <button onclick="copySubPageUrl()" class="mp-btn-primary w-full rounded-xl py-2.5 text-xs font-bold text-white">کپی لینک اشتراک (Sub)</button>
+          </div>
+        </div>
+
+        <!-- All Configs inside Sub -->
+        <div class="soft-card rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold text-slate-900">کانفیگ‌های داخل اشتراک</h3>
+            <span id="subPageCfgCount" class="text-[11px] font-bold text-indigo-600 tabular-nums">۱۴ کانفیگ</span>
+          </div>
+          <div id="subPageConfigs" class="space-y-1.5"></div>
         </div>
       </div>
 
@@ -534,26 +723,304 @@
       </button>
     </nav>
 
-    <!-- Interactive Topup Bottom Sheet -->
+    <!-- Interactive Topup Bottom Sheet (Full Card-to-Card Form) -->
     <div id="topupSheet" class="hidden absolute inset-0 bg-slate-900/45 backdrop-blur-xs z-30 flex items-end">
-      <div class="w-full bg-white rounded-t-[28px] p-5 space-y-4 shadow-2xl">
+      <div class="w-full bg-white rounded-t-[28px] p-5 space-y-3.5 shadow-2xl max-h-[88%] overflow-y-auto">
         <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto"></div>
         <div class="flex items-center justify-between">
-          <h3 class="text-sm font-bold text-slate-900">درخواست شارژ کیف پول</h3>
+          <h3 class="text-sm font-bold text-slate-900">افزایش موجودی کیف پول</h3>
           <button onclick="closeTopup()" class="text-xs text-slate-400 hover:text-slate-700">بستن</button>
         </div>
-        <input type="number" value="500000" dir="ltr" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-left tabular-nums" />
-        <select class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-medium">
-          <option>کارت به کارت</option>
-          <option>تتر (USDT - TRC20)</option>
-          <option>درگاه پرداخت</option>
+
+        <select id="topupMethod" onchange="toggleTopupMethod()" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs font-bold text-slate-800">
+          <option value="card">کارت به کارت (تایید سریع)</option>
+          <option value="usdt">تتر (USDT - TRC20)</option>
+          <option value="gateway">درگاه پرداخت آنلاین</option>
         </select>
-        <input type="text" dir="ltr" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-xs text-left" placeholder="شماره پیگیری / TxHash" />
-        <button onclick="closeTopup()" class="mp-btn-primary w-full rounded-2xl py-3 text-xs font-bold text-white">
-          ثبت درخواست شارژ
+
+        <!-- Destination Card Box -->
+        <div id="topupCardInfo" class="rounded-2xl border border-indigo-100 bg-indigo-50/70 p-3.5 space-y-2">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-bold text-indigo-900">شماره کارت مقصد</span>
+            <span class="text-slate-500">به نام رضا سلطانی (بانک ملت)</span>
+          </div>
+          <div class="flex items-center justify-between rounded-xl bg-white border border-indigo-100 px-3 py-2">
+            <span dir="ltr" class="text-xs font-extrabold tracking-wider text-slate-800 tabular-nums">6037-9975-9012-4810</span>
+            <button type="button" onclick="showMpToast('شماره کارت کپی شد')" class="rounded-lg bg-indigo-600 px-2.5 py-1 text-[10.5px] font-bold text-white">کپی</button>
+          </div>
+        </div>
+
+        <!-- Quick Amount Presets -->
+        <div class="grid grid-cols-3 gap-1.5 tabular-nums">
+          <button type="button" onclick="document.getElementById('topupAmt').value=500000" class="rounded-xl border border-slate-200 bg-[#F8FAFC] py-2 text-[11px] font-bold text-slate-700 hover:border-indigo-300">۵۰۰/۰۰۰ ت</button>
+          <button type="button" onclick="document.getElementById('topupAmt').value=1000000" class="rounded-xl border border-slate-200 bg-[#F8FAFC] py-2 text-[11px] font-bold text-slate-700 hover:border-indigo-300">۱/۰۰۰/۰۰۰ ت</button>
+          <button type="button" onclick="document.getElementById('topupAmt').value=2000000" class="rounded-xl border border-slate-200 bg-[#F8FAFC] py-2 text-[11px] font-bold text-slate-700 hover:border-indigo-300">۲/۰۰۰/۰۰۰ ت</button>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1">مبلغ واریزی (تومان)</label>
+          <input id="topupAmt" type="number" value="500000" dir="ltr" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-sm text-left tabular-nums" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">کد پیگیری / ۴ رقم آخر</label>
+            <input id="topupRef" type="text" dir="ltr" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-left tabular-nums" placeholder="e.g. 482910" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">تصویر فیش واریزی</label>
+            <label class="w-full rounded-xl border border-dashed border-indigo-300 bg-indigo-50/40 px-3 py-2 text-[11px] font-bold text-indigo-700 flex items-center justify-center cursor-pointer hover:bg-indigo-50">
+              <span id="topupFileLabel">آپلود فیش</span>
+              <input type="file" accept="image/*" class="hidden" onchange="document.getElementById('topupFileLabel').textContent='فیش انتخاب شد ✓'" />
+            </label>
+          </div>
+        </div>
+
+        <button onclick="submitTopupRequest()" class="mp-btn-primary w-full rounded-2xl py-3 text-xs font-bold text-white">
+          ثبت درخواست و ارسال فیش
         </button>
       </div>
     </div>
+
+    <!-- Interactive Edit Group Bottom Sheet -->
+    <div id="editGroupSheet" class="hidden absolute inset-0 bg-slate-900/45 backdrop-blur-xs z-30 flex items-end">
+      <div class="w-full bg-white rounded-t-[28px] p-5 space-y-4 shadow-2xl max-h-[82%] flex flex-col">
+        <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto shrink-0"></div>
+        <div class="flex items-center justify-between shrink-0">
+          <h3 class="text-sm font-bold text-slate-900">ویرایش گروه تامین‌کننده</h3>
+          <button onclick="closeEditGroup()" class="text-xs text-slate-400 hover:text-slate-700">بستن</button>
+        </div>
+        <div class="space-y-3 overflow-y-auto flex-1">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">نام گروه</label>
+            <input id="editGroupNameInput" type="text" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1.5">تامین‌کننده‌های عضو گروه</label>
+            <div id="editGroupSuppliersList" class="space-y-2"></div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 pt-1 shrink-0">
+          <button onclick="saveMpGroupEdit()" class="mp-btn-primary flex-1 rounded-2xl py-3 text-xs font-bold text-white">
+            ذخیره تغییرات
+          </button>
+          <button onclick="closeEditGroup()" class="rounded-2xl border border-slate-200 px-4 py-3 text-xs font-semibold text-slate-600">
+            انصراف
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Create User Bottom Sheet (Group-based) -->
+    <div id="createUserSheet" class="hidden absolute inset-0 bg-slate-900/45 backdrop-blur-xs z-30 flex items-end">
+      <div class="w-full bg-white rounded-t-[28px] p-5 space-y-3.5 shadow-2xl max-h-[86%] flex flex-col">
+        <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto shrink-0"></div>
+        <div class="flex items-center justify-between shrink-0">
+          <h3 class="text-sm font-bold text-slate-900">ساخت کاربر جدید</h3>
+          <button onclick="closeSheet('createUserSheet')" class="text-xs text-slate-400 hover:text-slate-700">بستن</button>
+        </div>
+        <div class="space-y-3 overflow-y-auto flex-1">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">نام کاربری (انگلیسی)</label>
+            <input id="cuUsername" type="text" dir="ltr" placeholder="e.g. sara_vip_02" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs text-left focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">انتخاب گروه تامین‌کننده</label>
+            <select id="cuGroupSelect" onchange="updateCreateUserEstimate()" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500"></select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">حجم کل (گیگ)</label>
+              <input id="cuTraffic" oninput="updateCreateUserEstimate()" type="number" dir="ltr" value="50" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs text-left tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">مدت اعتبار (روز)</label>
+              <input id="cuDays" oninput="updateCreateUserEstimate()" type="number" dir="ltr" value="30" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs text-left tabular-nums" />
+            </div>
+          </div>
+
+          <!-- Ceiling Invoice Summary + Prominent Per-Panel Rate Button -->
+          <div id="cuEstimateBox" class="rounded-2xl border border-indigo-100 bg-indigo-50/70 p-3.5 space-y-2.5 tabular-nums">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-indigo-900">حداکثر مبلغ کل (در صورت مصرف کامل حجم):</span>
+              <span id="cuEstTotal" class="text-xs font-extrabold text-indigo-700 shrink-0">۷۵۰/۰۰۰ تومان</span>
+            </div>
+            <button type="button" onclick="toggleCuRateDetails()" class="w-full rounded-xl bg-white border border-indigo-200 py-2 px-3 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100/50 shadow-xs transition flex items-center justify-center gap-1.5">
+              <span>مشاهده جزئیات نرخ پنل‌های این گروه</span>
+              <span id="cuRateArrow">▾</span>
+            </button>
+            <div id="cuRateDetails" class="hidden space-y-1"></div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">یادداشت (اختیاری)</label>
+            <input id="cuNote" type="text" placeholder="مثلاً: خریدار تلگرام - پلن ماهانه" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+        <button onclick="submitCreateUser()" class="mp-btn-primary w-full rounded-2xl py-3 text-xs font-bold text-white shrink-0">
+          ساخت کاربر و دریافت لینک ساب
+        </button>
+      </div>
+    </div>
+
+    <!-- Edit User Bottom Sheet (Traffic, Days, Status, Panels) -->
+    <div id="editUserSheet" class="hidden absolute inset-0 bg-slate-900/45 backdrop-blur-xs z-30 flex items-end">
+      <div class="w-full bg-white rounded-t-[28px] p-5 space-y-3.5 shadow-2xl max-h-[86%] flex flex-col">
+        <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto shrink-0"></div>
+        <div class="flex items-center justify-between shrink-0">
+          <h3 class="text-sm font-bold text-slate-900">ویرایش کاربر <span id="euTitle" dir="ltr" class="text-indigo-600"></span></h3>
+          <button onclick="closeSheet('editUserSheet')" class="text-xs text-slate-400 hover:text-slate-700">بستن</button>
+        </div>
+        <div class="space-y-3 overflow-y-auto flex-1">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">سقف حجم (گیگ)</label>
+              <input id="euTraffic" type="number" dir="ltr" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-left tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">روزهای باقیمانده</label>
+              <input id="euDays" type="number" dir="ltr" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-left tabular-nums" />
+            </div>
+          </div>
+
+          <label class="flex items-center justify-between rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 cursor-pointer">
+            <span class="text-xs font-bold text-slate-800">وضعیت اشتراک کاربر فعال باشد</span>
+            <input id="euActive" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded" />
+          </label>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1.5">پنل‌های تامین‌کننده متصل به این کاربر</label>
+            <p class="text-[10.5px] text-slate-400 mb-2">با حذف یک پنل، مصرف قبلی کاربر در تاریخچه حفظ می‌شود</p>
+            <div id="euPanelsList" class="space-y-2"></div>
+          </div>
+
+          <button onclick="resetUserTraffic()" class="w-full rounded-xl border border-amber-200 bg-amber-50 py-2 text-xs font-bold text-amber-700 hover:bg-amber-100 transition">
+            صفر کردن مصرف فعلی (حفظ تاریخچه کل)
+          </button>
+        </div>
+        <div class="flex items-center gap-2 pt-1 shrink-0">
+          <button onclick="saveEditUser()" class="mp-btn-primary flex-1 rounded-2xl py-3 text-xs font-bold text-white">ذخیره تغییرات</button>
+          <button onclick="deleteSingleUser()" class="rounded-2xl bg-rose-50 px-4 py-3 text-xs font-bold text-rose-600">حذف</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Renew User Bottom Sheet -->
+    <div id="renewUserSheet" class="hidden absolute inset-0 bg-slate-900/45 backdrop-blur-xs z-30 flex items-end">
+      <div class="w-full bg-white rounded-t-[28px] p-5 space-y-4 shadow-2xl">
+        <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto"></div>
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-900">تمدید / افزایش حجم <span id="ruTitle" dir="ltr" class="text-indigo-600"></span></h3>
+          <button onclick="closeSheet('renewUserSheet')" class="text-xs text-slate-400 hover:text-slate-700">بستن</button>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="applyRenewPreset(30, 30)" class="rounded-xl border border-indigo-200 bg-indigo-50/60 py-2.5 text-[11px] font-bold text-indigo-700">+۳۰ روز / +۳۰ گیگ</button>
+          <button onclick="applyRenewPreset(30, 50)" class="rounded-xl border border-indigo-200 bg-indigo-50/60 py-2.5 text-[11px] font-bold text-indigo-700">+۳۰ روز / +۵۰ گیگ</button>
+          <button onclick="applyRenewPreset(0, 20)" class="rounded-xl border border-emerald-200 bg-emerald-50/60 py-2.5 text-[11px] font-bold text-emerald-700">فقط +۲۰ گیگ</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">افزایش روز</label>
+            <input id="ruDays" type="number" dir="ltr" value="30" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-left tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">افزایش حجم (گیگ)</label>
+            <input id="ruTraffic" type="number" dir="ltr" value="50" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-left tabular-nums" />
+          </div>
+        </div>
+        <button onclick="submitRenewUser()" class="mp-btn-primary w-full rounded-2xl py-3 text-xs font-bold text-white">تایید و تمدید اشتراک</button>
+      </div>
+    </div>
+
+    <!-- User Sub Link & Large QR Bottom Sheet -->
+    <div id="userSubSheet" class="hidden absolute inset-0 bg-slate-900/45 backdrop-blur-xs z-30 flex items-end">
+      <div class="w-full bg-white rounded-t-[28px] p-5 space-y-4 shadow-2xl">
+        <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto"></div>
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-900">لینک اشتراک (Sub) <span id="usTitle" dir="ltr" class="text-indigo-600"></span></h3>
+          <button onclick="closeSheet('userSubSheet')" class="text-xs text-slate-400 hover:text-slate-700">بستن</button>
+        </div>
+
+        <div class="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-[#F8FAFC] p-5 space-y-2.5">
+          <div id="usQrSvg" class="w-48 h-48 rounded-2xl border border-slate-200 bg-white p-3 shadow-xs flex items-center justify-center"></div>
+          <p class="text-[11px] font-medium text-slate-500">برای اسکن در V2rayNG، Streisand یا Hiddify</p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input id="usSubUrl" readonly dir="ltr" class="flex-1 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs text-slate-700" />
+          <button onclick="copySubDirect()" class="mp-btn-primary rounded-xl px-4 py-2.5 text-xs font-bold text-white shrink-0">کپی لینک</button>
+        </div>
+
+        <button onclick="closeSheet('userSubSheet'); openSubPagePreview(activeUserId);" class="w-full rounded-xl border border-indigo-200 bg-indigo-50/70 py-2.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 transition">
+          مشاهده کامل صفحه لینک ساب (نمای مشتری) ↗
+        </button>
+      </div>
+    </div>
+
+    <!-- User Configs & Large Config QR Bottom Sheet -->
+    <div id="userConfigsSheet" class="hidden absolute inset-0 bg-slate-900/45 backdrop-blur-xs z-30 flex items-end">
+      <div class="w-full bg-white rounded-t-[28px] p-5 space-y-3.5 shadow-2xl max-h-[88%] flex flex-col">
+        <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto shrink-0"></div>
+        <div class="flex items-center justify-between shrink-0">
+          <h3 class="text-sm font-bold text-slate-900">کانفیگ‌های <span id="ucTitle" dir="ltr" class="text-indigo-600"></span></h3>
+          <button onclick="closeSheet('userConfigsSheet')" class="text-xs text-slate-400 hover:text-slate-700">بستن</button>
+        </div>
+
+        <!-- Large Config QR Preview (Opens on clicking QR next to a config) -->
+        <div id="ucQrBox" class="hidden rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4 flex flex-col items-center space-y-2.5 shrink-0">
+          <div class="w-full flex items-center justify-between">
+            <span id="ucQrLabel" dir="ltr" class="text-xs font-bold text-indigo-900 truncate"></span>
+            <button onclick="document.getElementById('ucQrBox').classList.add('hidden')" class="text-[11px] font-bold text-slate-500 hover:text-rose-600">بستن QR</button>
+          </div>
+          <div id="ucQrSvg" class="w-48 h-48 rounded-2xl border border-indigo-100 bg-white p-3 shadow-xs flex items-center justify-center"></div>
+        </div>
+
+        <div id="ucConfigsList" class="space-y-2 overflow-y-auto flex-1"></div>
+      </div>
+    </div>
+
+    <!-- Bulk Action Bottom Sheet -->
+    <div id="bulkActionSheet" class="hidden absolute inset-0 bg-slate-900/45 backdrop-blur-xs z-30 flex items-end">
+      <div class="w-full bg-white rounded-t-[28px] p-5 space-y-4 shadow-2xl">
+        <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto"></div>
+        <div class="flex items-center justify-between">
+          <h3 id="baTitle" class="text-sm font-bold text-slate-900">عملیات دسته‌جمعی</h3>
+          <button onclick="closeSheet('bulkActionSheet')" class="text-xs text-slate-400 hover:text-slate-700">بستن</button>
+        </div>
+        <div id="baPanelBody" class="hidden space-y-2">
+          <label class="block text-[11px] font-semibold text-slate-500">انتخاب پنل جدید برای افزودن به کاربران انتخاب‌شده</label>
+          <select id="baPanelSelect" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs font-semibold"></select>
+        </div>
+        <div id="baRenewBody" class="hidden grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">افزایش روز</label>
+            <input id="baDays" type="number" dir="ltr" value="15" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-left tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">افزایش حجم (گیگ)</label>
+            <input id="baTraffic" type="number" dir="ltr" value="20" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-left tabular-nums" />
+          </div>
+        </div>
+        <button onclick="submitBulkAction()" class="mp-btn-primary w-full rounded-2xl py-3 text-xs font-bold text-white">اجرای عملیات روی کاربران انتخاب‌شده</button>
+      </div>
+    </div>
+
+    <!-- QR Code Popup Modal (for Sub Page single configs) -->
+    <div id="qrPopupModal" class="hidden absolute inset-0 bg-slate-900/55 backdrop-blur-xs z-40 flex items-center justify-center p-5">
+      <div class="w-full max-w-[320px] bg-white rounded-[28px] p-5 space-y-4 shadow-2xl text-center">
+        <div class="flex items-center justify-between">
+          <h3 id="qrPopupTitle" dir="ltr" class="text-xs font-bold text-slate-800 truncate"></h3>
+          <button onclick="closeSheet('qrPopupModal')" class="w-7 h-7 rounded-full bg-slate-100 text-xs text-slate-500 hover:text-slate-800 flex items-center justify-center">✕</button>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-[#F8FAFC] p-4 flex items-center justify-center">
+          <div id="qrPopupSvg" class="w-52 h-52 rounded-2xl border border-slate-200 bg-white p-3 shadow-xs flex items-center justify-center"></div>
+        </div>
+        <p class="text-[11px] text-slate-400">برای اسکن در اپلیکیشن V2rayNG، Streisand یا Hiddify</p>
+        <button onclick="closeSheet('qrPopupModal')" class="mp-btn-primary w-full rounded-xl py-2.5 text-xs font-bold text-white">بستن</button>
+      </div>
+    </div>
+
+    <!-- Clean Toast Notification -->
+    <div id="mpToast" class="hidden absolute top-16 inset-x-6 z-50 rounded-2xl bg-slate-900/90 backdrop-blur text-white text-xs font-bold py-2.5 px-4 text-center shadow-lg"></div>
   </div>
 
   <script>
@@ -571,15 +1038,20 @@
     const subtitles = {
       home: 'داشبورد نمایندگی',
       users: 'مدیریت کاربران',
-      marketplace: 'ویترین تامین‌کننده‌ها',
+      marketplace: 'تامین‌کننده‌ها',
       support: 'پشتیبانی و راهنما',
       wallet: 'کیف پول و تراکنش‌ها',
-      configs: 'کانفینگ‌های من',
+      configs: 'ویرایش لینک‌ها',
       account: 'حساب من',
+      sub: 'صفحه اشتراک کاربر',
+      auth: 'ورود و درخواست نمایندگی',
     };
     function goPage(name) {
       document.querySelectorAll('.page-view').forEach((el) => el.classList.add('hidden'));
       document.getElementById('page-' + name).classList.remove('hidden');
+      const isAuth = name === 'auth';
+      document.querySelector('header').classList.toggle('hidden', isAuth);
+      document.querySelector('nav').classList.toggle('hidden', isAuth);
       document.getElementById('headerSub').textContent = subtitles[name] || '';
       document.querySelectorAll('.nav-btn').forEach((btn) => {
         const active = btn.dataset.nav === name;
@@ -588,6 +1060,1128 @@
         btn.querySelector('.nav-ind').classList.toggle('hidden', !active);
       });
     }
+
+    // ---- Suppliers & Groups Interactive Prototype Logic ----
+    const toFaDigits = (v) => String(v).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    const faMoney = (n) => toFaDigits(Number(n).toLocaleString('en-US'));
+
+    const mpSuppliers = [
+      {
+        id: 's1',
+        name: 'AsanPanel',
+        panel: 'PasarGuard',
+        panelFa: 'پاسارگارد',
+        panelBadge: 'bg-indigo-50 text-indigo-700',
+        price: 15000,
+        ping: 490,
+        uptime: 99.8,
+        score: 96,
+        status: 'سالم',
+        statusCls: 'bg-emerald-50 text-emerald-700',
+        configs: [
+          { name: '🇳🇱 Netherlands¹', ping: 420 },
+          { name: '🇩🇪 Germany²', ping: 510 },
+          { name: '🇫🇮 Finland', ping: 495 },
+          { name: '🇬🇧 UK¹', ping: 530 },
+          { name: '🇨🇭 Switzerland', ping: 488 },
+          { name: '🇦🇹 Austria', ping: 475 },
+          { name: '🇮🇹 Italy', ping: 518 },
+          { name: '🇳🇴 Norway', ping: 540 }
+        ]
+      },
+      {
+        id: 's2',
+        name: 'Wolf Digital',
+        panel: '3x-ui',
+        panelFa: 'ثنایی (3x-ui)',
+        panelBadge: 'bg-sky-50 text-sky-700',
+        price: 12000,
+        ping: 560,
+        uptime: 100.0,
+        score: 94,
+        status: 'سالم',
+        statusCls: 'bg-emerald-50 text-emerald-700',
+        configs: [
+          { name: '🇩🇪 Frankfurt VIP', ping: 440 },
+          { name: '🇳🇱 Amsterdam XHTTP', ping: 495 },
+          { name: '🇹🇷 Istanbul Direct', ping: 330 },
+          { name: '🇫🇮 Helsinki Gaming', ping: 520 },
+          { name: '🇺🇸 NewYork Edge', ping: 680 },
+          { name: '🇫🇷 Paris Relay', ping: 510 }
+        ]
+      },
+      {
+        id: 's3',
+        name: 'ParsGate',
+        panel: 'Marzban',
+        panelFa: 'مرزبان',
+        panelBadge: 'bg-violet-50 text-violet-700',
+        price: 9500,
+        ping: 615,
+        uptime: 92.4,
+        score: 78,
+        status: 'افت کیفیت',
+        statusCls: 'bg-amber-50 text-amber-700',
+        configs: [
+          { name: '🇩🇪 Germany Eco', ping: 590 },
+          { name: '🇳🇱 NL Shared', ping: null },
+          { name: '🇹🇷 Turkey Eco', ping: 410 },
+          { name: '🇦🇪 UAE Direct', ping: 280 },
+          { name: '🇬🇧 London Basic', ping: 630 }
+        ]
+      }
+    ];
+
+    let mpSelected = new Set();
+    let mpExpanded = new Set();
+    let mpGroups = [
+      { id: 'g1', name: 'پکیج VIP اروپا', supplierIds: ['s1', 's2'] },
+      { id: 'g2', name: 'اقتصادی و پرسرعت', supplierIds: ['s2', 's3'] }
+    ];
+    let editingMpGroupId = null;
+
+    function switchMpTab(tab) {
+      const isSup = tab === 'suppliers';
+      document.getElementById('mpViewSuppliers').classList.toggle('hidden', !isSup);
+      document.getElementById('mpViewGroups').classList.toggle('hidden', isSup);
+
+      const tSup = document.getElementById('mpTabSuppliers');
+      const tGrp = document.getElementById('mpTabGroups');
+      if (isSup) {
+        tSup.className = 'rounded-xl bg-white py-2 text-xs font-bold text-indigo-700 shadow-xs transition';
+        tGrp.className = 'rounded-xl py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5';
+      } else {
+        tGrp.className = 'rounded-xl bg-white py-2 text-xs font-bold text-indigo-700 shadow-xs transition flex items-center justify-center gap-1.5';
+        tSup.className = 'rounded-xl py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      }
+    }
+
+    function toggleMpSelect(id) {
+      if (mpSelected.has(id)) mpSelected.delete(id);
+      else mpSelected.add(id);
+      document.getElementById('mpSelectedCount').textContent = toFaDigits(mpSelected.size);
+      document.getElementById('mpGroupBuilder').classList.toggle('hidden', mpSelected.size === 0);
+      document.getElementById('mpSelectHint').classList.toggle('hidden', mpSelected.size > 0);
+      renderMpSuppliers();
+    }
+
+    function clearMpSelection() {
+      mpSelected.clear();
+      document.getElementById('mpGroupBuilder').classList.add('hidden');
+      document.getElementById('mpSelectHint').classList.remove('hidden');
+      renderMpSuppliers();
+    }
+
+    function toggleMpConfigs(id) {
+      if (mpExpanded.has(id)) mpExpanded.delete(id);
+      else mpExpanded.add(id);
+      renderMpSuppliers();
+    }
+
+    function createMpGroup() {
+      const inp = document.getElementById('mpNewGroupName');
+      const name = inp.value.trim();
+      if (!name || mpSelected.size === 0) return;
+      mpGroups.unshift({
+        id: 'g-' + Date.now(),
+        name,
+        supplierIds: Array.from(mpSelected)
+      });
+      inp.value = '';
+      clearMpSelection();
+      renderMpGroups();
+      switchMpTab('groups');
+    }
+
+    function deleteMpGroup(id) {
+      mpGroups = mpGroups.filter((g) => g.id !== id);
+      renderMpGroups();
+    }
+
+    function openEditGroup(id) {
+      editingMpGroupId = id;
+      const g = mpGroups.find((x) => x.id === id);
+      if (!g) return;
+      document.getElementById('editGroupNameInput').value = g.name;
+      document.getElementById('editGroupSuppliersList').innerHTML = mpSuppliers.map((s) => {
+        const checked = g.supplierIds.includes(s.id) ? 'checked' : '';
+        return `
+          <label class="flex items-center justify-between rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 cursor-pointer">
+            <div class="flex items-center gap-2.5">
+              <input type="checkbox" value="${s.id}" ${checked} class="mp-edit-cb w-4 h-4 accent-indigo-600 rounded" />
+              <div>
+                <div class="text-xs font-bold text-slate-800">${s.name}</div>
+                <div class="text-[10.5px] text-slate-500 tabular-nums">${s.panelFa} • ${faMoney(s.price)} ت / گیگ</div>
+              </div>
+            </div>
+            <span class="rounded-lg bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700 tabular-nums">${toFaDigits(s.configs.length)} کانفیگ</span>
+          </label>
+        `;
+      }).join('');
+      document.getElementById('editGroupSheet').classList.remove('hidden');
+    }
+
+    function closeEditGroup() {
+      document.getElementById('editGroupSheet').classList.add('hidden');
+      editingMpGroupId = null;
+    }
+
+    function saveMpGroupEdit() {
+      const g = mpGroups.find((x) => x.id === editingMpGroupId);
+      if (!g) return;
+      const name = document.getElementById('editGroupNameInput').value.trim();
+      const ids = Array.from(document.querySelectorAll('.mp-edit-cb:checked')).map((el) => el.value);
+      if (!name || ids.length === 0) return;
+      g.name = name;
+      g.supplierIds = ids;
+      closeEditGroup();
+      renderMpGroups();
+    }
+
+    function renderMpSuppliers() {
+      const q = document.getElementById('mpSearch').value.trim().toLowerCase();
+      const panel = document.getElementById('mpPanelFilter').value;
+      const sort = document.getElementById('mpSort').value;
+
+      let list = mpSuppliers.filter((s) => {
+        const matchPanel = panel === 'all' || s.panel === panel;
+        const matchQ = !q || s.name.toLowerCase().includes(q) || s.panelFa.includes(q) || s.configs.some((c) => c.name.toLowerCase().includes(q));
+        return matchPanel && matchQ;
+      });
+
+      list.sort((a, b) => {
+        if (sort === 'ping') return a.ping - b.ping;
+        if (sort === 'price') return a.price - b.price;
+        return b.score - a.score;
+      });
+
+      document.getElementById('mpSuppliersList').innerHTML = list.map((s) => {
+        const isSel = mpSelected.has(s.id);
+        const isExp = mpExpanded.has(s.id);
+        const previewCount = 4;
+        const shown = isExp ? s.configs : s.configs.slice(0, previewCount);
+        const extra = s.configs.length - previewCount;
+
+        return `
+          <div class="soft-card rounded-2xl p-4 space-y-3 transition ${isSel ? 'ring-2 ring-indigo-500 border-indigo-300' : ''}">
+            <div class="flex items-start justify-between gap-2">
+              <label class="flex items-start gap-2.5 cursor-pointer">
+                <input type="checkbox" ${isSel ? 'checked' : ''} onchange="toggleMpSelect('${s.id}')" class="mt-1 w-4 h-4 accent-indigo-600 rounded cursor-pointer" />
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-sm font-bold text-slate-900">${s.name}</span>
+                    <span class="rounded-md px-2 py-0.5 text-[10px] font-semibold ${s.panelBadge}">${s.panelFa}</span>
+                  </div>
+                </div>
+              </label>
+              <span class="rounded-full px-2.5 py-0.5 text-[10px] font-semibold shrink-0 ${s.statusCls}">${s.status}</span>
+            </div>
+
+            <!-- 3 Clean Colored Metric Pills -->
+            <div class="grid grid-cols-3 gap-2 tabular-nums">
+              <div class="rounded-xl bg-emerald-50/90 border border-emerald-100 px-2.5 py-2 text-center">
+                <div class="text-[10px] font-medium text-emerald-700/80">تعرفه هر گیگ</div>
+                <div class="text-[11.5px] font-extrabold text-emerald-700 mt-0.5">${faMoney(s.price)} ت</div>
+              </div>
+              <div class="rounded-xl bg-sky-50/90 border border-sky-100 px-2.5 py-2 text-center">
+                <div class="text-[10px] font-medium text-sky-700/80">پینگ V2Ray</div>
+                <div class="text-[11.5px] font-extrabold text-sky-700 mt-0.5">${toFaDigits(s.ping)} ms</div>
+              </div>
+              <div class="rounded-xl bg-indigo-50/90 border border-indigo-100 px-2.5 py-2 text-center">
+                <div class="text-[10px] font-medium text-indigo-700/80">آپتایم</div>
+                <div class="text-[11.5px] font-extrabold text-indigo-700 mt-0.5">${toFaDigits(s.uptime)}٪</div>
+              </div>
+            </div>
+
+            <!-- Configs Grid + Show More Button -->
+            <div class="pt-2.5 border-t border-slate-100 space-y-2">
+              <div class="grid grid-cols-2 gap-1.5 text-[10.5px]">
+                ${shown.map((c) => `
+                  <div dir="ltr" class="flex items-center justify-between rounded-lg bg-[#F8FAFC] border border-slate-100 px-2.5 py-1.5">
+                    <span class="truncate text-slate-700 font-medium">${c.name}</span>
+                    ${c.ping
+                      ? `<span class="text-emerald-600 font-bold shrink-0 ml-1">${c.ping}ms</span>`
+                      : `<span class="text-rose-500 font-bold shrink-0 ml-1">قطع</span>`
+                    }
+                  </div>
+                `).join('')}
+              </div>
+
+              ${extra > 0 ? `
+                <button onclick="toggleMpConfigs('${s.id}')" class="w-full rounded-xl bg-slate-50 hover:bg-indigo-50/70 border border-slate-200/80 py-1.5 text-[11px] font-semibold text-indigo-600 transition flex items-center justify-center gap-1">
+                  <span>${isExp ? 'بستن لیست کانفیگ‌ها' : `نمایش ${toFaDigits(extra)} کانفیگ بیشتر (همه ${toFaDigits(s.configs.length)} مورد)`}</span>
+                  <span>${isExp ? '▲' : '▼'}</span>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderMpGroups() {
+      document.getElementById('mpGroupBadge').textContent = toFaDigits(mpGroups.length);
+      const container = document.getElementById('mpGroupsList');
+      if (mpGroups.length === 0) {
+        container.innerHTML = `
+          <div class="soft-card rounded-2xl p-6 text-center space-y-1.5">
+            <div class="text-xs font-bold text-slate-800">هنوز گروهی نساخته‌اید</div>
+            <p class="text-[11px] text-slate-400">از تب لیست تامین‌کننده‌ها چند پنل را انتخاب و گروه بسازید</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = mpGroups.map((g) => {
+        const members = mpSuppliers.filter((s) => g.supplierIds.includes(s.id));
+        const totalCfg = members.reduce((sum, s) => sum + s.configs.length, 0);
+        const avgPrice = members.length ? Math.round(members.reduce((sum, s) => sum + s.price, 0) / members.length) : 0;
+
+        return `
+          <div class="soft-card rounded-2xl p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">${g.name}</h3>
+                <p class="text-[11px] text-slate-500 mt-0.5 tabular-nums">
+                  ${toFaDigits(members.length)} تامین‌کننده • ${toFaDigits(totalCfg)} کانفیگ • میانگین ${faMoney(avgPrice)} ت/گیگ
+                </p>
+              </div>
+              <span class="rounded-full bg-indigo-50 text-indigo-700 px-2.5 py-0.5 text-[10px] font-semibold">فعال</span>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5">
+              ${members.map((m) => `
+                <span class="rounded-lg bg-[#F8FAFC] border border-slate-200/80 px-2.5 py-1 text-[11px] font-medium text-slate-700">${m.name}</span>
+              `).join('')}
+            </div>
+
+            <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+              <button onclick="openEditGroup('${g.id}')" class="flex-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 py-2 text-xs font-bold text-indigo-700 transition">
+                ویرایش گروه
+              </button>
+              <button onclick="deleteMpGroup('${g.id}')" class="rounded-xl bg-rose-50 hover:bg-rose-100 px-3.5 py-2 text-xs font-bold text-rose-600 transition">
+                حذف
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    renderMpSuppliers();
+    renderMpGroups();
+
+    // ---- Users Page Interactive Prototype Logic ----
+    let mpUsers = [
+      {
+        id: 'u1',
+        username: 'ali_vip_01',
+        groupName: 'پکیج VIP اروپا',
+        panelIds: ['s1', 's2'],
+        usedGb: 16.4,
+        totalGb: 50,
+        historyGb: 18.2,
+        daysLeft: 26,
+        online: true,
+        active: true,
+        note: 'مشتری دائمی - تمدید خودکار',
+        subUrl: 'https://sub1.mixpanels.ir/sub/897a924aeb1e2929'
+      },
+      {
+        id: 'u2',
+        username: 'reza_pro',
+        groupName: 'اقتصادی و پرسرعت',
+        panelIds: ['s2'],
+        usedGb: 24.1,
+        totalGb: 30,
+        historyGb: 24.1,
+        daysLeft: 12,
+        online: true,
+        active: true,
+        note: '',
+        subUrl: 'https://sub1.mixpanels.ir/sub/5a75464b7f709dc7'
+      },
+      {
+        id: 'u3',
+        username: 'mahan_net',
+        groupName: 'پکیج VIP اروپا',
+        panelIds: ['s1', 's2'],
+        usedGb: 40.0,
+        totalGb: 40,
+        historyGb: 72.5,
+        daysLeft: 9,
+        online: false,
+        active: true,
+        note: 'اتمام ترافیک دوره',
+        subUrl: 'https://sub1.mixpanels.ir/sub/3c19a80e4b11f29a'
+      },
+      {
+        id: 'u4',
+        username: 'kimia_shop',
+        groupName: 'اقتصادی و پرسرعت',
+        panelIds: ['s3'],
+        usedGb: 8.5,
+        totalGb: 20,
+        historyGb: 8.5,
+        daysLeft: 0,
+        online: false,
+        active: false,
+        note: 'منقضی شده',
+        subUrl: 'https://sub1.mixpanels.ir/sub/9f22d10a771c801b'
+      }
+    ];
+
+    let usrFilter = 'all';
+    let usrBulkMode = false;
+    let usrSelected = new Set();
+    let activeUserId = null;
+    let activeBulkType = null;
+
+    function showMpToast(msg) {
+      const t = document.getElementById('mpToast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
+    function closeSheet(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function getUserStatus(u) {
+      if (!u.active || u.daysLeft <= 0) return 'expired';
+      if (u.usedGb >= u.totalGb) return 'depleted';
+      return 'active';
+    }
+
+    function toggleUsrBulkMode() {
+      usrBulkMode = !usrBulkMode;
+      if (!usrBulkMode) usrSelected.clear();
+      document.getElementById('usrBulkBar').classList.toggle('hidden', !usrBulkMode);
+      document.getElementById('usrBulkToggleBtn').classList.toggle('bg-indigo-50', usrBulkMode);
+      document.getElementById('usrBulkToggleBtn').classList.toggle('text-indigo-700', usrBulkMode);
+      document.getElementById('usrBulkToggleBtn').classList.toggle('border-indigo-300', usrBulkMode);
+      updateBulkCount();
+      renderUsers();
+    }
+
+    function updateBulkCount() {
+      document.getElementById('usrBulkCount').textContent = toFaDigits(usrSelected.size);
+    }
+
+    function toggleUserCheck(id) {
+      if (usrSelected.has(id)) usrSelected.delete(id);
+      else usrSelected.add(id);
+      updateBulkCount();
+      renderUsers();
+    }
+
+    function selectAllUsers() {
+      mpUsers.forEach((u) => usrSelected.add(u.id));
+      updateBulkCount();
+      renderUsers();
+    }
+
+    function toggleCuRateDetails() {
+      const box = document.getElementById('cuRateDetails');
+      const hidden = box.classList.toggle('hidden');
+      document.getElementById('cuRateArrow').textContent = hidden ? '▾' : '▴';
+    }
+
+    function updateCreateUserEstimate() {
+      const grpId = document.getElementById('cuGroupSelect').value;
+      const gb = Math.max(0, Number(document.getElementById('cuTraffic').value) || 0);
+      const grp = mpGroups.find((g) => g.id === grpId) || mpGroups[0];
+      const members = grp ? mpSuppliers.filter((s) => grp.supplierIds.includes(s.id)) : [];
+      const prices = members.map((m) => m.price);
+      const maxP = prices.length ? Math.max(...prices) : 0;
+
+      const estMax = gb * maxP;
+      const formatted = toFaDigits(Number(estMax).toLocaleString('en-US')).replace(/,/g, '/');
+      document.getElementById('cuEstTotal').textContent = `${formatted} تومان`;
+
+      document.getElementById('cuRateDetails').innerHTML = members.map((m) => {
+        const pFmt = toFaDigits(Number(m.price).toLocaleString('en-US')).replace(/,/g, '/');
+        return `
+          <div class="flex items-center justify-between rounded-xl bg-white/85 border border-indigo-100/80 px-2.5 py-1.5 text-[10.5px]">
+            <span class="font-semibold text-slate-700">${m.name} (${m.panelFa})</span>
+            <span class="font-bold text-indigo-700">هر گیگ ${pFmt} تومان</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openCreateUser() {
+      document.getElementById('cuUsername').value = '';
+      document.getElementById('cuNote').value = '';
+      document.getElementById('cuRateDetails').classList.add('hidden');
+      document.getElementById('cuRateArrow').textContent = '▾';
+      const sel = document.getElementById('cuGroupSelect');
+      sel.innerHTML = mpGroups.map((g, idx) => {
+        const members = mpSuppliers.filter((s) => g.supplierIds.includes(s.id));
+        const maxP = members.length ? Math.max(...members.map((m) => m.price)) : 0;
+        const priceFmt = toFaDigits(Number(maxP).toLocaleString('en-US')).replace(/,/g, '/');
+        return `<option value="${g.id}">${toFaDigits(idx + 1)}- ${g.name} ( ${toFaDigits(g.supplierIds.length)} پنل - حداکثر هر گیگ ${priceFmt} تومان )</option>`;
+      }).join('');
+      updateCreateUserEstimate();
+      document.getElementById('createUserSheet').classList.remove('hidden');
+    }
+
+    function submitCreateUser() {
+      const username = document.getElementById('cuUsername').value.trim();
+      const grpId = document.getElementById('cuGroupSelect').value;
+      const totalGb = Number(document.getElementById('cuTraffic').value) || 50;
+      const daysLeft = Number(document.getElementById('cuDays').value) || 30;
+      const note = document.getElementById('cuNote').value.trim();
+      if (!username) {
+        showMpToast('لطفاً نام کاربری را وارد کنید');
+        return;
+      }
+      const grp = mpGroups.find((g) => g.id === grpId) || mpGroups[0];
+      mpUsers.unshift({
+        id: 'u-' + Date.now(),
+        username,
+        groupName: grp ? grp.name : 'گروه پیش‌فرض',
+        panelIds: grp ? [...grp.supplierIds] : ['s1'],
+        usedGb: 0,
+        totalGb,
+        historyGb: 0,
+        daysLeft,
+        online: false,
+        active: true,
+        note,
+        subUrl: 'https://sub1.mixpanels.ir/sub/' + Math.random().toString(16).slice(2, 16)
+      });
+      closeSheet('createUserSheet');
+      renderUsers();
+      showMpToast(`کاربر ${username} با موفقیت ساخته شد`);
+    }
+
+    function copyUserSub(id) {
+      const u = mpUsers.find((x) => x.id === id);
+      if (!u) return;
+      activeUserId = id;
+      document.getElementById('usTitle').textContent = u.username;
+      document.getElementById('usSubUrl').value = u.subUrl;
+      document.getElementById('usQrSvg').innerHTML = renderQrSvg(u.subUrl);
+      document.getElementById('userSubSheet').classList.remove('hidden');
+    }
+
+    function renderQrSvg(seedStr) {
+      let h = 2166136261;
+      for (let i = 0; i < seedStr.length; i++) {
+        h ^= seedStr.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      const n = 21;
+      const inFinder = (r, c) =>
+        (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+      const finderVal = (r, c) => {
+        const rr = r >= n - 7 ? r - (n - 7) : r;
+        const cc = c >= n - 7 ? c - (n - 7) : c;
+        if (rr === 0 || rr === 6 || cc === 0 || cc === 6) return true;
+        if (rr >= 2 && rr <= 4 && cc >= 2 && cc <= 4) return true;
+        return false;
+      };
+      let rects = '';
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          let dark = false;
+          if (inFinder(r, c)) dark = finderVal(r, c);
+          else {
+            h ^= (r * 31 + c * 17);
+            h = Math.imul(h, 16777619);
+            dark = (h >>> 30) === 0 || (h & 3) === 1;
+          }
+          if (dark) rects += `<rect x="${c}" y="${r}" width="1" height="1" rx="0.15" fill="#0f172a"/>`;
+        }
+      }
+      return `<svg viewBox="0 0 ${n} ${n}" class="w-full h-full">${rects}</svg>`;
+    }
+
+    const qrIconSvg = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 6.75h.75v.75h-.75v-.75zM6.75 16.5h.75v.75h-.75v-.75zM16.5 6.75h.75v.75h-.75v-.75zM13.5 13.5h.75v.75h-.75v-.75zM13.5 19.5h.75v.75h-.75v-.75zM19.5 13.5h.75v.75h-.75v-.75zM19.5 19.5h.75v.75h-.75v-.75zM16.5 16.5h.75v.75h-.75v-.75z"/></svg>`;
+
+    function openQrPopup(cfgName) {
+      document.getElementById('qrPopupTitle').textContent = cfgName;
+      document.getElementById('qrPopupSvg').innerHTML = renderQrSvg(cfgName + previewSubUrl);
+      document.getElementById('qrPopupModal').classList.remove('hidden');
+    }
+
+    function showConfigQr(cfgName) {
+      document.getElementById('ucQrBox').classList.remove('hidden');
+      document.getElementById('ucQrSvg').innerHTML = renderQrSvg(cfgName + activeUserId);
+      document.getElementById('ucQrLabel').textContent = cfgName;
+    }
+
+    function openUserConfigs(id) {
+      const u = mpUsers.find((x) => x.id === id);
+      if (!u) return;
+      activeUserId = id;
+      document.getElementById('ucTitle').textContent = u.username;
+      document.getElementById('ucQrBox').classList.add('hidden');
+      const panels = mpSuppliers.filter((s) => u.panelIds.includes(s.id));
+      const listEl = document.getElementById('ucConfigsList');
+      listEl.innerHTML = panels.map((p) => `
+        <div class="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-800">${p.name}</span>
+            <span class="rounded px-2 py-0.5 text-[10px] font-semibold ${p.panelBadge}">${p.panelFa}</span>
+          </div>
+          <div class="space-y-1">
+            ${p.configs.slice(0, 4).map((c) => `
+              <div dir="ltr" class="flex items-center justify-between rounded-lg bg-white border border-slate-100 px-2.5 py-1.5 text-[11px]">
+                <span class="truncate text-slate-700">${c.name}</span>
+                <div class="flex items-center gap-1.5 shrink-0 ml-2">
+                  <button onclick="showConfigQr('${c.name.replace(/'/g, '')}')" title="نمایش QR" class="rounded bg-slate-100 hover:bg-indigo-50 p-1 text-slate-600 hover:text-indigo-700 flex items-center justify-center">${qrIconSvg}</button>
+                  <button onclick="showMpToast('کانفیگ کپی شد')" class="rounded bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-600">Copy</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+      document.getElementById('userConfigsSheet').classList.remove('hidden');
+    }
+
+    function copySubDirect() {
+      const val = document.getElementById('usSubUrl').value;
+      if (navigator.clipboard) navigator.clipboard.writeText(val).catch(() => {});
+      showMpToast('لینک اشتراک کپی شد');
+    }
+
+    function openEditUser(id) {
+      const u = mpUsers.find((x) => x.id === id);
+      if (!u) return;
+      activeUserId = id;
+      document.getElementById('euTitle').textContent = u.username;
+      document.getElementById('euTraffic').value = u.totalGb;
+      document.getElementById('euDays').value = u.daysLeft;
+      document.getElementById('euActive').checked = u.active;
+      document.getElementById('euPanelsList').innerHTML = mpSuppliers.map((s) => {
+        const checked = u.panelIds.includes(s.id) ? 'checked' : '';
+        const pFmt = toFaDigits(Number(s.price).toLocaleString('en-US')).replace(/,/g, '/');
+        return `
+          <label class="flex items-center justify-between rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 cursor-pointer">
+            <div class="flex items-center gap-2">
+              <input type="checkbox" value="${s.id}" ${checked} class="eu-panel-cb w-4 h-4 accent-indigo-600 rounded" />
+              <span class="text-xs font-bold text-slate-800">${s.name}</span>
+            </div>
+            <span class="rounded-lg bg-emerald-50 border border-emerald-100 px-2 py-0.5 text-[10.5px] font-bold text-emerald-700 tabular-nums">هر گیگ ${pFmt} تومان</span>
+          </label>
+        `;
+      }).join('');
+      document.getElementById('editUserSheet').classList.remove('hidden');
+    }
+
+    function saveEditUser() {
+      const u = mpUsers.find((x) => x.id === activeUserId);
+      if (!u) return;
+      const panels = Array.from(document.querySelectorAll('.eu-panel-cb:checked')).map((el) => el.value);
+      if (panels.length === 0) {
+        showMpToast('حداقل یک پنل باید فعال باشد');
+        return;
+      }
+      u.totalGb = Number(document.getElementById('euTraffic').value) || u.totalGb;
+      u.daysLeft = Math.max(0, Number(document.getElementById('euDays').value) || 0);
+      u.active = document.getElementById('euActive').checked;
+      u.panelIds = panels;
+      closeSheet('editUserSheet');
+      renderUsers();
+      showMpToast(`تغییرات ${u.username} ذخیره و با پنل‌ها سینک شد`);
+    }
+
+    function resetUserTraffic() {
+      const u = mpUsers.find((x) => x.id === activeUserId);
+      if (!u) return;
+      u.usedGb = 0;
+      closeSheet('editUserSheet');
+      renderUsers();
+      showMpToast(`مصرف فعلی ${u.username} صفر شد (تاریخچه حفظ شد)`);
+    }
+
+    function deleteSingleUser() {
+      mpUsers = mpUsers.filter((x) => x.id !== activeUserId);
+      closeSheet('editUserSheet');
+      renderUsers();
+      showMpToast('کاربر از پنل‌ها حذف شد');
+    }
+
+    function openRenewUser(id) {
+      const u = mpUsers.find((x) => x.id === id);
+      if (!u) return;
+      activeUserId = id;
+      document.getElementById('ruTitle').textContent = u.username;
+      document.getElementById('ruDays').value = 30;
+      document.getElementById('ruTraffic').value = 50;
+      document.getElementById('renewUserSheet').classList.remove('hidden');
+    }
+
+    function applyRenewPreset(days, gb) {
+      document.getElementById('ruDays').value = days;
+      document.getElementById('ruTraffic').value = gb;
+    }
+
+    function submitRenewUser() {
+      const u = mpUsers.find((x) => x.id === activeUserId);
+      if (!u) return;
+      const addDays = Number(document.getElementById('ruDays').value) || 0;
+      const addGb = Number(document.getElementById('ruTraffic').value) || 0;
+      u.daysLeft += addDays;
+      u.totalGb += addGb;
+      if (u.daysLeft > 0) u.active = true;
+      closeSheet('renewUserSheet');
+      renderUsers();
+      showMpToast(`اشتراک ${u.username} تمدید شد`);
+    }
+
+    function openBulkSheet(type) {
+      if (usrSelected.size === 0) {
+        showMpToast('ابتدا حداقل یک کاربر را انتخاب کنید');
+        return;
+      }
+      activeBulkType = type;
+      document.getElementById('baPanelBody').classList.toggle('hidden', type !== 'panel');
+      document.getElementById('baRenewBody').classList.toggle('hidden', type !== 'renew');
+      document.getElementById('baTitle').textContent = type === 'panel' ? 'افزودن پنل جدید به کاربران' : 'تمدید و افزایش حجم دسته‌جمعی';
+      if (type === 'panel') {
+        document.getElementById('baPanelSelect').innerHTML = mpSuppliers.map((s) => `<option value="${s.id}">${s.name} (${s.panelFa})</option>`).join('');
+      }
+      document.getElementById('bulkActionSheet').classList.remove('hidden');
+    }
+
+    function submitBulkAction() {
+      if (activeBulkType === 'panel') {
+        const pid = document.getElementById('baPanelSelect').value;
+        mpUsers.forEach((u) => {
+          if (usrSelected.has(u.id) && !u.panelIds.includes(pid)) u.panelIds.push(pid);
+        });
+        showMpToast(`پنل جدید به ${toFaDigits(usrSelected.size)} کاربر اضافه شد`);
+      } else {
+        const d = Number(document.getElementById('baDays').value) || 0;
+        const g = Number(document.getElementById('baTraffic').value) || 0;
+        mpUsers.forEach((u) => {
+          if (usrSelected.has(u.id)) {
+            u.daysLeft += d;
+            u.totalGb += g;
+            if (u.daysLeft > 0) u.active = true;
+          }
+        });
+        showMpToast(`${toFaDigits(usrSelected.size)} کاربر تمدید شدند`);
+      }
+      closeSheet('bulkActionSheet');
+      toggleUsrBulkMode();
+    }
+
+    function bulkDeleteUsers() {
+      if (usrSelected.size === 0) {
+        showMpToast('ابتدا حداقل یک کاربر را انتخاب کنید');
+        return;
+      }
+      const count = usrSelected.size;
+      mpUsers = mpUsers.filter((u) => !usrSelected.has(u.id));
+      toggleUsrBulkMode();
+      showMpToast(`${toFaDigits(count)} کاربر حذف شدند`);
+    }
+
+    function setUsrFilter(f) {
+      usrFilter = f;
+      renderUsers();
+    }
+
+    function renderUsers() {
+      const q = document.getElementById('usrSearch').value.trim().toLowerCase();
+      const counts = {
+        all: mpUsers.length,
+        active: mpUsers.filter((u) => getUserStatus(u) === 'active').length,
+        depleted: mpUsers.filter((u) => getUserStatus(u) === 'depleted').length,
+        expired: mpUsers.filter((u) => getUserStatus(u) === 'expired').length
+      };
+
+      document.getElementById('usrStatTotal').textContent = toFaDigits(mpUsers.length);
+      document.getElementById('usrStatActive').textContent = toFaDigits(counts.active);
+      document.getElementById('usrStatOnline').textContent = toFaDigits(mpUsers.filter((u) => u.online).length);
+
+      const pillsMeta = [
+        { id: 'all', label: 'همه' },
+        { id: 'active', label: 'فعال' },
+        { id: 'depleted', label: 'اتمام حجم' },
+        { id: 'expired', label: 'منقضی' }
+      ];
+      document.getElementById('usrFilterPills').innerHTML = pillsMeta.map((p) => {
+        const active = usrFilter === p.id;
+        return `
+          <button onclick="setUsrFilter('${p.id}')" class="rounded-lg px-2.5 py-1 text-[11px] font-semibold transition tabular-nums ${active ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'}">
+            ${p.label} (${toFaDigits(counts[p.id])})
+          </button>
+        `;
+      }).join('');
+
+      const filtered = mpUsers.filter((u) => {
+        const st = getUserStatus(u);
+        const matchFilter = usrFilter === 'all' || st === usrFilter;
+        const matchQ = !q || u.username.toLowerCase().includes(q) || u.groupName.toLowerCase().includes(q);
+        return matchFilter && matchQ;
+      });
+
+      const listEl = document.getElementById('usrList');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="soft-card rounded-2xl p-6 text-center text-xs text-slate-400">کاربری با این مشخصات یافت نشد</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map((u) => {
+        const st = getUserStatus(u);
+        const pct = Math.min(100, Math.round((u.usedGb / Math.max(1, u.totalGb)) * 100));
+        const barCls = st === 'depleted' ? 'bg-rose-500' : pct > 75 ? 'bg-amber-500' : 'bg-gradient-to-l from-indigo-600 to-sky-500';
+        const statusPill = st === 'active'
+          ? `<span class="rounded-full bg-emerald-50 text-emerald-700 px-2.5 py-0.5 text-[10.5px] font-semibold tabular-nums">فعال • ${toFaDigits(u.daysLeft)} روز</span>`
+          : st === 'depleted'
+          ? `<span class="rounded-full bg-rose-50 text-rose-700 px-2.5 py-0.5 text-[10.5px] font-semibold">اتمام حجم</span>`
+          : `<span class="rounded-full bg-slate-100 text-slate-600 px-2.5 py-0.5 text-[10.5px] font-semibold">منقضی شده</span>`;
+
+        const panelNames = mpSuppliers.filter((s) => u.panelIds.includes(s.id)).map((s) => s.name);
+        const isChecked = usrSelected.has(u.id);
+
+        return `
+          <div class="soft-card rounded-2xl p-4 space-y-3 transition ${isChecked ? 'ring-2 ring-indigo-500 border-indigo-300' : ''}">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-start gap-2.5">
+                ${usrBulkMode ? `<input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleUserCheck('${u.id}')" class="mt-1 w-4 h-4 accent-indigo-600 rounded cursor-pointer" />` : ''}
+                <div>
+                  <div class="flex items-center gap-2">
+                    ${u.online ? `<span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0" title="آنلاین"></span>` : ''}
+                    <span dir="ltr" class="text-sm font-bold text-slate-900">${u.username}</span>
+                    <span class="rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 tabular-nums">${toFaDigits(u.panelIds.length)} پنل</span>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1 mt-1">
+                    <span class="text-[10.5px] text-slate-400">${u.groupName}</span>
+                    ${panelNames.map((pn) => `<span class="rounded bg-slate-100 px-1.5 py-0.5 text-[9.5px] text-slate-600">${pn}</span>`).join('')}
+                  </div>
+                </div>
+              </div>
+              ${statusPill}
+            </div>
+
+            <div class="space-y-1">
+              <div class="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                <div class="h-full rounded-full ${barCls}" style="width: ${pct}%"></div>
+              </div>
+              <div class="flex justify-between text-[11px] text-slate-500 tabular-nums">
+                <span>${toFaDigits(u.usedGb)} گیگ / ${toFaDigits(u.totalGb)} گیگ</span>
+                <span class="text-slate-400">مجموع کل تاریخچه: ${toFaDigits(u.historyGb)} گیگ</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-4 gap-1.5 pt-1.5 border-t border-slate-100 text-[11px] font-semibold">
+              <button onclick="copyUserSub('${u.id}')" class="rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 py-2 transition">کپی ساب</button>
+              <button onclick="openUserConfigs('${u.id}')" class="rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 py-2 transition">کانفیگ‌ها</button>
+              <button onclick="openEditUser('${u.id}')" class="rounded-xl bg-slate-100 hover:bg-slate-200/70 text-slate-700 py-2 transition">ویرایش</button>
+              <button onclick="openRenewUser('${u.id}')" class="rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 py-2 transition">تمدید</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    let previewSubUrl = '';
+    function openSubPagePreview(id) {
+      const u = mpUsers.find((x) => x.id === id) || mpUsers[0];
+      if (!u) return;
+      previewSubUrl = u.subUrl;
+      const remain = Math.max(0, +(u.totalGb - u.usedGb).toFixed(1));
+      const pct = Math.min(100, Math.round((u.usedGb / Math.max(1, u.totalGb)) * 100));
+      const st = getUserStatus(u);
+
+      document.getElementById('subPageUser').textContent = u.username;
+      document.getElementById('subPageStatus').textContent = st === 'active'
+        ? `فعال • ${toFaDigits(u.daysLeft)} روز`
+        : st === 'depleted' ? 'اتمام حجم' : 'منقضی شده';
+      document.getElementById('subPageRemain').textContent = `${toFaDigits(remain)} گیگ`;
+      document.getElementById('subPageBar').style.width = `${pct}%`;
+      document.getElementById('subPageUsed').textContent = `مصرف‌شده: ${toFaDigits(u.usedGb)} گیگ از ${toFaDigits(u.totalGb)} گیگ`;
+      document.getElementById('subPageHistory').textContent = `کل تاریخچه: ${toFaDigits(u.historyGb)} گیگ`;
+      document.getElementById('subPageQr').innerHTML = renderQrSvg(u.subUrl);
+
+      const panels = mpSuppliers.filter((s) => u.panelIds.includes(s.id));
+      const perPanelShare = panels.length ? +(u.usedGb / panels.length).toFixed(1) : 0;
+      document.getElementById('subPagePanelBreakdown').innerHTML = panels.map((p, idx) => {
+        const val = idx === 0 && panels.length > 1 ? +(u.usedGb - perPanelShare * (panels.length - 1)).toFixed(1) : perPanelShare;
+        const pPct = u.usedGb > 0 ? Math.min(100, Math.round((val / u.usedGb) * 100)) : 0;
+        return `
+          <div class="rounded-xl bg-[#F8FAFC] border border-slate-100 p-2.5 space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold text-slate-800">${p.name}</span>
+                <span class="rounded px-1.5 py-0.5 text-[9.5px] font-semibold ${p.panelBadge}">${p.panelFa}</span>
+              </div>
+              <span class="font-extrabold text-indigo-700 tabular-nums">${toFaDigits(val)} گیگ</span>
+            </div>
+            <div class="h-1.5 w-full rounded-full bg-slate-200/70 overflow-hidden">
+              <div class="h-full rounded-full bg-indigo-500" style="width: ${pPct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const allCfgs = panels.flatMap((p) => p.configs.map((c) => ({ ...c, panel: p.name })));
+      document.getElementById('subPageCfgCount').textContent = `${toFaDigits(allCfgs.length)} کانفیگ`;
+      document.getElementById('subPageConfigs').innerHTML = allCfgs.map((c) => `
+        <div dir="ltr" class="flex items-center justify-between rounded-xl bg-[#F8FAFC] border border-slate-100 px-3 py-2 text-[11px]">
+          <div class="min-w-0">
+            <div class="truncate font-semibold text-slate-800">${c.name}</div>
+            <div class="text-[9.5px] text-slate-400">${c.panel}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0 ml-2">
+            ${c.ping ? `<span class="text-emerald-600 font-bold">${c.ping}ms</span>` : `<span class="text-rose-500 font-bold">Timeout</span>`}
+            <button onclick="openQrPopup('${c.name.replace(/'/g, '')}')" title="نمایش QR" class="rounded-lg bg-slate-100 hover:bg-indigo-50 p-1.5 text-slate-600 hover:text-indigo-700 flex items-center justify-center">${qrIconSvg}</button>
+            <button onclick="showMpToast('کانفیگ کپی شد')" class="rounded-lg bg-indigo-50 px-2 py-1 text-[10px] font-bold text-indigo-700">Copy</button>
+          </div>
+        </div>
+      `).join('');
+
+      goPage('sub');
+    }
+
+    function copySubPageUrl() {
+      if (navigator.clipboard) navigator.clipboard.writeText(previewSubUrl).catch(() => {});
+      showMpToast('لینک اشتراک کپی شد');
+    }
+
+    let isDarkProto = false;
+    function toggleProtoTheme() {
+      isDarkProto = !isDarkProto;
+      showMpToast(isDarkProto ? 'تم تیره فعال شد' : 'تم روشن فعال شد');
+    }
+
+    function toggleUserMenu(e) {
+      e.stopPropagation();
+      document.getElementById('userMenuPopover').classList.toggle('hidden');
+    }
+    function closeUserMenu() {
+      document.getElementById('userMenuPopover').classList.add('hidden');
+    }
+    document.addEventListener('click', (e) => {
+      const pop = document.getElementById('userMenuPopover');
+      const btn = document.getElementById('userMenuBtn');
+      if (pop && !pop.contains(e.target) && e.target !== btn) {
+        pop.classList.add('hidden');
+      }
+    });
+
+    // ---- Edit Links (Drag & Drop) + Support Interactive Logic ----
+    let activeLinkGroupId = 'g1';
+    let linkEditsByGroup = {
+      g1: [
+        { id: 'l1', name: '🇳🇱 هلند اختصاصی • {DATA_LEFT}', panel: 'AsanPanel', ping: 420, enabled: true },
+        { id: 'l2', name: '🇩🇪 آلمان VIP • {USERNAME}', panel: 'Wolf Digital', ping: 440, enabled: true },
+        { id: 'l3', name: '🇫🇮 فنلاند گیمینگ', panel: 'AsanPanel', ping: 495, enabled: true },
+        { id: 'l4', name: '🇹🇷 ترکیه مستقیم', panel: 'Wolf Digital', ping: 330, enabled: false }
+      ],
+      g2: [
+        { id: 'l5', name: '🇩🇪 آلمان اقتصادی', panel: 'ParsGate', ping: 590, enabled: true },
+        { id: 'l6', name: '🇦🇪 امارات پرسرعت', panel: 'ParsGate', ping: 280, enabled: true }
+      ]
+    };
+    let draggedLinkIdx = null;
+
+    function selectLinkGroup(gid) {
+      activeLinkGroupId = gid;
+      if (!linkEditsByGroup[gid]) {
+        const g = mpGroups.find((x) => x.id === gid);
+        const members = g ? mpSuppliers.filter((s) => g.supplierIds.includes(s.id)) : [];
+        linkEditsByGroup[gid] = members.flatMap((m) => m.configs.slice(0, 3).map((c, idx) => ({
+          id: `${gid}-${m.id}-${idx}`,
+          name: c.name,
+          panel: m.name,
+          ping: c.ping,
+          enabled: true
+        })));
+      }
+      renderEditLinks();
+    }
+
+    function toggleLinkEnabled(idx) {
+      const list = linkEditsByGroup[activeLinkGroupId] || [];
+      if (list[idx]) list[idx].enabled = !list[idx].enabled;
+      renderEditLinks();
+    }
+
+    function updateLinkName(idx, val) {
+      const list = linkEditsByGroup[activeLinkGroupId] || [];
+      if (list[idx]) list[idx].name = val;
+    }
+
+    function onLinkDragStart(idx) {
+      draggedLinkIdx = idx;
+    }
+
+    function onLinkDrop(targetIdx) {
+      if (draggedLinkIdx === null || draggedLinkIdx === targetIdx) return;
+      const list = linkEditsByGroup[activeLinkGroupId] || [];
+      const [moved] = list.splice(draggedLinkIdx, 1);
+      list.splice(targetIdx, 0, moved);
+      draggedLinkIdx = null;
+      renderEditLinks();
+    }
+
+    function saveLinkEdits() {
+      showMpToast('ترتیب و نام لینک‌ها در ساب ذخیره شد');
+    }
+
+    function renderEditLinks() {
+      document.getElementById('linkGroupPills').innerHTML = mpGroups.map((g) => {
+        const active = g.id === activeLinkGroupId;
+        return `
+          <button onclick="selectLinkGroup('${g.id}')" class="shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${active ? 'bg-indigo-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}">
+            ${g.name} (${toFaDigits(g.supplierIds.length)})
+          </button>
+        `;
+      }).join('');
+
+      const list = linkEditsByGroup[activeLinkGroupId] || [];
+      document.getElementById('linkEditList').innerHTML = list.map((item, idx) => `
+        <div draggable="true" ondragstart="onLinkDragStart(${idx})" ondragover="event.preventDefault()" ondrop="onLinkDrop(${idx})" class="soft-card rounded-2xl p-3.5 space-y-2 transition ${item.enabled ? '' : 'opacity-60'}">
+          <div class="flex items-center gap-2">
+            <span class="text-slate-400 cursor-grab select-none px-1" title="بکشید و رها کنید">⋮⋮</span>
+            <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold tabular-nums">#${toFaDigits(idx + 1)}</span>
+            <input dir="ltr" value="${item.name.replace(/"/g, '&quot;')}" oninput="updateLinkName(${idx}, this.value)" class="flex-1 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="text-slate-400">${item.panel} • ${item.ping ? toFaDigits(item.ping) + ' ms' : 'بدون پاسخ'}</span>
+            <button type="button" onclick="toggleLinkEnabled(${idx})" class="flex items-center gap-2 cursor-pointer">
+              <span class="text-[10.5px] font-bold ${item.enabled ? 'text-emerald-700' : 'text-slate-400'}">${item.enabled ? 'روشن' : 'خاموش'}</span>
+              <span dir="ltr" class="w-9 h-5 rounded-full p-0.5 transition flex items-center ${item.enabled ? 'bg-emerald-500 justify-end' : 'bg-slate-300 justify-start'}">
+                <span class="w-4 h-4 rounded-full bg-white shadow-xs"></span>
+              </span>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    let supTickets = [
+      { id: 't1', subject: 'تاخیر در تایید فیش کارت به کارت', status: 'پاسخ داده شده', time: 'دیروز' }
+    ];
+
+    function submitSupportTicket() {
+      const sub = document.getElementById('supSubject').value.trim();
+      const body = document.getElementById('supBody').value.trim();
+      if (!sub || !body) {
+        showMpToast('لطفاً موضوع و توضیحات را وارد کنید');
+        return;
+      }
+      supTickets.unshift({ id: 't-' + Date.now(), subject: sub, status: 'در انتظار بررسی', time: 'هم‌اکنون' });
+      document.getElementById('supSubject').value = '';
+      document.getElementById('supBody').value = '';
+      renderSupportTickets();
+      showMpToast('تیکت با موفقیت ثبت شد');
+    }
+
+    function renderSupportTickets() {
+      document.getElementById('supTicketsList').innerHTML = supTickets.map((t) => `
+        <div class="flex items-center justify-between rounded-xl bg-[#F8FAFC] border border-slate-100 px-3 py-2 text-xs">
+          <div>
+            <div class="font-bold text-slate-800">${t.subject}</div>
+            <div class="text-[10px] text-slate-400">${t.time}</div>
+          </div>
+          <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${t.status === 'پاسخ داده شده' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${t.status}</span>
+        </div>
+      `).join('');
+    }
+
+    function saveAccountProfile() {
+      const name = document.getElementById('accNameInput').value.trim();
+      const mobile = document.getElementById('accMobileInput').value.trim();
+      const email = document.getElementById('accEmailInput').value.trim();
+      if (!/^09\d{9}$/.test(mobile)) {
+        showMpToast('شماره موبایل اجباری است (مثلاً 09123456789)');
+        return;
+      }
+      if (name) document.getElementById('accDisplayName').textContent = name;
+      if (email) document.getElementById('accDisplayEmail').textContent = email;
+      document.getElementById('accDisplayMobile').textContent = mobile;
+      showMpToast('اطلاعات حساب کاربری ذخیره شد');
+    }
+
+    function toggleTopupMethod() {
+      const m = document.getElementById('topupMethod').value;
+      document.getElementById('topupCardInfo').classList.toggle('hidden', m !== 'card');
+    }
+
+    function submitTopupRequest() {
+      const ref = document.getElementById('topupRef').value.trim();
+      if (!ref) {
+        showMpToast('لطفاً کد پیگیری یا ۴ رقم آخر کارت را وارد کنید');
+        return;
+      }
+      closeTopup();
+      showMpToast('درخواست شارژ با فیش ثبت و ارسال شد');
+    }
+
+    let authLoginRole = 'seller';
+    let regRole = 'seller';
+
+    function switchAuthTab(tab) {
+      const isLogin = tab === 'login';
+      document.getElementById('authLoginForm').classList.toggle('hidden', !isLogin);
+      document.getElementById('authRegisterForm').classList.toggle('hidden', isLogin);
+      const tL = document.getElementById('authTabLogin');
+      const tR = document.getElementById('authTabRegister');
+      if (isLogin) {
+        tL.className = 'rounded-xl bg-white py-2 text-xs font-bold text-indigo-700 shadow-xs transition';
+        tR.className = 'rounded-xl py-2 text-xs font-semibold text-white/90 hover:bg-white/10 transition';
+      } else {
+        tR.className = 'rounded-xl bg-white py-2 text-xs font-bold text-indigo-700 shadow-xs transition';
+        tL.className = 'rounded-xl py-2 text-xs font-semibold text-white/90 hover:bg-white/10 transition';
+      }
+    }
+
+    function setAuthLoginRole(role) {
+      authLoginRole = role;
+      document.getElementById('loginRoleSeller').className = role === 'seller'
+        ? 'rounded-xl border border-indigo-300 bg-indigo-50 py-2 text-xs font-bold text-indigo-700 transition'
+        : 'rounded-xl border border-slate-200 bg-[#F8FAFC] py-2 text-xs font-semibold text-slate-600 transition';
+      document.getElementById('loginRoleSupplier').className = role === 'supplier'
+        ? 'rounded-xl border border-indigo-300 bg-indigo-50 py-2 text-xs font-bold text-indigo-700 transition'
+        : 'rounded-xl border border-slate-200 bg-[#F8FAFC] py-2 text-xs font-semibold text-slate-600 transition';
+    }
+
+    function setRegRole(role) {
+      regRole = role;
+      document.getElementById('regRoleSeller').className = role === 'seller'
+        ? 'rounded-xl border border-indigo-300 bg-indigo-50 p-2.5 text-right transition'
+        : 'rounded-xl border border-slate-200 bg-[#F8FAFC] p-2.5 text-right transition';
+      document.getElementById('regRoleSupplier').className = role === 'supplier'
+        ? 'rounded-xl border border-indigo-300 bg-indigo-50 p-2.5 text-right transition'
+        : 'rounded-xl border border-slate-200 bg-[#F8FAFC] p-2.5 text-right transition';
+      document.getElementById('regSupplierExtra').classList.toggle('hidden', role !== 'supplier');
+    }
+
+    function submitProtoLogin() {
+      const id = document.getElementById('loginIdentity').value.trim();
+      if (!id) {
+        showMpToast('لطفاً شماره موبایل یا ایمیل را وارد کنید');
+        return;
+      }
+      goPage('home');
+      showMpToast(authLoginRole === 'seller' ? 'خوش آمدید (پنل فروشنده)' : 'خوش آمدید (پنل تامین‌کننده)');
+    }
+
+    function submitAgencyRequest() {
+      const name = document.getElementById('regName').value.trim();
+      const mobile = document.getElementById('regMobile').value.trim();
+      if (!name || !/^09\d{9}$/.test(mobile)) {
+        showMpToast('لطفاً نام و شماره موبایل معتبر وارد کنید');
+        return;
+      }
+      showMpToast(`درخواست نمایندگی (${regRole === 'seller' ? 'فروشنده' : 'تامین‌کننده'}) ثبت شد`);
+      switchAuthTab('login');
+    }
+
+    renderEditLinks();
+    renderSupportTickets();
+    renderUsers();
   </script>
 </body>
 </html>

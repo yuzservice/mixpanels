@@ -7,22 +7,31 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/yuzservice/mixpanels/backend/internal/models"
 )
 
+func toPersianDigits(s string) string {
+	r := strings.NewReplacer(
+		"0", "۰", "1", "۱", "2", "۲", "3", "۳", "4", "۴",
+		"5", "۵", "6", "۶", "7", "۷", "8", "۸", "9", "۹",
+	)
+	return r.Replace(s)
+}
+
 func formatBytesHuman(b int64) string {
 	if b <= 0 {
-		return "0 B"
+		return "۰ بایت"
 	}
-	units := []string{"B", "KB", "MB", "GB", "TB"}
+	units := []string{"بایت", "کیلوبایت", "مگابایت", "گیگ", "ترابایت"}
 	v := float64(b)
 	i := 0
 	for v >= 1024 && i < len(units)-1 {
 		v /= 1024
 		i++
 	}
-	return fmt.Sprintf("%.2f %s", v, units[i])
+	return fmt.Sprintf("%s %s", toPersianDigits(fmt.Sprintf("%.2f", v)), units[i])
 }
 
 func renderSubHTML(w http.ResponseWriter, r *http.Request, user *models.SubUser, encodedBase64 string) {
@@ -44,64 +53,82 @@ func renderSubHTML(w http.ResponseWriter, r *http.Request, user *models.SubUser,
 	}
 	fullSubURL := fmt.Sprintf("%s://%s%s", scheme, r.Host, r.URL.Path)
 
-	limitStr := "Unlimited"
+	limitStr := "نامحدود"
+	remainStr := "نامحدود"
 	pct := 0.0
 	if user.DataLimitBytes > 0 {
 		limitStr = formatBytesHuman(user.DataLimitBytes)
+		rem := user.DataLimitBytes - user.UsedBytes
+		if rem < 0 {
+			rem = 0
+		}
+		remainStr = formatBytesHuman(rem)
 		pct = (float64(user.UsedBytes) / float64(user.DataLimitBytes)) * 100
 		if pct > 100 {
 			pct = 100
 		}
 	}
-	expireStr := "Never"
-	if user.ExpireAt != nil {
-		expireStr = user.ExpireAt.Format("2006-01-02 15:04")
+
+	statusLabel := "فعال"
+	statusBg := "rgba(16,185,129,0.22)"
+	statusBorder := "rgba(110,231,183,0.45)"
+	if user.Status != "active" {
+		statusLabel = "غیرفعال"
+		if user.Status == "limited" {
+			statusLabel = "اتمام حجم"
+		} else if user.Status == "expired" {
+			statusLabel = "منقضی شده"
+		}
+		statusBg = "rgba(244,63,94,0.25)"
+		statusBorder = "rgba(253,164,175,0.45)"
+	} else if user.ExpireAt != nil {
+		days := int(time.Until(*user.ExpireAt).Hours() / 24)
+		if days < 0 {
+			days = 0
+		}
+		statusLabel = fmt.Sprintf("فعال • %s روز", toPersianDigits(fmt.Sprintf("%d", days)))
 	}
 
-	statusColor := "#10b981"
-	if user.Status != "active" {
-		statusColor = "#f43f5e"
+	var totalPanelSum int64
+	for _, pa := range user.PanelAccounts {
+		totalPanelSum += pa.ArchivedUsedBytes + pa.LastSyncedUsedBytes
 	}
 
 	var panelsHTML strings.Builder
 	for _, pa := range user.PanelAccounts {
 		totalPanelBytes := pa.ArchivedUsedBytes + pa.LastSyncedUsedBytes
-		syncLabel := pa.SyncStatus
-		syncColor := "#10b981"
-		if !pa.IsActive {
-			syncLabel = "archived"
-			syncColor = "#94a3b8"
-		} else if pa.SyncStatus != "synced" {
-			syncColor = "#f59e0b"
-		}
-		detail := ""
-		if pa.ArchivedUsedBytes > 0 && pa.IsActive {
-			detail = fmt.Sprintf(" (Current: %s + Prev: %s)", formatBytesHuman(pa.LastSyncedUsedBytes), formatBytesHuman(pa.ArchivedUsedBytes))
+		pPct := 0.0
+		if totalPanelSum > 0 {
+			pPct = (float64(totalPanelBytes) / float64(totalPanelSum)) * 100
 		}
 		panelsHTML.WriteString(fmt.Sprintf(
-			`<div class="panel-row"><div><div class="node-title">%s <span class="ptype">%s</span></div><div class="stat-label" style="margin-top:2px;">Status: <span style="color:%s;font-weight:600;">%s</span>%s</div></div><div class="stat-val" style="margin-top:0;">%s</div></div>`,
+			`<div class="panel-row"><div class="panel-top"><span class="panel-name">%s</span><span class="panel-val">%s</span></div><div class="mini-bar"><div class="mini-fill" style="width:%.1f%%"></div></div></div>`,
 			html.EscapeString(pa.PanelName),
-			html.EscapeString(pa.PanelType),
-			syncColor,
-			html.EscapeString(syncLabel),
-			html.EscapeString(detail),
 			formatBytesHuman(totalPanelBytes),
+			pPct,
 		))
 	}
 
+	qrSvg := `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 6.75h.75v.75h-.75v-.75zM6.75 16.5h.75v.75h-.75v-.75zM16.5 6.75h.75v.75h-.75v-.75zM13.5 13.5h.75v.75h-.75v-.75zM16.5 16.5h.75v.75h-.75v-.75z"/></svg>`
+
 	var nodesHTML strings.Builder
 	for i, lnk := range links {
-		label := fmt.Sprintf("Node #%d", i+1)
+		label := fmt.Sprintf("کانفیگ #%s", toPersianDigits(fmt.Sprintf("%d", i+1)))
 		if idx := strings.LastIndex(lnk, "#"); idx != -1 && idx < len(lnk)-1 {
-			if unesc, err := url.PathUnescape(lnk[idx+1:]); err == nil {
+			if unesc, err := url.PathUnescape(lnk[idx+1:]); err == nil && unesc != "" {
 				label = unesc
 			}
 		}
+		escLink := html.EscapeString(lnk)
+		escLabel := html.EscapeString(label)
 		nodesHTML.WriteString(fmt.Sprintf(
-			`<div class="node"><div><div class="node-title">%s</div><div class="node-uri">%s</div></div><button onclick="copyText('%s', this)">Copy</button></div>`,
-			html.EscapeString(label),
-			html.EscapeString(lnk),
-			html.EscapeString(lnk),
+			`<div class="node" dir="ltr"><div class="node-info"><div class="node-title">%s</div><div class="node-uri">%s</div></div><div class="node-btns"><button class="btn-qr" title="QR Code" onclick="openQrPopup('%s', '%s')">%s</button><button class="btn-copy" onclick="copyText('%s', this)">کپی</button></div></div>`,
+			escLabel,
+			escLink,
+			escLabel,
+			escLink,
+			qrSvg,
+			escLink,
 		))
 	}
 
@@ -109,109 +136,154 @@ func renderSubHTML(w http.ResponseWriter, r *http.Request, user *models.SubUser,
 	encodedParam := url.QueryEscape(fullSubURL)
 
 	page := fmt.Sprintf(`<!doctype html>
-<html lang="en">
+<html lang="fa" dir="rtl">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MixPanels — %s</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #020617; color: #f1f5f9; padding: 24px 16px; }
-    .wrap { max-width: 720px; margin: 0 auto; }
-    .card { background: #0f172a; border: 1px solid #1e293b; border-radius: 18px; padding: 22px; margin-bottom: 16px; }
-    .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .brand { font-size: 12px; color: #818cf8; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-    h1 { margin: 4px 0 0; font-size: 22px; }
-    .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: %s22; color: %s; border: 1px solid %s55; text-transform: uppercase; }
-    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 18px; }
-    .stat { background: #020617; border: 1px solid #1e293b; border-radius: 12px; padding: 12px; }
-    .stat-label { font-size: 11px; color: #94a3b8; }
-    .stat-val { font-size: 15px; font-weight: 700; margin-top: 4px; }
-    .bar-bg { height: 8px; background: #1e293b; border-radius: 999px; overflow: hidden; margin-top: 14px; }
-    .bar-fill { height: 100%%; background: linear-gradient(90deg, #6366f1, #10b981); width: %.1f%%; }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
-    button, .btn { background: #4f46e5; color: #fff; border: none; border-radius: 10px; padding: 9px 14px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
-    .btn-sec { background: #1e293b; color: #e2e8f0; }
-    .url-box { margin-top: 12px; background: #020617; border: 1px solid #1e293b; border-radius: 10px; padding: 10px 12px; font-family: monospace; font-size: 12px; word-break: break-all; color: #94a3b8; }
-    .node { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #020617; border: 1px solid #1e293b; border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
-    .panel-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #020617; border: 1px solid #1e293b; border-radius: 12px; padding: 10px 14px; margin-top: 8px; }
-    .ptype { font-size: 10px; text-transform: uppercase; background: #1e293b; color: #a5b4fc; padding: 2px 6px; border-radius: 6px; margin-left: 6px; }
-    .node-title { font-size: 13px; font-weight: 600; color: #e2e8f0; }
-    .node-uri { font-size: 11px; color: #64748b; max-width: 520px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: monospace; margin-top: 2px; }
+    * { box-sizing: border-box; font-family: 'Vazirmatn', -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { margin: 0; background: #EEF2F7; color: #0f172a; padding: 18px 14px 40px; }
+    .wrap { max-width: 460px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .hero { background: linear-gradient(135deg, #3730a3 0%%, #4f46e5 45%%, #0284c7 85%%, #06b6d4 100%%); color: #fff; border-radius: 26px; padding: 20px; box-shadow: 0 18px 36px -12px rgba(79,70,229,0.45); }
+    .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .brand-row { display: flex; align-items: center; gap: 10px; }
+    .logo { width: 38px; height: 38px; border-radius: 12px; background: rgba(255,255,255,0.18); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; }
+    .uname { font-size: 15px; font-weight: 800; direction: ltr; text-align: right; }
+    .usub { font-size: 11px; color: #e0f2fe; }
+    .status-badge { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; background: %s; border: 1px solid %s; color: #fff; white-space: nowrap; }
+    .remain-row { display: flex; align-items: baseline; justify-content: space-between; margin-top: 16px; }
+    .remain-label { font-size: 12px; color: #e0f2fe; }
+    .remain-val { font-size: 22px; font-weight: 800; }
+    .bar-bg { height: 8px; background: rgba(255,255,255,0.22); border-radius: 999px; overflow: hidden; margin-top: 10px; }
+    .bar-fill { height: 100%%; background: #fff; width: %.1f%%; border-radius: 999px; }
+    .usage-meta { display: flex; justify-content: space-between; font-size: 11px; color: #e0f2fe; margin-top: 8px; }
+    .card { background: #fff; border: 1px solid #eef2f7; border-radius: 22px; padding: 16px; box-shadow: 0 2px 14px rgba(15,23,42,0.04); }
+    .card-title { font-size: 13px; font-weight: 800; color: #0f172a; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; }
+    .panel-row { background: #f8fafc; border: 1px solid #f1f5f9; border-radius: 14px; padding: 10px 12px; margin-top: 8px; }
+    .panel-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+    .panel-val { color: #4338ca; }
+    .mini-bar { height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .mini-fill { height: 100%%; background: #4f46e5; border-radius: 999px; }
+    .apps-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .app-btn { border-radius: 12px; padding: 10px; text-align: center; font-size: 11.5px; font-weight: 700; text-decoration: none; border: 1px solid #e0e7ff; background: #eef2ff; color: #4338ca; }
+    .qr-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .qr-frame { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 10px; }
+    .qr-frame img { display: block; width: 184px; height: 184px; }
+    .btn-primary { width: 100%%; border: none; border-radius: 14px; padding: 11px; font-size: 12.5px; font-weight: 700; color: #fff; cursor: pointer; background: linear-gradient(135deg, #4f46e5 0%%, #0284c7 100%%); }
+    .node { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #f8fafc; border: 1px solid #f1f5f9; border-radius: 14px; padding: 10px 12px; margin-top: 8px; }
+    .node-info { min-width: 0; flex: 1; }
+    .node-title { font-size: 12px; font-weight: 700; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .node-uri { font-size: 10px; color: #64748b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: monospace; margin-top: 2px; }
+    .node-btns { display: flex; align-items: center; gap: 6px; shrink: 0; }
+    .btn-qr { border: 1px solid #e2e8f0; background: #fff; color: #475569; border-radius: 9px; padding: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .btn-copy { border: none; background: #eef2ff; color: #4338ca; border-radius: 9px; padding: 6px 10px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.65); backdrop-filter: blur(4px); z-index: 50; align-items: center; justify-content: center; padding: 20px; }
+    .modal-bg.open { display: flex; }
+    .modal-card { width: 100%%; max-width: 320px; background: #fff; border-radius: 26px; padding: 20px; text-align: center; box-shadow: 0 25px 50px rgba(0,0,0,0.25); }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="card">
-      <div class="top">
-        <div>
-          <div class="brand">MixPanels Unified Subscription</div>
-          <h1>%s</h1>
+    <section class="hero">
+      <div class="hero-top">
+        <div class="brand-row">
+          <div class="logo">M</div>
+          <div>
+            <div class="uname">%s</div>
+            <div class="usub">اشتراک چندپنلی MixPanels</div>
+          </div>
         </div>
-        <span class="badge">%s</span>
+        <span class="status-badge">%s</span>
       </div>
-      <div class="stats">
-        <div class="stat"><div class="stat-label">Current Cycle Used</div><div class="stat-val">%s</div></div>
-        <div class="stat"><div class="stat-label">Total Limit</div><div class="stat-val">%s</div></div>
-        <div class="stat"><div class="stat-label">Lifetime Used</div><div class="stat-val">%s</div></div>
-        <div class="stat"><div class="stat-label">Expires At</div><div class="stat-val">%s</div></div>
-        <div class="stat"><div class="stat-label">Aggregated Nodes</div><div class="stat-val">%d</div></div>
+      <div class="remain-row">
+        <span class="remain-label">حجم باقیمانده</span>
+        <span class="remain-val">%s</span>
       </div>
       <div class="bar-bg"><div class="bar-fill"></div></div>
-      <div class="url-box">%s</div>
-      <div class="actions">
-        <button onclick="copyText('%s', this)">Copy Subscription Link</button>
-        <a class="btn btn-sec" href="v2rayng://install-sub?url=%s">Open in v2rayNG</a>
-        <a class="btn btn-sec" href="hiddify://import/%s">Open in Hiddify</a>
-        <a class="btn btn-sec" href="streisand://import/%s">Open in Streisand</a>
-        <a class="btn btn-sec" href="%s?raw=1">Raw Base64</a>
+      <div class="usage-meta">
+        <span>مصرف‌شده: %s از %s</span>
       </div>
-    </div>
+    </section>
 
-    <div class="card">
-      <div class="top">
-        <h2 style="margin:0;font-size:16px;">Panel Usage Breakdown (%d)</h2>
-      </div>
-      %s
-    </div>
+    %s
 
-    <div class="card">
-      <div class="top">
-        <h2 style="margin:0;font-size:16px;">Nodes (%d)</h2>
+    <section class="card">
+      <h3 class="card-title">اتصال سریع و QR اشتراک</h3>
+      <div class="apps-grid">
+        <a class="app-btn" href="v2rayng://install-sub?url=%s">افزودن به V2rayNG</a>
+        <a class="app-btn" href="hiddify://import/%s">افزودن به Hiddify</a>
+        <a class="app-btn" href="streisand://import/%s">افزودن به Streisand</a>
+        <a class="app-btn" href="shadowrocket://add/%s">Shadowrocket</a>
       </div>
+      <div class="qr-box">
+        <div class="qr-frame">
+          <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=%s" alt="Sub QR" />
+        </div>
+        <button class="btn-primary" onclick="copyText('%s', this)">کپی لینک اشتراک (ساب)</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3 class="card-title"><span>کانفیگ‌های داخل اشتراک</span><span style="color:#4338ca;font-size:11.5px;">%s کانفیگ</span></h3>
       %s
+    </section>
+  </div>
+
+  <div id="qrModal" class="modal-bg" onclick="if(event.target===this)closeQrPopup()">
+    <div class="modal-card">
+      <div id="qrModalTitle" dir="ltr" style="font-size:12px;font-weight:700;color:#0f172a;margin-bottom:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></div>
+      <div class="qr-frame" style="display:inline-block;margin-bottom:14px;">
+        <img id="qrModalImg" src="" alt="Config QR" style="width:200px;height:200px;display:block;" />
+      </div>
+      <button class="btn-primary" onclick="closeQrPopup()">بستن</button>
     </div>
   </div>
+
   <script>
     function copyText(txt, btn) {
-      navigator.clipboard.writeText(txt);
+      if (navigator.clipboard) navigator.clipboard.writeText(txt);
       var orig = btn.innerText;
-      btn.innerText = 'Copied!';
-      setTimeout(function(){ btn.innerText = orig; }, 1500);
+      btn.innerText = 'کپی شد ✓';
+      setTimeout(function(){ btn.innerText = orig; }, 1400);
+    }
+    function openQrPopup(title, uri) {
+      document.getElementById('qrModalTitle').innerText = title;
+      document.getElementById('qrModalImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=' + encodeURIComponent(uri);
+      document.getElementById('qrModal').classList.add('open');
+    }
+    function closeQrPopup() {
+      document.getElementById('qrModal').classList.remove('open');
     }
   </script>
 </body>
 </html>`,
 		html.EscapeString(user.Username),
-		statusColor, statusColor, statusColor,
+		statusBg, statusBorder,
 		pct,
 		html.EscapeString(user.Username),
-		html.EscapeString(user.Status),
-		formatBytesHuman(user.UsedBytes),
-		limitStr,
-		formatBytesHuman(user.LifetimeUsedBytes),
-		expireStr,
-		len(links),
-		escapedURL,
-		escapedURL,
+		html.EscapeString(statusLabel),
+		remainStr,
+		formatBytesHuman(user.UsedBytes), limitStr,
+		func() string {
+			if panelsHTML.Len() == 0 {
+				return ""
+			}
+			return `<section class="card"><h3 class="card-title">مصرف به تفکیک هر پنل</h3>` + panelsHTML.String() + `</section>`
+		}(),
+		encodedParam, encodedParam, encodedParam, encodedParam,
 		encodedParam,
-		encodedParam,
-		encodedParam,
 		escapedURL,
-		len(user.PanelAccounts),
-		panelsHTML.String(),
-		len(links),
-		nodesHTML.String(),
+		toPersianDigits(fmt.Sprintf("%d", len(links))),
+		func() string {
+			if nodesHTML.Len() == 0 {
+				return `<p style="font-size:12px;color:#64748b;text-align:center;">کانفیگی یافت نشد.</p>`
+			}
+			return nodesHTML.String()
+		}(),
 	)
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
