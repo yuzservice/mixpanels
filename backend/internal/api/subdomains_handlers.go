@@ -26,7 +26,7 @@ func (h *Handler) VerifySubDomainCaddy(w http.ResponseWriter, r *http.Request) {
 			  AND (LOWER(domain) = $1 OR LOWER(domain) = $2 OR LOWER(domain) = $3)
 		) + (
 			SELECT COUNT(*) FROM system_settings
-			WHERE key = 'panel_domain'
+			WHERE key IN ('panel_domain', 'telegram_miniapp_url')
 			  AND (LOWER(value) = $1 OR LOWER(value) = $2 OR LOWER(value) = $3)
 		)
 	`, dom, "https://"+dom, "http://"+dom).Scan(&count)

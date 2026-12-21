@@ -201,6 +201,7 @@ export interface TelegramSettings {
   token_mask: string;
   api_base: string;
   support_url: string;
+  miniapp_url?: string;
 }
 
 export interface ResellerStats {
@@ -365,7 +366,7 @@ export const api = {
   adminSetPanelDomain: (panel_domain: string) =>
     req<{ panel_domain: string }>('/api/admin/settings/domain', { method: 'PUT', body: JSON.stringify({ panel_domain }) }),
   adminGetTelegramSettings: () => req<TelegramSettings>('/api/admin/settings/telegram'),
-  adminSaveTelegramSettings: (payload: { bot_token?: string; api_base: string; support_url: string }) =>
+  adminSaveTelegramSettings: (payload: { bot_token?: string; api_base: string; support_url: string; miniapp_url?: string }) =>
     req<{ saved: boolean }>('/api/admin/settings/telegram', { method: 'PUT', body: JSON.stringify(payload) }),
   getSupportInfo: () => req<{ support_url: string }>('/api/support/info'),
   listSupportTickets: () => req<SupportTicket[]>('/api/support/tickets').then((d) => d || []),

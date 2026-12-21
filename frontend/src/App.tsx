@@ -161,6 +161,7 @@ export default function App() {
   const [tgToken, setTgToken] = useState('');
   const [tgApiBase, setTgApiBase] = useState('https://api.telegram.org');
   const [tgSupportUrl, setTgSupportUrl] = useState('');
+  const [tgMiniAppUrl, setTgMiniAppUrl] = useState('');
   const [tgTokenMask, setTgTokenMask] = useState('');
   const [showManualPanels, setShowManualPanels] = useState(false);
   const [showEditManualPanels, setShowEditManualPanels] = useState(false);
@@ -298,6 +299,7 @@ export default function App() {
         setPanelDomain(pdom?.panel_domain || '');
         setTgApiBase(tgSet?.api_base || 'https://api.telegram.org');
         setTgSupportUrl(tgSet?.support_url || '');
+        setTgMiniAppUrl(tgSet?.miniapp_url || '');
         setTgTokenMask(tgSet?.token_mask || '');
       }
     } catch (e: unknown) {
@@ -2065,7 +2067,12 @@ export default function App() {
                 onSubmit={(e) => {
                   e.preventDefault();
                   api
-                    .adminSaveTelegramSettings({ bot_token: tgToken, api_base: tgApiBase, support_url: tgSupportUrl })
+                    .adminSaveTelegramSettings({
+                      bot_token: tgToken,
+                      api_base: tgApiBase,
+                      support_url: tgSupportUrl,
+                      miniapp_url: tgMiniAppUrl,
+                    })
                     .then(() => {
                       setTgToken('');
                       notify('ok', 'تنظیمات ربات تلگرام ذخیره و فعال شد.');
@@ -2073,7 +2080,7 @@ export default function App() {
                     })
                     .catch((err) => notify('err', err instanceof Error ? err.message : 'خطا در ذخیره تنظیمات تلگرام'));
                 }}
-                className="grid gap-2 sm:grid-cols-4"
+                className="grid gap-2 sm:grid-cols-5"
               >
                 <input
                   dir="ltr"
@@ -2088,6 +2095,13 @@ export default function App() {
                   placeholder="API Base (e.g. https://tg.worker.dev)"
                   value={tgApiBase}
                   onChange={(e) => setTgApiBase(e.target.value)}
+                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-left"
+                />
+                <input
+                  dir="ltr"
+                  placeholder="MiniApp URL (e.g. https://mini.site.ir)"
+                  value={tgMiniAppUrl}
+                  onChange={(e) => setTgMiniAppUrl(e.target.value)}
                   className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-left"
                 />
                 <input

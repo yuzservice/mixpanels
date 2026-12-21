@@ -160,11 +160,13 @@ func (h *Handler) AdminGetTelegramSettings(w http.ResponseWriter, r *http.Reques
 	}
 	apiBase := h.getSetting(r, "telegram_api_base", "https://api.telegram.org")
 	supportURL := h.getSetting(r, "telegram_support_url", "")
+	miniAppURL := h.getSetting(r, "telegram_miniapp_url", "")
 	writeJSON(w, http.StatusOK, map[string]any{
 		"has_token":   token != "",
 		"token_mask":  masked,
 		"api_base":    apiBase,
 		"support_url": supportURL,
+		"miniapp_url": miniAppURL,
 	})
 }
 
@@ -177,6 +179,7 @@ func (h *Handler) AdminSaveTelegramSettings(w http.ResponseWriter, r *http.Reque
 		BotToken   string `json:"bot_token"`
 		APIBase    string `json:"api_base"`
 		SupportURL string `json:"support_url"`
+		MiniAppURL string `json:"miniapp_url"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid JSON")
@@ -197,6 +200,11 @@ func (h *Handler) AdminSaveTelegramSettings(w http.ResponseWriter, r *http.Reque
 		upsert("telegram_api_base", "https://api.telegram.org")
 	}
 	upsert("telegram_support_url", req.SupportURL)
+	cleanMini := strings.TrimRight(strings.TrimSpace(req.MiniAppURL), "/")
+	if cleanMini != "" && !strings.HasPrefix(cleanMini, "http://") && !strings.HasPrefix(cleanMini, "https://") {
+		cleanMini = "https://" + cleanMini
+	}
+	upsert("telegram_miniapp_url", cleanMini)
 	writeJSON(w, http.StatusOK, map[string]bool{"saved": true})
 }
 

@@ -37,8 +37,9 @@ func (b *TelegramBot) loadConfig(ctx context.Context) (token, apiBase, webAppURL
 	token = os.Getenv("TELEGRAM_BOT_TOKEN")
 	rows, err := b.pool.Query(ctx, `
 		SELECT key, value FROM system_settings
-		WHERE key IN ('telegram_bot_token', 'telegram_api_base', 'panel_domain')
+		WHERE key IN ('telegram_bot_token', 'telegram_api_base', 'panel_domain', 'telegram_miniapp_url')
 	`)
+	var miniAppURL string
 	if err == nil {
 		for rows.Next() {
 			var k, v string
@@ -50,12 +51,16 @@ func (b *TelegramBot) loadConfig(ctx context.Context) (token, apiBase, webAppURL
 					apiBase = strings.TrimRight(strings.TrimSpace(v), "/")
 				case "panel_domain":
 					webAppURL = strings.TrimRight(strings.TrimSpace(v), "/")
+				case "telegram_miniapp_url":
+					miniAppURL = strings.TrimRight(strings.TrimSpace(v), "/")
 				}
 			}
 		}
 		rows.Close()
 	}
-	if webAppURL == "" {
+	if miniAppURL != "" {
+		webAppURL = miniAppURL
+	} else if webAppURL == "" {
 		webAppURL = b.syncSvc.GetPublicBaseURL()
 	}
 	return token, apiBase, webAppURL
