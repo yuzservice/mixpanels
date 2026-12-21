@@ -17,10 +17,11 @@ import (
 )
 
 type TelegramBot struct {
-	pool    *pgxpool.Pool
-	syncSvc *service.SyncService
-	client  *http.Client
-	offset  int64
+	pool       *pgxpool.Pool
+	syncSvc    *service.SyncService
+	client     *http.Client
+	offset     int64
+	lastMenu   string
 }
 
 func NewTelegramBot(pool *pgxpool.Pool, syncSvc *service.SyncService) *TelegramBot {
@@ -72,6 +73,17 @@ func (b *TelegramBot) Start(ctx context.Context) {
 				return
 			case <-time.After(15 * time.Second):
 				continue
+			}
+		}
+		if strings.HasPrefix(webAppURL, "https://") && b.lastMenu != token+"|"+webAppURL {
+			if err := b.callMethod(ctx, token, apiBase, "setChatMenuButton", map[string]any{
+				"menu_button": map[string]any{
+					"type":    "web_app",
+					"text":    "Open",
+					"web_app": map[string]string{"url": webAppURL},
+				},
+			}); err == nil {
+				b.lastMenu = token + "|" + webAppURL
 			}
 		}
 		if err := b.pollOnce(ctx, token, apiBase, webAppURL); err != nil {
