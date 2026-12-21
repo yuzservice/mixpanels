@@ -863,9 +863,6 @@ export default function App() {
                   {roleLabel(me.role)}
                 </span>
               </div>
-              <p className="truncate text-[11px] font-light text-slate-400">
-                {me.name} • <span dir="ltr">{me.email}</span>
-              </p>
             </div>
           </div>
 
