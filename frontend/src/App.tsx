@@ -733,21 +733,21 @@ export default function App() {
             <div className="grid grid-cols-3 gap-2 text-xs font-medium">
               <button
                 type="button"
-                onClick={() => quickLogin('admin@submix.local', 'admin123')}
+                onClick={() => quickLogin('admin@mixpanel.local', 'admin123')}
                 className="rounded-lg border border-amber-500/30 bg-amber-500/10 py-2 text-amber-300 hover:bg-amber-500/20"
               >
                 سوپرادمین
               </button>
               <button
                 type="button"
-                onClick={() => quickLogin('supplier@submix.local', 'supplier123')}
+                onClick={() => quickLogin('supplier@mixpanel.local', 'supplier123')}
                 className="rounded-lg border border-sky-500/30 bg-sky-500/10 py-2 text-sky-300 hover:bg-sky-500/20"
               >
                 تامین‌کننده
               </button>
               <button
                 type="button"
-                onClick={() => quickLogin('yuz@submix.local', 'reseller123')}
+                onClick={() => quickLogin('yuz@mixpanel.local', 'reseller123')}
                 className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 py-2 text-emerald-300 hover:bg-emerald-500/20"
               >
                 خرده‌فروش (Yuz)

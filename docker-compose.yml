@@ -4,13 +4,13 @@ services:
     container_name: mixpanel-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-submix}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-submix_dev_password_change_me}
-      POSTGRES_DB: ${POSTGRES_DB:-submix}
+      POSTGRES_USER: ${POSTGRES_USER:-mixpanel}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mixpanel_dev_password_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-mixpanel}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-submix} -d ${POSTGRES_DB:-submix}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mixpanel} -d ${POSTGRES_DB:-mixpanel}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -41,7 +41,7 @@ services:
     environment:
       PORT: "8080"
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
-      DATABASE_URL: ${DATABASE_URL:-postgres://submix:submix_dev_password_change_me@postgres:5432/submix?sslmode=disable}
+      DATABASE_URL: ${DATABASE_URL:-postgres://mixpanel:mixpanel_dev_password_change_me@postgres:5432/mixpanel?sslmode=disable}
       REDIS_ADDR: ${REDIS_ADDR:-redis:6379}
       AES_ENCRYPTION_KEY: ${AES_ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
       JWT_SECRET: ${JWT_SECRET:-dev_jwt_secret_change_me_in_production}

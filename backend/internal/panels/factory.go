@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/submix/submix/backend/internal/models"
+	"github.com/yuzservice/mixpanel/backend/internal/models"
 )
 
 func NewProvider(panelType, baseURL string, creds models.PanelCredentials, rawOptions json.RawMessage, allowPrivate bool) (PanelProvider, error) {

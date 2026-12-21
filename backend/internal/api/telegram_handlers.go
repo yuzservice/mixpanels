@@ -16,8 +16,8 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/submix/submix/backend/internal/auth"
-	"github.com/submix/submix/backend/internal/models"
+	"github.com/yuzservice/mixpanel/backend/internal/auth"
+	"github.com/yuzservice/mixpanel/backend/internal/models"
 )
 
 func (h *Handler) getSetting(ctxReq *http.Request, key, fallback string) string {

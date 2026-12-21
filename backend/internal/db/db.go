@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/submix/submix/backend/migrations"
+	"github.com/yuzservice/mixpanel/backend/migrations"
 )
 
 func Connect(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {

@@ -8,7 +8,7 @@ COPY go.mod ./
 RUN go mod download || true
 
 COPY . .
-RUN go mod tidy && CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /submix-server ./cmd/server
+RUN go mod tidy && CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /mixpanel-server ./cmd/server
 
 FROM alpine:3.21
 WORKDIR /app
@@ -19,7 +19,7 @@ RUN apk add --no-cache ca-certificates tzdata curl unzip && \
     unzip -o /tmp/xray.zip xray -d /usr/local/bin/ && \
     chmod +x /usr/local/bin/xray && \
     rm -f /tmp/xray.zip
-COPY --from=builder /submix-server /app/submix-server
+COPY --from=builder /mixpanel-server /app/mixpanel-server
 
 EXPOSE 8080
-ENTRYPOINT ["/app/submix-server"]
+ENTRYPOINT ["/app/mixpanel-server"]

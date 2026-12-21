@@ -7,8 +7,8 @@ import (
 	"strings"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/submix/submix/backend/internal/auth"
-	"github.com/submix/submix/backend/internal/models"
+	"github.com/yuzservice/mixpanel/backend/internal/auth"
+	"github.com/yuzservice/mixpanel/backend/internal/models"
 )
 
 // VerifySubDomainCaddy is called by Caddy's on_demand_tls `ask` endpoint to authorize SSL issuance.

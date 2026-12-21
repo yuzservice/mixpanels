@@ -1,4 +1,4 @@
-module github.com/submix/submix/backend
+module github.com/yuzservice/mixpanel/backend
 
 go 1.24
 

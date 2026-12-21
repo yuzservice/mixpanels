@@ -8,7 +8,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/submix/submix/backend/internal/models"
+	"github.com/yuzservice/mixpanel/backend/internal/models"
 )
 
 func formatBytesHuman(b int64) string {

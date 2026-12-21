@@ -29,7 +29,7 @@ func Load() *Config {
 	return &Config{
 		Port:                  getEnv("PORT", "8080"),
 		PublicBaseURL:         getEnv("PUBLIC_BASE_URL", "http://localhost:8080"),
-		DatabaseURL:           getEnv("DATABASE_URL", "postgres://submix:submix_dev_password_change_me@localhost:5432/submix?sslmode=disable"),
+		DatabaseURL:           getEnv("DATABASE_URL", "postgres://mixpanel:mixpanel_dev_password_change_me@localhost:5432/mixpanel?sslmode=disable"),
 		RedisAddr:             getEnv("REDIS_ADDR", "localhost:6379"),
 		RedisPassword:         os.Getenv("REDIS_PASSWORD"),
 		AESEncryptionKey:      getEnv("AES_ENCRYPTION_KEY", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"),

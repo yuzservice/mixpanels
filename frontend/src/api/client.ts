@@ -238,12 +238,17 @@ export interface WalletLedgerEntry {
 }
 
 export function getStoredToken(): string {
-  return localStorage.getItem('submix_token') || '';
+  return localStorage.getItem('mixpanel_token') || localStorage.getItem('submix_token') || '';
 }
 
 export function setStoredToken(t: string) {
-  if (t) localStorage.setItem('submix_token', t);
-  else localStorage.removeItem('submix_token');
+  if (t) {
+    localStorage.setItem('mixpanel_token', t);
+    localStorage.removeItem('submix_token');
+  } else {
+    localStorage.removeItem('mixpanel_token');
+    localStorage.removeItem('submix_token');
+  }
 }
 
 async function req<T>(url: string, init?: RequestInit): Promise<T> {

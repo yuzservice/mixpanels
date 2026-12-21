@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/submix/submix/backend/internal/service"
+	"github.com/yuzservice/mixpanel/backend/internal/service"
 )
 
 type SyncWorker struct {

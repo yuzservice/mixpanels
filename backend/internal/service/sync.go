@@ -14,9 +14,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
-	"github.com/submix/submix/backend/internal/crypto"
-	"github.com/submix/submix/backend/internal/models"
-	"github.com/submix/submix/backend/internal/panels"
+	"github.com/yuzservice/mixpanel/backend/internal/crypto"
+	"github.com/yuzservice/mixpanel/backend/internal/models"
+	"github.com/yuzservice/mixpanel/backend/internal/panels"
 )
 
 type SyncService struct {
@@ -743,14 +743,14 @@ func (s *SyncService) InvalidateResellerSubCache(ctx context.Context, resellerID
 	for rows.Next() {
 		var tok string
 		if rows.Scan(&tok) == nil && tok != "" {
-			_ = s.rdb.Del(ctx, "submix:sub:"+tok).Err()
+			_ = s.rdb.Del(ctx, "mixpanel:sub:"+tok).Err()
 		}
 	}
 }
 
 // BuildUnifiedSubscription aggregates configs from all mapped panels and caches in Redis.
 func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken string) (string, *models.SubUser, error) {
-	cacheKey := "submix:sub:" + subToken
+	cacheKey := "mixpanel:sub:" + subToken
 	if s.rdb != nil {
 		if cached, err := s.rdb.Get(ctx, cacheKey).Result(); err == nil && cached != "" {
 			u, _ := s.GetSubUserByToken(ctx, subToken)
@@ -1075,7 +1075,7 @@ func (s *SyncService) GetUserPanelAccounts(ctx context.Context, subUserID string
 
 func (s *SyncService) invalidateSubCache(ctx context.Context, subToken string) {
 	if s.rdb != nil && subToken != "" {
-		_ = s.rdb.Del(ctx, "submix:sub:"+subToken).Err()
+		_ = s.rdb.Del(ctx, "mixpanel:sub:"+subToken).Err()
 	}
 }
 

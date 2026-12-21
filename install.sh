@@ -2,10 +2,10 @@
 set -euo pipefail
 
 # MixPanel One-Command Installer for Ubuntu 24.04 LTS
-# Usage: curl -sSL <raw-github-url>/install.sh | sudo bash
+# Usage: curl -sSL https://raw.githubusercontent.com/yuzservice/mixpanel/main/install.sh | sudo bash
 
-REPO_URL="${SUBMIX_REPO_URL:-https://github.com/yuzservice/mixpanel.git}"
-INSTALL_DIR="/opt/submix"
+REPO_URL="${MIXPANEL_REPO_URL:-https://github.com/yuzservice/mixpanel.git}"
+INSTALL_DIR="/opt/mixpanel"
 
 if [[ $EUID -ne 0 ]]; then
   echo "Please run as root (use sudo)."
@@ -50,6 +50,17 @@ EOF
   sleep 2
 fi
 
+# Migrate legacy /opt/submix directory and Docker volume if upgrading
+if [[ -d /opt/submix && ! -d "$INSTALL_DIR" ]]; then
+  echo "==> Migrating /opt/submix to /opt/mixpanel..."
+  docker compose -f /opt/submix/docker-compose.yml --profile prod down >/dev/null 2>&1 || true
+  mv /opt/submix "$INSTALL_DIR"
+  if docker volume inspect submix_postgres_data >/dev/null 2>&1 && ! docker volume inspect mixpanel_postgres_data >/dev/null 2>&1; then
+    docker volume create mixpanel_postgres_data >/dev/null
+    docker run --rm -v submix_postgres_data:/from -v mixpanel_postgres_data:/to alpine:3.21 sh -c "cp -a /from/. /to/"
+  fi
+fi
+
 echo "==> [2/5] Cloning / updating MixPanel repository..."
 if [[ -d "$INSTALL_DIR/.git" ]]; then
   git -C "$INSTALL_DIR" config core.fileMode false
@@ -73,15 +84,15 @@ if [[ ! -f .env ]]; then
   sed -i "s|AES_ENCRYPTION_KEY=.*|AES_ENCRYPTION_KEY=${AES_KEY}|" .env
   sed -i "s|JWT_SECRET=.*|JWT_SECRET=${JWT_SEC}|" .env
   sed -i "s|POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=${DB_PASS}|" .env
-  sed -i "s|DATABASE_URL=.*|DATABASE_URL=postgres://submix:${DB_PASS}@postgres:5432/submix?sslmode=disable|" .env
+  sed -i "s|DATABASE_URL=.*|DATABASE_URL=postgres://mixpanel:${DB_PASS}@postgres:5432/mixpanel?sslmode=disable|" .env
   sed -i "s|ALLOW_PRIVATE_PANEL_URLS=.*|ALLOW_PRIVATE_PANEL_URLS=false|" .env
   echo "Generated fresh .env with secure random keys."
 fi
 
 echo "==> [4/5] Installing 'mixpanel' CLI..."
-chmod +x "$INSTALL_DIR/scripts/submix-cli.sh"
-ln -sf "$INSTALL_DIR/scripts/submix-cli.sh" /usr/local/bin/mixpanel
-ln -sf "$INSTALL_DIR/scripts/submix-cli.sh" /usr/local/bin/submix
+chmod +x "$INSTALL_DIR/scripts/mixpanel-cli.sh"
+ln -sf "$INSTALL_DIR/scripts/mixpanel-cli.sh" /usr/local/bin/mixpanel
+rm -f /usr/local/bin/submix
 
 echo "==> [5/5] Building & starting MixPanel (with Caddy Auto-SSL)..."
 docker compose --profile prod up -d --build

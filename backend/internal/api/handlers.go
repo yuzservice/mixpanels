@@ -11,11 +11,11 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/submix/submix/backend/internal/auth"
-	"github.com/submix/submix/backend/internal/crypto"
-	"github.com/submix/submix/backend/internal/models"
-	"github.com/submix/submix/backend/internal/panels"
-	"github.com/submix/submix/backend/internal/service"
+	"github.com/yuzservice/mixpanel/backend/internal/auth"
+	"github.com/yuzservice/mixpanel/backend/internal/crypto"
+	"github.com/yuzservice/mixpanel/backend/internal/models"
+	"github.com/yuzservice/mixpanel/backend/internal/panels"
+	"github.com/yuzservice/mixpanel/backend/internal/service"
 )
 
 type Handler struct {

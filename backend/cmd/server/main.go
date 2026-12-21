@@ -9,14 +9,14 @@ import (
 	"time"
 
 	"github.com/redis/go-redis/v9"
-	"github.com/submix/submix/backend/internal/api"
-	"github.com/submix/submix/backend/internal/auth"
-	"github.com/submix/submix/backend/internal/bot"
-	"github.com/submix/submix/backend/internal/config"
-	"github.com/submix/submix/backend/internal/crypto"
-	"github.com/submix/submix/backend/internal/db"
-	"github.com/submix/submix/backend/internal/service"
-	"github.com/submix/submix/backend/internal/worker"
+	"github.com/yuzservice/mixpanel/backend/internal/api"
+	"github.com/yuzservice/mixpanel/backend/internal/auth"
+	"github.com/yuzservice/mixpanel/backend/internal/bot"
+	"github.com/yuzservice/mixpanel/backend/internal/config"
+	"github.com/yuzservice/mixpanel/backend/internal/crypto"
+	"github.com/yuzservice/mixpanel/backend/internal/db"
+	"github.com/yuzservice/mixpanel/backend/internal/service"
+	"github.com/yuzservice/mixpanel/backend/internal/worker"
 )
 
 func main() {
@@ -37,9 +37,9 @@ func main() {
 
 	// Ensure seeded demo accounts have bcrypt password hashes
 	seedPasswords := map[string]string{
-		"admin@submix.local":    "admin123",
-		"supplier@submix.local": "supplier123",
-		"yuz@submix.local":      "reseller123",
+		"admin@mixpanel.local":    "admin123",
+		"supplier@mixpanel.local": "supplier123",
+		"yuz@mixpanel.local":      "reseller123",
 	}
 	for email, pw := range seedPasswords {
 		if hash, err := auth.HashPassword(pw); err == nil {

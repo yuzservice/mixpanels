@@ -1,15 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-INSTALL_DIR="/opt/submix"
+INSTALL_DIR="/opt/mixpanel"
 if [[ ! -d "$INSTALL_DIR" ]]; then
   INSTALL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 fi
 
 cd "$INSTALL_DIR"
 
+if [[ -f .env ]]; then
+  set -a
+  source .env
+  set +a
+fi
+
 COMPOSE_ARGS=()
-if [[ "$INSTALL_DIR" == "/opt/submix" ]] || docker ps -a --format '{{.Names}}' 2>/dev/null | grep -qE '^(mixpanel|submix)-caddy$'; then
+if [[ "$INSTALL_DIR" == "/opt/mixpanel" ]] || docker ps -a --format '{{.Names}}' 2>/dev/null | grep -q '^mixpanel-caddy$'; then
   COMPOSE_ARGS=(--profile prod)
 fi
 
@@ -34,8 +40,8 @@ case "${1:-help}" in
     ;;
   backup)
     mkdir -p "$INSTALL_DIR/backups"
-    FILE="$INSTALL_DIR/backups/submix_$(date +%Y%m%d_%H%M%S).sql.gz"
-    docker compose exec -T postgres pg_dump -U "${POSTGRES_USER:-submix}" "${POSTGRES_DB:-submix}" | gzip > "$FILE"
+    FILE="$INSTALL_DIR/backups/mixpanel_$(date +%Y%m%d_%H%M%S).sql.gz"
+    docker compose exec -T postgres pg_dump -U "${POSTGRES_USER:-mixpanel}" "${POSTGRES_DB:-mixpanel}" | gzip > "$FILE"
     echo "==> Backup saved to $FILE"
     ;;
   *)
