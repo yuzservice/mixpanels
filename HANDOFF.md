@@ -1,51 +1,83 @@
 # MixPanels (formerly SubMix) — Master Handoff & Architecture Guide
 
-> **Purpose:** This document is the single source of truth for any developer or AI coding agent (Claude Code, Codex, Antigravity, Cursor) working on **SubMix**. Keep this file updated whenever business rules, database schemas, panel adapters, or deployment flows change.
+> **Purpose:** This document is the single source of truth for any developer or AI coding agent working on **MixPanels**. Keep this file updated whenever business rules, database schemas, panel adapters, UI conventions, or deployment flows change.
+>
+> **Important:** The project was renamed from `SubMix` / `mixpanel` to **`MixPanels`**. Never reintroduce `submix` commands, paths, container names, or `@submix.local` emails.
 
 ---
 
-## 1. Project Overview & Business Rules
+## 1. Environments, Repository & Identifiers
 
-**SubMix** is a B2B VPN Marketplace connecting **VPN Suppliers** (who own `3x-ui`, `Marzban`, `PasarGuard` panels) with **Resellers/Retailers** (e.g., existing retail bots `yuz`, `wolf`, `hiworld`, and third-party resellers).
+| Item | Value |
+| :--- | :--- |
+| **Product Name** | **MixPanels** (`https://github.com/yuzservice/mixpanels`) |
+| **GitHub Repo** | `https://github.com/yuzservice/mixpanels.git` (branch: `main`) |
+| **Local MacBook Path** | `/Users/rezasoltani/Documents/mixpanels` |
+| **Local URLs** | Frontend: `http://localhost:3000` • Backend API: `http://localhost:8081` (`API_PORT` in `.env`, container listens on `:8080`) |
+| **Production Server Path** | `/opt/mixpanels` (Ubuntu 24.04, Docker Compose `--profile prod` with Caddy Auto-SSL on ports `80`/`443`) |
+| **CLI Binary** | `mixpanels` (`scripts/mixpanels-cli.sh`, symlinked to **both** `/usr/local/bin/mixpanels` and `/usr/bin/mixpanels` for `sudo` `secure_path`) |
+| **Docker Containers** | `mixpanels-postgres`, `mixpanels-redis`, `mixpanels-backend`, `mixpanels-frontend`, `mixpanels-caddy` (`prod` profile) |
+| **Seeded Demo Accounts** | SuperAdmin: `admin@mixpanels.local` (`admin123`) • Supplier: `supplier@mixpanels.local` (`supplier123`) • Reseller/Seller: `yuz@mixpanels.local` (`reseller123`) |
+
+> **Legacy DB Volume Note:** If a production server was migrated from an older `submix` installation, its PostgreSQL volume may still use the old `POSTGRES_USER` / `POSTGRES_DB` role name. Inside scripts/commands, always read `"$POSTGRES_USER"` and `"$POSTGRES_DB"` from the container environment rather than hardcoding `mixpanels`.
+
+---
+
+## 2. Project Overview & Business Rules
+
+**MixPanels** is a B2B multi-supplier VPN Marketplace & Telegram Mini App connecting **VPN Suppliers** (`تامین‌کننده`) who own `3x-ui`, `Marzban`, or `PasarGuard` panels with **Sellers / Resellers** (`فروشنده` — e.g., mobile shop owners, retail bots `yuz`, `wolf`, `hiworld`, and third-party resellers).
 
 ### Core Value Proposition
-1. **Suppliers** connect their panels to SubMix, expose inbounds/groups, and set base pricing.
-2. **Resellers** select multiple suppliers/panels, create a single user with full panel-like configuration, and SubMix **simultaneously creates and continuously syncs** that user across all selected supplier panels, returning **one unified subscription link** (`/sub/{token}`).
+1. **Suppliers** connect their panels, expose inbounds/configs, and set per-GB pricing (`price_per_gb`).
+2. **Sellers (`فروشنده`)** group one or more suppliers (or use SuperAdmin-recommended ready-made groups) and create a single subscriber. MixPanels **simultaneously creates and continuously syncs** that subscriber across all selected supplier panels, returning **one unified anti-filter subscription link** (`/sub/{token}`) so a single panel outage never disconnects end-users.
 
 ### Locked-in Business Rules (Do Not Violate)
-1. **Commission Model:**
+1. **Terminology (Persian UI):**
+   - Always use **`فروشنده`** (never `خرده‌فروش`) for the reseller role in user-facing UI.
+   - Always use **`تامین‌کننده‌ها`** (not `ویترین پنل‌ها`) for the marketplace tab.
+   - Always use **`ویرایش لینک‌ها`** (not `کانفینگ‌های من` or `هاست‌های من`) for the config rename/reorder page so sellers do not confuse it with the Users page.
+   - Use Persian **`گیگ`** (not `GB`) in user-facing UI labels, and `/` as the thousands separator for Toman amounts where compact Persian formatting is used (e.g., `۱۵/۰۰۰ تومان`).
+2. **Commission Model:**
    - Very low commission from **Suppliers** (to incentivize supply onboarding).
-   - Higher commission from **Resellers/Buyers**.
-2. **Tiered Pricing (پلکانی):**
-   - Controlled exclusively by the **SubMix Super Admin**.
-   - Higher traffic consumption reduces the platform commission rate for both suppliers and buyers.
-3. **Quality Monitoring (پایش کیفیت):**
-   - Quality degradation does **not** raise prices for the buyer.
-   - Instead, it triggers a visible **"Quality Drop / Risk" status** and **lower ranking** in the marketplace list (no payout penalty deduction).
-4. **Payment & Wallet (Pay-as-you-go):**
-   - **Wallet-first** & **Pay-as-you-go** (usage-based billing).
-   - **Negative Balance Grace Limit (حد منفی):** When a reseller's wallet hits `0`, users are not cut off immediately; they have a configurable negative grace limit per reseller before auto-suspension triggers across all mapped panels.
-5. **Seasonal Campaigns:**
-   - SubMix funds campaign discounts from its own commission margin.
+   - Higher commission from **Sellers / Resellers**.
+3. **Tiered Pricing (پلکانی):**
+   - Controlled exclusively by the **MixPanels SuperAdmin** (`commission_tiers`).
+   - Higher cumulative traffic volume reduces the platform commission rate for both suppliers and buyers.
+4. **Quality Monitoring (پایش کیفیت — No Payout Penalty):**
+   - Quality degradation does **not** deduct payout penalties (`penalty_rate` deduction was removed).
+   - Instead, it triggers a visible **status badge** (`سالم` / `افت کیفیت` / `قطع`) and **lower ranking** in the marketplace list.
+5. **Payment & Wallet (Pay-as-you-go):**
+   - **Wallet-first** & **usage-based billing**.
+   - **Negative Balance Grace Limit (حد منفی):** When a seller's wallet hits `0`, users are not cut off immediately; each account has a configurable negative grace limit before auto-suspension triggers across all mapped panels.
+   - **Billing Sync vs Ledger Rollup:** `wallet_balance` updates every sync tick (`SYNC_INTERVAL_SECONDS=300`, i.e., 5 minutes), while `wallet_ledger` rolls up `usage_charge` / `commission` into `1h` buckets per `(account_id, entry_type, panel_id)` via `rollup_key`. Per-tick detail stays in `usage_logs`.
+6. **Seasonal Campaigns:**
+   - MixPanels funds campaign discounts from its own commission margin.
+7. **Group Pricing Transparency:**
+   - On user creation, display the **ceiling price** (`حداکثر مبلغ کل (در صورت مصرف کامل حجم)`) computed from the highest `price_per_gb` in the selected group, plus an expandable **`مشاهده جزئیات نرخ پنل‌های این گروه`** breakdown.
 
 ---
 
-## 2. Critical Technical & Architectural Rules
+## 3. Critical Technical & Architectural Rules
 
-### A. Multi-Panel User Sync (The Core Engine)
-- **SubMix is the Source of Truth** for user limits (`data_limit_bytes`, `expire_at`, `status`).
-- When a reseller creates a user `U` across panels `[P1, P2, P3]`:
-  1. SubMix creates a master record in `sub_users` with a unique `sub_token`.
-  2. SubMix concurrently calls `CreateUser` on `P1`, `P2`, `P3` via the `PanelProvider` interface.
-  3. Each panel mapping is stored in `user_panel_accounts` with `sync_status` (`synced`, `pending`, `error`).
-  4. **Partial Failure Handling:** If `P1` and `P2` succeed and `P3` fails/times out, `P1` and `P2` remain active so the unified sub link works immediately, while `P3` is marked `pending`/`error` for automatic retry by the background sync worker.
-- **Traffic Aggregation & Enforcement:**
-  - The background sync worker polls `GetUserTraffic` on each mapped panel, computes `delta_bytes = max(0, current_panel_used - last_synced_used)` (handling panel traffic resets safely), and adds `delta_bytes` to `sub_users.used_bytes`.
-  - **Billing:** `delta_bytes * panel_rate` is deducted atomically via the immutable `wallet_ledger` table.
-  - **Enforcement:** When `sub_users.used_bytes >= sub_users.data_limit_bytes` (if > 0), or `now() > expire_at`, or the reseller's wallet exceeds their negative grace limit, SubMix **disables the user on ALL mapped panels**.
+### A. Multi-Panel User Sync Engine (`backend/internal/service/sync.go`)
+- **MixPanels is the Source of Truth** for user limits (`data_limit_bytes`, `expire_at`, `status`).
+- **Unified Username Resolution (`resolveFinalUsername`):**
+  - Before creating a `sub_user`, MixPanels resolves the final username **once** using:
+    1. The reseller's personal rule (`system_settings` key `username_rule_<accountID>`), or
+    2. The SuperAdmin global default (`system_settings` key `username_rule_global`), or
+    3. Default `{ suffix_mode: "random4" }`.
+  - Supported `suffix_mode` values: `random4` (`_a7f2`), `random_digits` (`_4821`), `custom` (fixed `suffix_value`), `none`.
+  - The **exact same resolved username** is saved in `sub_users.username` AND sent to **every** supplier panel (no per-panel divergent suffixes).
+- **Concurrent Creation & Partial Failure Handling:**
+  - `CreateUser` runs concurrently across selected panels; mappings are stored in `user_panel_accounts` (`sync_status`: `synced`, `pending`, `error`).
+  - Partial failures leave successful panels active so `/sub/{token}` works immediately; failed panels retry via the background worker.
+- **Traffic Aggregation & Soft-Unlink Archival:**
+  - Worker computes `delta_bytes = max(0, current_panel_used - last_synced_used)` (safe against panel resets) and adds to `sub_users.used_bytes` and `lifetime_used_bytes`.
+  - **Soft-Unlink (`007_archive_panel_accounts.sql`):** Removing a panel deletes the remote user on that panel, adds `last_synced_used_bytes` into `archived_used_bytes`, and sets `is_active = FALSE` so historical consumption is never lost.
+- **Enforcement:** When `used_bytes >= data_limit_bytes` (if `> 0`), `now() > expire_at`, or wallet drops past the negative grace limit, MixPanels disables the user on all mapped panels.
 
 ### B. Panel Adapter Interface (`backend/internal/panels/provider.go`)
-All panel integrations MUST implement `PanelProvider`:
+All adapters implement `PanelProvider`:
 - `Type() string` (`"3x-ui"`, `"marzban"`, `"pasarguard"`)
 - `TestConnection(ctx) error`
 - `ListInbounds(ctx) ([]InboundInfo, error)`
@@ -56,105 +88,211 @@ All panel integrations MUST implement `PanelProvider`:
 - `SetUserEnabled(ctx, remoteID string, enabled bool) error`
 - `GetSubscriptionConfigs(ctx, subURL string, remoteID string) ([]string, error)`
 
-### C. Panel-Specific Quirks (Important!)
-1. **3x-ui (MHSanaei):**
-   - Auth: `POST /login` -> stores `session` cookie (or `3x-ui` cookie), OR `Authorization: Bearer <token>` when `auth_type == "token"`.
-   - Endpoints (v2.x with automatic v3.x+ fallback):
-     - v2.x: `/panel/api/inbounds/list`, `/panel/api/inbounds/addClient`, `/panel/api/inbounds/updateClient/{uuid}`, `/panel/api/inbounds/{inboundId}/delClient/{uuid}`, `/panel/api/inbounds/getClientTraffics/{email}`.
-     - v3.x+ (on 404 fallback): `/panel/api/clients/add` (expects `{"inboundIds": [id], "client": {...}}`), `/panel/api/clients/update/{email}`, `/panel/api/clients/bulkDel`, `/panel/api/clients/traffic/{email}`.
-   - Quirks: `tgId` must be integer `0` (not `""`) for v3.x+ compatibility. `totalGB` is in **bytes**. `expiryTime` is Unix milliseconds (`0` = unlimited). `normalizeXUIBaseURL` strips accidental `/panel/api-docs` or `/panel` suffixes while preserving panel subpaths.
-2. **Marzban:**
-   - Auth: `POST /api/admin/token` (`application/x-www-form-urlencoded` with `username`, `password`) -> Bearer JWT.
-   - Endpoints: `GET /api/inbounds`, `POST /api/user`, `GET /api/user/{username}`, `PUT /api/user/{username}`, `DELETE /api/user/{username}`.
-   - Quirks: `expire` is Unix seconds (`0` = unlimited). `data_limit` is in bytes. `proxies` & `inbounds` maps define protocols/tags.
-3. **PasarGuard:**
-   - Auth: `POST /api/admin/token` (`application/x-www-form-urlencoded`) or static API Key (`Authorization: Bearer <token>`).
-   - Endpoints: `GET /api/groups/simple` (or `/api/groups`, supporting both direct array and wrapped `{groups/items/data}` responses), `POST /api/user`, `GET /api/user/{username}`, `PUT /api/user/{username}`, `DELETE /api/user/{username}`.
-   - Quirks: PasarGuard serves its web UI under a `DASHBOARD_PATH` subpath (e.g. `/hub`), while `/api/*` lives at the domain origin (`https://host/api/...`). The adapter automatically strips dashboard subpaths on `405`/`404`. `group_ids` is required for the user to receive proxy configs (defaults to `InboundID` or the first available group).
+### C. Panel-Specific Quirks
+1. **3x-ui (MHSanaei) — `xui.go`:**
+   - Auth: `POST /login` (cookie) OR `Authorization: Bearer <token>`.
+   - v2.x endpoints with automatic v3.x+ 404 fallback (`/panel/api/inbounds/*` → `/panel/api/clients/*`).
+   - `tgId` must be integer `0` (not `""`). `totalGB` is in **bytes**. `expiryTime` is Unix ms (`0` = unlimited).
+2. **Marzban — `marzban.go`:**
+   - Auth: `POST /api/admin/token` (`application/x-www-form-urlencoded`) → Bearer JWT.
+   - `expire` is Unix seconds (`0` = unlimited); `data_limit` is in bytes.
+3. **PasarGuard — `pasarguard.go`:**
+   - Dashboard often lives under a subpath (e.g., `/hub`) while `/api/*` lives at domain origin.
+   - `authenticate` preserves **`POST` method across `301`/`302`/`303` redirects** (preventing Go's default `POST` → `GET` downgrade that caused FastAPI `405 Method Not Allowed`).
+   - Tries `/api/admin/token` and `/api/token` on both `baseURL` and `originOf(baseURL)`, with `application/json` fallback on `405`/`415`/`422`.
+   - `group_ids` is required so created users receive configs.
 
-### D. Security Rules
-- **Credentials Encryption:** All panel passwords, API keys, and tokens are encrypted at rest using **AES-256-GCM** (`AES_ENCRYPTION_KEY`, 32-byte hex/base64) before storing in PostgreSQL. Never return decrypted credentials in any API response.
-- **SSRF Protection:** Validate panel URLs to block loopback/link-local metadata IPs in production (configurable via `ALLOW_PRIVATE_PANEL_URLS=true` for local Docker testing).
-- **Immutable Ledger:** Never mutate wallet balances without inserting a corresponding row in `wallet_ledger` inside a `SERIALIZABLE` or `FOR UPDATE` PostgreSQL transaction.
+### D. Real V2Ray Ping & Hidden Info Configs
+- `Xray-core` is bundled inside `backend/Dockerfile`.
+- `ProbePanelConfigs` (`sync.go`) extracts real subscription configs into `cached_configs` and measures HTTP 204 delay (`cp.cloudflare.com/generate_204`) via a temporary Xray SOCKS5 instance (`xray_probe.go`, `config_probe.go`).
+- **Hidden Panel Configs (SuperAdmin):**
+  - Stored in `panels.panel_options.hidden_configs` (no extra DB migration).
+  - Endpoint: `PUT /api/panels/{id}/hidden-configs` (SuperAdmin only) saves hidden remarks (such as fake info labels like `👤 user · v4.1.5` or `☘️ 50.0 GB · 30`) and immediately recalculates `latency_ms` excluding them.
+  - `ProbePanelConfigs` skips hidden remarks when averaging `latency_ms`; `SupplierMarketplace.tsx` hides them from resellers.
+
+### E. Security Rules
+- Panel credentials encrypted at rest with **AES-256-GCM** (`AES_ENCRYPTION_KEY`, 32-byte hex/base64). Never return decrypted credentials in API responses.
+- SSRF guard blocks loopback/link-local IPs in production (`ALLOW_PRIVATE_PANEL_URLS=true` only for local dev).
+- Wallet mutations must always write a matching `wallet_ledger` row inside a transactional lock (`FOR UPDATE`).
 
 ---
 
-## 3. Tech Stack & Directory Layout
+## 4. Tech Stack & Directory Layout
 
-- **Backend:** Go 1.24 (Chi router, pgx/v5 for PostgreSQL, go-redis/v9 for Redis)
+- **Backend:** Go 1.24 (`chi/v5`, `pgx/v5`, `go-redis/v9`, bundled `Xray-core`)
 - **Database:** PostgreSQL 16 + Redis 7
-- **Frontend:** React 19 + TypeScript + Vite + Tailwind CSS
-- **Deployment:** Docker Compose (MacBook local dev & Ubuntu 24.04 production)
+- **Frontend:** React 19 + TypeScript + Vite + Tailwind CSS v4 + `lucide-react`
+- **Reverse Proxy / SSL:** Caddy 2 (`profiles: ["prod"]`, `on_demand_tls` via `GET /api/sub-domains/verify`)
 
-```
-submix/
-├── docker-compose.yml       # Full stack: postgres, redis, backend, frontend
-├── install.sh               # Ubuntu 24.04 one-command installer
-├── scripts/mixpanels-cli.sh # `mixpanels` CLI (update, logs, status, backup, restart)
+```text
+mixpanels/
+├── docker-compose.yml                  # postgres, redis, backend, frontend, caddy (prod profile)
+├── Caddyfile                           # Auto-SSL reverse proxy using on_demand_tls ask endpoint
+├── install.sh                          # Ubuntu 24.04 one-command installer (migrates legacy dirs/volumes)
+├── HANDOFF.md                          # This guide
+├── prototype-reseller-home.html        # Interactive RTL mobile/Mini-App HTML prototype
+├── scripts/
+│   └── mixpanels-cli.sh                # `mixpanels` CLI (incremental update, status, logs, restart, backup)
 ├── backend/
-│   ├── cmd/server/main.go
-│   ├── migrations/          # Embedded SQL migrations
+│   ├── Dockerfile                      # Go builder + Alpine + Xray-core
+│   ├── cmd/server/main.go              # HTTP server, worker, Telegram bot bootstrap & seed
+│   ├── migrations/                     # Embedded SQL migrations (001–017)
 │   └── internal/
-│       ├── api/             # REST handlers + /sub/{token} aggregator
+│       ├── api/
+│       │   ├── handlers.go             # Panels, users, bulk, hidden-configs, username-rule, jobs
+│       │   ├── auth_marketplace_handlers.go # Login, Register, Me, tiers, campaigns, apikeys, wallet
+│       │   ├── supplier_handlers.go    # Supplier stats, inline pricing, payouts
+│       │   ├── reseller_handlers.go    # Reseller stats, topups
+│       │   ├── hosts_handlers.go       # Reseller config rename/toggle/reorder (/api/reseller/hosts)
+│       │   ├── subdomains_handlers.go  # Subdomain rotation, panel_domain, Caddy ask endpoint
+│       │   ├── telegram_handlers.go    # Mini-App initData auth, bot settings, support tickets
+│       │   ├── announcements_handlers.go # Announcements CRUD, media upload/streaming, UI settings
+│       │   └── sub_template.go         # Persian RTL HTML subscription page (/sub/{token}) with QR
+│       ├── auth/                       # HS256 JWT, bcrypt, RBAC & X-API-Key middleware
+│       ├── bot/telegram.go             # Internal Telegram bot (uses telegram_miniapp_url if set)
 │       ├── config/
-│       ├── crypto/          # AES-256-GCM
+│       ├── crypto/                     # AES-256-GCM
 │       ├── db/
 │       ├── models/
-│       ├── panels/          # PanelProvider + 3x-ui, Marzban, PasarGuard
-│       ├── service/         # Sync engine, Sub aggregator, Wallet/Ledger
-│       └── worker/          # Background polling & retry worker
-└── frontend/                # React + Vite + TS dashboard
+│       ├── panels/                     # factory.go, provider.go, xui.go, marzban.go, pasarguard.go
+│       ├── service/                    # sync.go, wallet.go, marketplace.go, bulk_job.go, xray_probe.go, config_probe.go
+│       └── worker/                     # Background sync, billing & quality polling worker
+└── frontend/
+    ├── Dockerfile                      # Node 22 build + Nginx Alpine
+    ├── nginx.conf                      # Gzip + no-cache on index.html + 30d immutable /assets/
+    ├── index.html                      # RTL Vazirmatn + async telegram-web-app.js
+    └── src/
+        ├── App.tsx                     # Root shell, header (no hamburger), auth/agency request, Users, Admin, lazy routes
+        ├── index.css                   # Midnight Dark & clean Light Mode overrides, .mp-wave-card, .mp-btn-primary
+        ├── api/client.ts               # Typed REST client
+        └── components/
+            ├── MixPanelsLogo.tsx       # Brand SVG logo
+            ├── ResellerDashboard.tsx   # Seller home, wallet/announcement hero, Quick Start trigger, card-to-card topup
+            ├── SupplierDashboard.tsx   # Supplier KPIs, 7-day chart, inline price edit, payouts
+            ├── SupplierMarketplace.tsx # Suppliers & Groups tabs, 3 metric pills, expandable configs, edit group sheet
+            ├── MyHosts.tsx             # "ویرایش لینک‌ها" with Pointer Events touch drag-and-drop & On/Off switches
+            ├── QuickStartWizard.tsx    # 3-step onboarding wizard with tutorial video
+            ├── SupportView.tsx         # Telegram support CTA + quick ticket form + recent tickets
+            ├── AccountView.tsx         # Profile view, edit form (mandatory mobile), personal UsernameRuleCard
+            ├── UsernameRuleCard.tsx    # Reusable prefix/suffix username rule editor (global & personal)
+            └── AdminAnnouncementsCard.tsx # SuperAdmin announcements, media upload, UI text/video settings
 ```
 
 ---
 
-## 4. Local & Server Commands
+## 5. Database Migrations (`backend/migrations/`)
 
-### Local MacBook (Docker)
+| File | Purpose |
+| :--- | :--- |
+| `001_init.sql` | Core tables: `accounts`, `panels`, `sub_users`, `user_panel_accounts`, `usage_logs`, `wallet_ledger` |
+| `002_user_groups.sql` | `user_groups` for organizing reseller subscribers |
+| `003_lifetime_and_panel_groups.sql` | `lifetime_used_bytes` + `panel_groups` |
+| `004_bulk_jobs.sql` | `bulk_jobs` for async 1,000+ user bulk operations |
+| `005_auth_rbac.sql` | Auth/RBAC (`email`, `password_hash`, `role`) |
+| `006_marketplace_rules_and_apikeys.sql` | `commission_tiers`, `campaigns`, `api_keys` |
+| `007_archive_panel_accounts.sql` | Soft-unlink (`archived_used_bytes`, `is_active`) |
+| `008_ledger_rollup.sql` | `rollup_key` for ledger bucket rollups (`1h`) |
+| `009_payout_requests.sql` | `payout_requests` for supplier withdrawals |
+| `010_reseller_topups_and_metrics.sql` | `topup_requests`, `latency_ms`, `uptime_pct`, `is_recommended` |
+| `011_panel_cached_configs.sql` | `cached_configs` JSONB for real V2Ray config ping results |
+| `012_reseller_host_overrides.sql` | Per-reseller config rename/toggle/order overrides |
+| `013_sub_domains_rotation.sql` | `sub_domains` anti-filter rotation & `sub_users.sub_domain` |
+| `014_system_settings.sql` | Generic `system_settings (key, value, updated_at)` KV store (domains, Telegram, username rules, UI settings) |
+| `015_telegram_integration.sql` | Telegram bot/Mini-App columns & `support_tickets` |
+| `016_rename_seed_emails.sql` | Migrates seeded demo accounts from `@submix.local` to `@mixpanels.local` |
+| `017_announcements.sql` | `announcements` & PostgreSQL-backed `uploaded_media` |
+
+---
+
+## 6. Key `system_settings` Keys
+
+| Key | Purpose |
+| :--- | :--- |
+| `panel_domain` | Primary website & fallback subscription base URL (`https://panel.domain.ir`) |
+| `telegram_bot_token` | Telegram bot token |
+| `telegram_api_base` | Telegram Bot API base URL (set to Cloudflare Worker URL on Iran servers) |
+| `telegram_miniapp_url` | Dedicated Mini-App subdomain (`https://mini.domain.ir`) — allows enabling Cloudflare Proxy separately from the main domain; authorized in Caddy `VerifySubDomainCaddy` and prioritized by `internal/bot/telegram.go` |
+| `telegram_support_url` | Telegram support link shown in `SupportView` |
+| `username_rule_global` | SuperAdmin default JSON `{ prefix, suffix_mode, suffix_value }` |
+| `username_rule_<accountID>` | Per-reseller custom username rule override |
+| `marketplace_intro` | SuperAdmin-configurable intro text for `SupplierMarketplace` |
+| `quickstart_video_url` | SuperAdmin-configurable onboarding video URL for `QuickStartWizard` |
+
+---
+
+## 7. Local & Production Commands
+
+### Local MacBook (Docker Desktop)
 ```bash
-cp .env.example .env
+cd ~/Documents/mixpanels
+cp .env.example .env   # only on first setup; ensure POSTGRES_* uses mixpanels
 docker compose up -d --build
 # Frontend: http://localhost:3000
-# Backend API: http://localhost:8080/api/health
+# Backend API: http://localhost:8081/api/health
 ```
 
-### Ubuntu 24.04 Server (One-Command Install & Update)
+### Ubuntu 24.04 Production Server
 ```bash
-# Install:
+# Fresh install / migrate legacy install:
 curl -sSL https://raw.githubusercontent.com/yuzservice/mixpanels/main/install.sh | sudo bash
-# Update:
-mixpanels update
+
+# Incremental update (rebuilds ONLY backend or frontend if changed):
+sudo mixpanels update
+
+# Other CLI commands:
+sudo mixpanels status
+sudo mixpanels logs backend
+sudo mixpanels restart
+sudo mixpanels backup
+```
+
+### Reset Panel Uptime & Quality Scores (if needed)
+```bash
+sudo docker exec mixpanels-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "UPDATE panels SET uptime_pct = 100.0, quality_score = 100.0, quality_status = '\''healthy'\'', penalty_rate = 0, last_error = '\'''\'';"'
 ```
 
 ---
 
-## 5. Changelog & Current Status
+## 8. Frontend & UX Conventions (Do Not Break)
 
-- **[2026-12-20] Phase 1 MVP Initialized & Verified:**
-  - Business rules locked in (Commission, Tiered Pricing, Quality Payout Penalty, Pay-as-you-go Wallet + Grace Limit, Campaigns).
-  - Stack chosen: Go + PostgreSQL + Redis + React/TS + Docker Compose.
-  - Verified `3x-ui` (v2 & v3, Bearer API token & cookie auth, inbound-based config fallback) and `PasarGuard` (origin API resolution from dashboard subpath, group-based user creation, v2rayNG URI aggregation).
-  - Added **Edit User Panel Access** (`PUT /api/users/{id}` with `sync_panels: true`), **Bulk User Actions** (`POST /api/users/bulk`), and **User Groups** (`002_user_groups.sql`, `/api/groups`).
-  - Added **Lifetime vs Current Traffic** (`lifetime_used_bytes` + `used_bytes`, no periodic auto-reset), **Manual Reset Traffic** (`/api/users/{id}/reset`), **Renew** (`/api/users/{id}/renew`), **Supplier Panel Groups** (`003_lifetime_and_panel_groups.sql`, `/api/panel-groups`), and **Edit Panel** (`PUT /api/panels/{id}`).
-  - Added **Async Bulk Job Engine** (`004_bulk_jobs.sql`, `POST /api/users/bulk-async`, `GET /api/jobs/{id}`) with 5-worker bounded pool and `scope` (`selected` | `group` | `all`) for 1,000+ user operations without HTTP timeouts or panel overload.
-- **[2026-12-21] Phase 2 Marketplace Complete:**
-  - **Auth & RBAC (`005_auth_rbac.sql`, `internal/auth`):** HS256 JWT + bcrypt password hashing, `/api/auth/login`, `/api/auth/register`, `/api/auth/me`, role-scoped `Panels`, `Users`, `Wallet`, and `Admin` views. Seeded demo accounts: `admin@submix.local` (`admin123`), `supplier@submix.local` (`supplier123`), `yuz@submix.local` (`reseller123`).
-  - **Financial & Quality Rules (`006_marketplace_rules_and_apikeys.sql`, `internal/service/marketplace.go`):** SuperAdmin-managed `commission_tiers` (volume-based), `campaigns` (SubMix commission discount), and automated `EvaluatePanelQuality` + `penalty_rate` (Penalty on Supplier Payout + degraded/down status).
-  - **Bot API Keys (`X-API-Key`):** `api_keys` table + `POST /api/apikeys` + `RequireAuthOrAPIKey` middleware for `yuz`, `wolf`, and `hiworld` Telegram bots.
-  - **Soft-Unlink Panel Archival (`007_archive_panel_accounts.sql`):** Removing a panel from a user deletes the remote user on that panel but archives `archived_used_bytes += last_synced_used_bytes` and sets `is_active = FALSE` in `user_panel_accounts` (preserving `usage_logs` and enabling accurate `Active + Previous` per-panel consumption if the panel is later re-added).
-  - **15-Minute Wallet Ledger Rollup (`008_ledger_rollup.sql`):** `wallet_balance` updates in real time every sync tick (`SYNC_INTERVAL_SECONDS=300`, i.e., 5 minutes), while `wallet_ledger` rolls up `usage_charge` and `commission` entries into 15-minute buckets per `(account_id, entry_type, panel_id)` via `rollup_key`. Granular per-tick records remain in `usage_logs`.
-  - **Professional Supplier Dashboard & Payouts (`009_payout_requests.sql`, `SupplierDashboard.tsx`):** Persian RTL + Vazirmatn UI, Supplier KPI cards, 7-day traffic/revenue chart, commission tier progress bar, inline quick price editing (`PATCH /api/panels/{id}/price`), per-panel active user & sales stats (`/api/supplier/stats`), and full withdrawal/payout request workflow (`USDT TRC20` / `Sheba` / `Card`) with SuperAdmin approval/refund (`/api/admin/payouts`).
-  - **Professional Reseller Dashboard, Topups & Filterable Marketplace (`010_reseller_topups_and_metrics.sql`, `ResellerDashboard.tsx`):** Reseller KPIs (`/api/reseller/stats`), wallet topup requests (`POST /api/reseller/topups` + `/api/admin/topups`), filterable/sortable supplier marketplace (showing supplier brand, panel type, `cached_inbounds`, price/GB, quality score, `latency_ms`, `uptime_pct`), personal & SuperAdmin-recommended `panel_groups` (`is_recommended`), and group-first user creation UI.
-  - **Real V2Ray Config Ping (`011_panel_cached_configs.sql`, `xray_probe.go`, `config_probe.go`):** `Xray-core` is bundled in `backend/Dockerfile`; `EvaluatePanelQuality` & `TestPanel` extract real subscription configs (`cached_configs`) and measure end-to-end V2Ray HTTP 204 delay (`cp.cloudflare.com/generate_204`) via a temporary Xray SOCKS5 instance (no raw API HTTP latency).
-  - **Dedicated Supplier Marketplace, My Hosts & PasarGuard-Style Users UI (`012_reseller_host_overrides.sql`, `SupplierMarketplace.tsx`, `MyHosts.tsx`):** Separated `SupplierMarketplace` tab with compact expandable config previews + `PUT /api/panel-groups/{id}` group editor; added `MyHosts` (`GET/PUT /api/reseller/hosts`) to rename, toggle, and reorder configs per reseller (supporting `{USERNAME}`, `{DATA_LEFT}`, `{DAYS_LEFT}` placeholders in `BuildUnifiedSubscription`); upgraded `Users` tab to PasarGuard-style table + modal creation + panel-group-first editing; switched `wallet_ledger` rollup to `1h` buckets while keeping 5-minute billing sync.
-  - **Anti-Filter Subdomain Rotation & Auto-SSL (`013_sub_domains_rotation.sql`, `subdomains_handlers.go`, `Caddyfile`):** SuperAdmin manages `sub_domains` (`max_users` default `100`); `CreateMultiPanelUser` rotates across active subdomains (`sub_users.sub_domain`); `POST /api/admin/sub-domains/{id}/rotate` migrates users off filtered domains; Caddy (`profiles: ["prod"]`) auto-provisions Let's Encrypt SSL via `on_demand_tls` (`GET /api/sub-domains/verify`), and `install.sh` / `scripts/submix-cli.sh` preserve `--profile prod`.
-- **[2026-12-23] Announcements, Media Upload, Quick Start Wizard & Marketplace Redesign:**
-  - **Announcements & Media (`017_announcements.sql`, `announcements_handlers.go`):** Added `announcements` and PostgreSQL-backed `uploaded_media` tables; SuperAdmin CRUD (`/api/admin/announcements`), image/video upload (`POST /api/admin/media`, max 25MB), public media streaming (`GET /api/media/{id}`), and UI settings (`/api/settings/ui`, `/api/settings/brand-name`, `/api/admin/settings/ui`) for `marketplace_intro` and `quickstart_video_url`.
-  - **Reseller Dashboard (`ResellerDashboard.tsx`):** Unified wallet + embedded important announcement hero card with full-detail announcement modal (supports image/video and next/prev navigation), plus top `آموزش و راه‌اندازی` button opening Quick Start.
-  - **Quick Start Wizard (`QuickStartWizard.tsx`):** Added 3-step onboarding flow with SuperAdmin-configurable tutorial video at top, supplier group builder, general settings (brand display name in sub title + strict alphanumeric prefix frame without `_` + default GB), and first user creation.
-  - **Supplier Marketplace (`SupplierMarketplace.tsx`):** Redesigned to match Quick Start Step 1 (single clean card, SuperAdmin-configurable intro text with no admin badge shown to users, compact selectable panel rows, expandable specs & configs drawer).
-  - **SuperAdmin UI (`AdminAnnouncementsCard.tsx`):** Full announcements management with media upload, plus `marketplace_intro` and `quickstart_video_url` editor.
-  - **Quality Penalty Removed:** Removed `penalty_rate` payout deduction, API field exposure, and UI badges (`sync.go`, `handlers.go`, `models.go`, `client.ts`, `SupplierDashboard.tsx`, `App.tsx`); marketplace ranking and status indicators remain active.
-  - **Elevated Dark Mode (`index.css`):** Upgraded dark theme to Midnight Indigo-Slate with ambient radial glows and adapted `.soft-card`/light utility classes for full parity across Dark & Light modes.
-- **Next Phases (Planned):**
-  - Phase 3: Payment Gateway / Crypto (USDT) auto-topup.
+- **Header:** No hamburger menu on mobile. Show logo + `MixPanels` + role badge on the right (no user name/email subtitle in header), and **Theme Toggle** + **User Avatar Dropdown (`اطلاعات حساب کاربری` / `کیف پول` / `خروج از حساب`)** on the left.
+- **Toast / Notifications:** Always render `banner` as a fixed top floating toast (`z-[120]`) with a close button so errors are visible above modals.
+- **Light & Dark Mode Parity (`frontend/src/index.css`):**
+  - Any new `bg-slate-900/*` or `bg-slate-950/*` opacity variant used on cards MUST have a matching override in `html.light`.
+  - `.mp-btn-primary` and `.mp-wave-card` text (`h2`, `h3`, `p`, `.text-sky-100`, `.text-white`) must stay `#ffffff !important` in light mode while white CTA buttons inside `.mp-wave-card` keep dark indigo text (`#4338ca`).
+- **Touch Drag & Drop (`MyHosts.tsx`):** Use Pointer Events (`onPointerDown` + `touch-none` on the `⋮⋮` handle, global `pointermove`/`pointerup` with `document.elementFromPoint`) — HTML5 `draggable` alone does not work on mobile/Telegram Mini App WebViews.
+- **Performance:** Keep `telegram-web-app.js` `async` in `frontend/index.html` (blocked in Iran), keep `gzip on;` and `no-store, no-cache` on `index.html` in `frontend/nginx.conf` (prevents stale Telegram WebView cache), and keep route components lazy-loaded via `React.lazy`.
+- **QR Codes:** Separate **Sub Link & large QR modal** (`کپی ساب`) from **Configs modal** (`کانفیگ‌ها` with SVG `<QrCode />` icon popup per single config).
+
+---
+
+## 9. Changelog Summary
+
+- **[2026-12-20] Phase 1 MVP:** Go + PostgreSQL + Redis + React/TS + Docker Compose; `3x-ui` (v2/v3), `Marzban`, `PasarGuard` adapters; multi-panel sync, edit user panels, bulk actions, user groups, lifetime vs current traffic, supplier panel groups, async bulk jobs (`001`–`004`).
+- **[2026-12-21] Phase 2 Marketplace & Infrastructure:** RBAC JWT auth (`005`), commission tiers/campaigns/API keys (`006`), soft-unlink panel archival (`007`), ledger rollup (`008`), supplier dashboard & payouts (`009`), reseller topups & quality metrics (`010`), bundled `Xray-core` real V2Ray ping (`011`), `MyHosts` config overrides (`012`), anti-filter `sub_domains` rotation + Caddy Auto-SSL (`013`), `system_settings` (`014`), Telegram bot & Mini-App + support tickets (`015`), seed email rename to `@mixpanels.local` (`016`).
+- **[2026-12-22] Prototype Parity, Performance & Multi-Domain:**
+  - Renamed local workspace to `/Users/rezasoltani/Documents/mixpanels` and updated `.env` to `mixpanels`.
+  - Mobile header cleanup (no hamburger, user avatar dropdown, removed header subtitle), `فروشنده` terminology, `گیگ` units, `ویرایش لینک‌ها` pointer-event drag-and-drop & On/Off switches, card-to-card topup form, mandatory mobile in Account/Agency Request UI, ceiling price invoice + expandable panel rates, separated large QR modals, and redesigned Persian RTL `sub_template.go`.
+  - Separate Mini-App domain support (`telegram_miniapp_url` in SuperAdmin, bot, and Caddy `VerifySubDomainCaddy`).
+  - `/usr/bin/mixpanels` symlink for `sudo` `secure_path` + incremental `mixpanels update` (`git diff` per service + `DOCKER_BUILDKIT=1`).
+  - Load optimizations (`async` Telegram script, Nginx `gzip`, `no-cache` on `index.html`, `React.lazy`).
+  - Light-mode CSS parity fixes (`/75`, `/90`, `.mp-btn-primary`, `.mp-wave-card`).
+  - SuperAdmin **hide info/timeout panel configs** (`PUT /api/panels/{id}/hidden-configs`, excluded from `latency_ms` and marketplace).
+  - Bug fixes: floating toast `z-[120]` above modals, PasarGuard `405` redirect/path/JSON auth fix, and unified username prefix/suffix rules (`UsernameRuleCard.tsx`, `/api/settings/username-rule`).
+- **[2026-12-23] Announcements, Media Upload, Quick Start Wizard & Marketplace Redesign (`d784656`):**
+  - Announcements & PostgreSQL-backed media upload (`017_announcements.sql`, `AdminAnnouncementsCard.tsx`, `/api/admin/media`, `/api/media/{id}`, `/api/settings/ui`, `/api/settings/brand-name`).
+  - Unified wallet + announcement hero on `ResellerDashboard.tsx` with `آموزش و راه‌اندازی` trigger.
+  - 3-step `QuickStartWizard.tsx` with configurable tutorial video, group builder, brand/prefix setup, and first user creation.
+  - Streamlined `SupplierMarketplace.tsx` matching Quick Start Step 1.
+  - Removed quality payout penalty (`penalty_rate` deduction removed; ranking & status badges kept).
+  - Elevated Midnight Indigo-Slate dark mode parity in `index.css`.
+
+---
+
+## 10. Pending / Optional Backend Decisions
+
+1. **Persist Profile & Mandatory Mobile in DB:** `AccountView.tsx` and the Agency Request signup form currently validate mobile (`09xxxxxxxxx`) and store profile edits in `localStorage`. Add `mobile` / `telegram_id` columns on `accounts` + `PUT /api/auth/profile` if server-side persistence is desired.
+2. **Agency Request Approval Workflow:** Decide whether new registrations stay instant-active or enter a `pending_approval` state reviewed by SuperAdmin.
+3. **Configurable Card-to-Card Destination:** Move the sample destination card number/owner in `ResellerDashboard.tsx` to SuperAdmin `system_settings`.
+4. **Live Online User Count:** Sync active/online status from supplier panel APIs if real-time online counts are needed in the Users header KPI card.
+5. **Phase 3:** Payment Gateway / automated crypto (`USDT`) top-up.
