@@ -136,7 +136,7 @@ export default function AdminAnnouncementsCard({ onNotify }: Props) {
           </div>
           <div>
             <h3 className="text-sm font-bold text-white">مدیریت اطلاعیه‌های مهم (با آپلود مدیا)</h3>
-            <p className="text-[11px] text-slate-400">در کارت کیف پول داشبورد فروشنده نمایش داده می‌شود و با کلیک متن کامل و مدیا باز می‌شود.</p>
+            <p className="text-[11px] text-slate-400">در کارت کیف پول داشبورد همکار فروش نمایش داده می‌شود و با کلیک متن کامل و مدیا باز می‌شود.</p>
           </div>
         </div>
 

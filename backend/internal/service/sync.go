@@ -568,7 +568,20 @@ func (s *SyncService) SyncUserTraffic(ctx context.Context, userID string) (*mode
 				campaignDisc := s.marketplace.GetActiveCampaignDiscount(ctx)
 
 				resRate := 0.08
-				if resellerAcc != nil {
+				var grpRate float64
+				grpErr := s.pool.QueryRow(ctx, `
+					SELECT rg.profit_rate
+					FROM accounts a
+					JOIN reseller_groups rg ON rg.id = a.reseller_group_id
+					WHERE a.id = $1
+				`, user.ResellerID).Scan(&grpRate)
+				if grpErr == nil {
+					resRate = grpRate
+				} else if defErr := s.pool.QueryRow(ctx, `
+					SELECT profit_rate FROM reseller_groups WHERE is_default = TRUE LIMIT 1
+				`).Scan(&grpRate); defErr == nil {
+					resRate = grpRate
+				} else if resellerAcc != nil {
 					resRate = s.marketplace.GetTierRate(ctx, "reseller", resellerAcc.TotalConsumedBytes, resellerAcc.CommissionRate)
 				}
 				resRate = resRate * (1.0 - campaignDisc)

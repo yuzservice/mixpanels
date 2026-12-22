@@ -15,6 +15,8 @@ type Account struct {
 	CommissionRate      float64   `json:"commission_rate"`
 	TotalConsumedBytes  int64     `json:"total_consumed_bytes"`
 	QualityScore        float64   `json:"quality_score"`
+	ResellerGroupID     string    `json:"reseller_group_id,omitempty"`
+	ResellerGroupName   string    `json:"reseller_group_name,omitempty"`
 	IsActive            bool      `json:"is_active"`
 	CreatedAt           time.Time `json:"created_at"`
 }

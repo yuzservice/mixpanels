@@ -33,7 +33,7 @@
 
 ### Locked-in Business Rules (Do Not Violate)
 1. **Terminology (Persian UI):**
-   - Always use **`فروشنده`** (never `خرده‌فروش`) for the reseller role in user-facing UI.
+   - Always use **`همکار فروش`** (never `خرده‌فروش` or `فروشنده`) for the reseller role in user-facing UI.
    - Always use **`تامین‌کننده‌ها`** (not `ویترین پنل‌ها`) for the marketplace tab.
    - Always use **`ویرایش لینک‌ها`** (not `کانفینگ‌های من` or `هاست‌های من`) for the config rename/reorder page so sellers do not confuse it with the Users page.
    - Use Persian **`گیگ`** (not `GB`) in user-facing UI labels, and `/` as the thousands separator for Toman amounts where compact Persian formatting is used (e.g., `۱۵/۰۰۰ تومان`).
@@ -201,6 +201,7 @@ mixpanels/
 | `015_telegram_integration.sql` | Telegram bot/Mini-App columns & `support_tickets` |
 | `016_rename_seed_emails.sql` | Migrates seeded demo accounts from `@submix.local` to `@mixpanels.local` |
 | `017_announcements.sql` | `announcements` & PostgreSQL-backed `uploaded_media` |
+| `018_reseller_groups.sql` | `reseller_groups` (`profit_rate`, `is_default`, `features` JSONB) & `accounts.reseller_group_id` |
 
 ---
 
@@ -286,6 +287,7 @@ sudo docker exec mixpanels-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRE
   - Streamlined `SupplierMarketplace.tsx` matching Quick Start Step 1.
   - Removed quality payout penalty (`penalty_rate` deduction removed; ranking & status badges kept).
   - Elevated Midnight Indigo-Slate dark mode parity in `index.css`.
+  - **Reseller Groups & Profit Margin (`018_reseller_groups.sql`, `reseller_groups_handlers.go`, `AdminResellerGroupsCard.tsx`):** SuperAdmin creates/edits `reseller_groups` with `profit_rate` (added on top of supplier `baseCost` in `sync.go` billing, with `is_default` fallback) and assigns reseller accounts to groups. Renamed reseller role UI terminology across the entire app from `فروشنده` to **`همکار فروش`**.
 
 ---
 

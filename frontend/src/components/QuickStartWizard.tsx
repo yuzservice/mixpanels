@@ -206,7 +206,7 @@ export default function QuickStartWizard({ panels, panelGroups, onNotify, onRefr
           </button>
         </div>
         <div>
-          <h2 className="text-base font-extrabold leading-snug">راه‌اندازی گام‌به‌گام پنل فروشنده</h2>
+          <h2 className="text-base font-extrabold leading-snug">راه‌اندازی گام‌به‌گام پنل همکار فروش</h2>
           <p className="text-[11px] text-sky-100 mt-0.5">
             {step === 1 && 'مرحله ۱ از ۳: انتخاب تامین‌کننده‌ها و ساخت اولین گروه ضدقطعی'}
             {step === 2 && 'مرحله ۲ از ۳: تنظیم نام برند، پیشوند و پیش‌فرض‌های فروش'}
@@ -424,7 +424,7 @@ export default function QuickStartWizard({ panels, panelGroups, onNotify, onRefr
                 </span>
               </div>
               <p className="text-[10.5px] text-slate-500 leading-relaxed">
-                این کلمه فقط به‌صورت خودکار قبل از نام هر مشتری قرار می‌گیرد تا کاربران شما با دیگر فروشنده‌ها قاطی نشوند. نیازی به وارد کردن <span className="font-mono font-bold text-slate-700">_</span> نیست.
+                این کلمه فقط به‌صورت خودکار قبل از نام هر مشتری قرار می‌گیرد تا کاربران شما با دیگر همکاران فروش قاطی نشوند. نیازی به وارد کردن <span className="font-mono font-bold text-slate-700">_</span> نیست.
               </p>
             </div>
 

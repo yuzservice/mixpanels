@@ -99,6 +99,8 @@ export interface WalletAccount {
   commission_rate: number;
   total_consumed_bytes: number;
   quality_score: number;
+  reseller_group_id?: string;
+  reseller_group_name?: string;
   is_active: boolean;
 }
 
@@ -259,6 +261,17 @@ export interface UISettings {
   marketplace_intro: string;
   quickstart_video_url: string;
   reseller_brand_name: string;
+}
+
+export interface ResellerGroup {
+  id: string;
+  name: string;
+  description: string;
+  profit_rate: number;
+  is_default: boolean;
+  members_count: number;
+  created_at: string;
+  updated_at: string;
 }
 
 export function getStoredToken(): string {
@@ -438,5 +451,18 @@ export const api = {
     req<{ marketplace_intro: string; quickstart_video_url: string }>('/api/admin/settings/ui', {
       method: 'PUT',
       body: JSON.stringify(payload),
+    }),
+
+  adminListResellerGroups: () => req<ResellerGroup[]>('/api/admin/reseller-groups').then((d) => d || []),
+  adminCreateResellerGroup: (payload: { name: string; description?: string; profit_rate: number; is_default?: boolean }) =>
+    req<ResellerGroup>('/api/admin/reseller-groups', { method: 'POST', body: JSON.stringify(payload) }),
+  adminUpdateResellerGroup: (id: string, payload: { name: string; description?: string; profit_rate: number; is_default?: boolean }) =>
+    req<ResellerGroup>('/api/admin/reseller-groups/' + id, { method: 'PUT', body: JSON.stringify(payload) }),
+  adminDeleteResellerGroup: (id: string) =>
+    req('/api/admin/reseller-groups/' + id, { method: 'DELETE' }),
+  adminAssignResellerGroup: (accountId: string, reseller_group_id: string) =>
+    req('/api/admin/accounts/' + accountId + '/reseller-group', {
+      method: 'PUT',
+      body: JSON.stringify({ reseller_group_id }),
     }),
 };

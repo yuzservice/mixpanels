@@ -155,6 +155,11 @@ func NewRouter(
 
 			r.Get("/admin/accounts", h.AdminListAccounts)
 			r.Put("/admin/accounts/{id}", h.AdminUpdateAccount)
+			r.Put("/admin/accounts/{id}/reseller-group", h.AdminAssignResellerGroup)
+			r.Get("/admin/reseller-groups", h.AdminListResellerGroups)
+			r.Post("/admin/reseller-groups", h.AdminCreateResellerGroup)
+			r.Put("/admin/reseller-groups/{id}", h.AdminUpdateResellerGroup)
+			r.Delete("/admin/reseller-groups/{id}", h.AdminDeleteResellerGroup)
 			r.Post("/admin/tiers", h.AdminCreateTier)
 			r.Delete("/admin/tiers/{id}", h.AdminDeleteTier)
 			r.Post("/admin/campaigns", h.AdminCreateCampaign)

@@ -41,6 +41,7 @@ const SupportView = lazy(() => import('./components/SupportView'));
 const AccountView = lazy(() => import('./components/AccountView'));
 const QuickStartWizard = lazy(() => import('./components/QuickStartWizard'));
 const AdminAnnouncementsCard = lazy(() => import('./components/AdminAnnouncementsCard'));
+const AdminResellerGroupsCard = lazy(() => import('./components/AdminResellerGroupsCard'));
 import UsernameRuleCard from './components/UsernameRuleCard';
 import {
   api,
@@ -86,7 +87,7 @@ function formatBytes(bytes: number): string {
 function roleLabel(role: string): string {
   if (role === 'superadmin') return 'سوپرادمین';
   if (role === 'supplier') return 'تامین‌کننده';
-  return 'فروشنده';
+  return 'همکار فروش';
 }
 
 function statusLabel(status: string): string {
@@ -733,7 +734,7 @@ export default function App() {
                         : 'border-slate-700 bg-slate-950 text-slate-400'
                     }`}
                   >
-                    <div className="text-xs font-extrabold">فروشنده</div>
+                    <div className="text-xs font-extrabold">همکار فروش</div>
                     <div className="text-[10px] opacity-75 mt-0.5">خرید ترافیک و فروش اشتراک</div>
                   </button>
                   <button
@@ -790,7 +791,7 @@ export default function App() {
                     authRole === 'reseller' ? 'border-indigo-500 bg-indigo-500/15 text-indigo-300' : 'border-slate-700 bg-slate-950 text-slate-400'
                   }`}
                 >
-                  فروشنده
+                  همکار فروش
                 </button>
                 <button
                   type="button"
@@ -848,7 +849,7 @@ export default function App() {
                 onClick={() => quickLogin('yuz@mixpanels.local', 'reseller123')}
                 className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 py-2 text-emerald-300 hover:bg-emerald-500/20"
               >
-                فروشنده (Yuz)
+                همکار فروش (Yuz)
               </button>
             </div>
           </div>
@@ -2109,6 +2110,11 @@ export default function App() {
 
         {tab === 'admin' && me.role === 'superadmin' && (
           <div className="space-y-6">
+            <AdminResellerGroupsCard
+              accounts={adminAccounts}
+              onNotify={notify}
+              onRefreshAccounts={loadAll}
+            />
             <AdminAnnouncementsCard onNotify={notify} />
 
             {/* Telegram Bot & Mini App Settings */}
@@ -2177,7 +2183,7 @@ export default function App() {
             <UsernameRuleCard
               scope="global"
               title="قالب پیش‌فرض نام کاربری (عمومی)"
-              subtitle="اگر فروشنده تنظیم اختصاصی نداشته باشد، این قالب هم روی سایت خودمان و هم روی تمام پنل‌های تامین‌کننده یکسان اعمال می‌شود."
+              subtitle="اگر همکار فروش تنظیم اختصاصی نداشته باشد، این قالب هم روی سایت خودمان و هم روی تمام پنل‌های تامین‌کننده یکسان اعمال می‌شود."
               onNotify={notify}
             />
 

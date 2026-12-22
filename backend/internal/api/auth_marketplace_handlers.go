@@ -178,8 +178,13 @@ func (h *Handler) AdminListAccounts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rows, err := h.pool.Query(r.Context(), `
-		SELECT id, name, COALESCE(email, ''), role, wallet_balance, negative_grace_limit, commission_rate, total_consumed_bytes, quality_score, is_active, created_at
-		FROM accounts ORDER BY created_at ASC
+		SELECT a.id, a.name, COALESCE(a.email, ''), a.role, a.wallet_balance, a.negative_grace_limit,
+		       a.commission_rate, a.total_consumed_bytes, a.quality_score,
+		       COALESCE(a.reseller_group_id::text, ''), COALESCE(rg.name, ''),
+		       a.is_active, a.created_at
+		FROM accounts a
+		LEFT JOIN reseller_groups rg ON rg.id = a.reseller_group_id
+		ORDER BY a.created_at ASC
 	`)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
@@ -191,7 +196,9 @@ func (h *Handler) AdminListAccounts(w http.ResponseWriter, r *http.Request) {
 		var a models.Account
 		if err := rows.Scan(
 			&a.ID, &a.Name, &a.Email, &a.Role, &a.WalletBalance,
-			&a.NegativeGraceLimit, &a.CommissionRate, &a.TotalConsumedBytes, &a.QualityScore, &a.IsActive, &a.CreatedAt,
+			&a.NegativeGraceLimit, &a.CommissionRate, &a.TotalConsumedBytes, &a.QualityScore,
+			&a.ResellerGroupID, &a.ResellerGroupName,
+			&a.IsActive, &a.CreatedAt,
 		); err != nil {
 			writeError(w, http.StatusInternalServerError, err.Error())
 			return
