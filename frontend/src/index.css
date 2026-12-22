@@ -22,7 +22,7 @@
 
 .mp-wave-card {
   background: linear-gradient(135deg, #3730a3 0%, #4f46e5 45%, #0284c7 85%, #06b6d4 100%) !important;
-  box-shadow: 0 18px 36px -12px rgba(79, 70, 229, 0.42);
+  box-shadow: 0 20px 40px -12px rgba(79, 70, 229, 0.5);
   color: #ffffff !important;
 }
 
@@ -37,6 +37,202 @@
 
 .mp-btn-primary {
   background: linear-gradient(135deg, #4f46e5 0%, #0284c7 100%) !important;
+  box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.45);
+}
+
+.soft-card {
+  background-color: #ffffff;
+  border: 1px solid #eef2f7;
+  box-shadow: 0 2px 14px rgba(15, 23, 42, 0.04);
+}
+
+/* =====================================================================
+   Elevated Dark Theme — Rich Midnight Indigo-Slate (NOT flat pitch black)
+   ===================================================================== */
+html:not(.light) body {
+  background-color: #0d1426 !important;
+  background-image:
+    radial-gradient(ellipse 70% 45% at 15% -5%, rgba(79, 70, 229, 0.20), transparent 60%),
+    radial-gradient(ellipse 60% 40% at 90% 5%, rgba(14, 165, 233, 0.16), transparent 60%),
+    radial-gradient(ellipse 50% 40% at 50% 105%, rgba(16, 185, 129, 0.08), transparent 60%);
+  background-attachment: fixed;
+  color: #e2e8f0;
+}
+
+/* Soften harsh slate-950 / slate-900 backgrounds into rich layered navy surfaces */
+html:not(.light) .bg-slate-950,
+html:not(.light) .bg-slate-950\/50,
+html:not(.light) .bg-slate-950\/60,
+html:not(.light) .bg-slate-950\/70,
+html:not(.light) .bg-slate-950\/75,
+html:not(.light) .bg-slate-950\/80,
+html:not(.light) .bg-slate-950\/90 {
+  background-color: rgba(15, 23, 42, 0.72) !important;
+}
+
+html:not(.light) .bg-slate-900,
+html:not(.light) .bg-slate-900\/50,
+html:not(.light) .bg-slate-900\/60,
+html:not(.light) .bg-slate-900\/70,
+html:not(.light) .bg-slate-900\/75,
+html:not(.light) .bg-slate-900\/80,
+html:not(.light) .bg-slate-900\/90,
+html:not(.light) .bg-slate-900\/95 {
+  background-color: rgba(23, 33, 58, 0.88) !important;
+  box-shadow: 0 4px 20px -6px rgba(2, 6, 23, 0.45);
+}
+
+html:not(.light) .bg-slate-800,
+html:not(.light) .bg-slate-800\/30,
+html:not(.light) .bg-slate-800\/80 {
+  background-color: rgba(34, 48, 82, 0.85) !important;
+}
+
+html:not(.light) .border-slate-800,
+html:not(.light) .border-slate-800\/70,
+html:not(.light) .border-slate-800\/80,
+html:not(.light) .border-slate-700 {
+  border-color: rgba(99, 125, 179, 0.24) !important;
+}
+
+html:not(.light) .divide-slate-800\/70 > :not(:last-child) {
+  border-color: rgba(99, 125, 179, 0.20) !important;
+}
+
+/* Adapt .soft-card and prototype-mirrored light utility classes inside Dark Mode */
+html:not(.light) .soft-card {
+  background: linear-gradient(180deg, rgba(26, 38, 66, 0.94) 0%, rgba(20, 30, 54, 0.94) 100%) !important;
+  border-color: rgba(99, 125, 179, 0.25) !important;
+  box-shadow: 0 8px 28px -10px rgba(2, 6, 23, 0.55);
+  color: #e2e8f0;
+}
+
+html:not(.light) .bg-\[\#F8FAFC\] {
+  background-color: rgba(16, 25, 46, 0.82) !important;
+}
+
+html:not(.light) .bg-white:not(.mp-wave-card *),
+html:not(.light) .bg-white\/70:not(.mp-wave-card *),
+html:not(.light) .bg-white\/80:not(.mp-wave-card *) {
+  background-color: rgba(28, 40, 70, 0.92) !important;
+}
+
+/* Keep white CTA buttons inside gradient cards crisp */
+html:not(.light) .mp-wave-card .bg-white {
+  background-color: #ffffff !important;
+  color: #4338ca !important;
+}
+
+html:not(.light) .bg-slate-50,
+html:not(.light) .bg-slate-100 {
+  background-color: rgba(34, 48, 82, 0.78) !important;
+}
+
+html:not(.light) .bg-indigo-50,
+html:not(.light) .bg-indigo-50\/70,
+html:not(.light) .bg-indigo-50\/80,
+html:not(.light) .bg-indigo-50\/90 {
+  background-color: rgba(79, 70, 229, 0.18) !important;
+}
+
+html:not(.light) .bg-sky-50,
+html:not(.light) .bg-sky-50\/70,
+html:not(.light) .bg-sky-50\/80 {
+  background-color: rgba(14, 165, 233, 0.16) !important;
+}
+
+html:not(.light) .bg-emerald-50,
+html:not(.light) .bg-emerald-50\/70 {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+}
+
+html:not(.light) .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.16) !important;
+}
+
+html:not(.light) .bg-rose-50 {
+  background-color: rgba(244, 63, 94, 0.16) !important;
+}
+
+html:not(.light) .border-slate-100,
+html:not(.light) .border-slate-200,
+html:not(.light) .border-slate-200\/70,
+html:not(.light) .border-slate-200\/80,
+html:not(.light) .border-slate-300 {
+  border-color: rgba(99, 125, 179, 0.25) !important;
+}
+
+html:not(.light) .border-indigo-100,
+html:not(.light) .border-indigo-200,
+html:not(.light) .border-indigo-300,
+html:not(.light) .border-indigo-400 {
+  border-color: rgba(129, 140, 248, 0.42) !important;
+}
+
+html:not(.light) .border-sky-100,
+html:not(.light) .border-sky-200 {
+  border-color: rgba(56, 189, 248, 0.35) !important;
+}
+
+html:not(.light) .text-slate-900,
+html:not(.light) .text-slate-800 {
+  color: #f1f5f9 !important;
+}
+
+html:not(.light) .text-slate-700,
+html:not(.light) .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+
+html:not(.light) .text-slate-500 {
+  color: #94a3b8 !important;
+}
+
+html:not(.light) .text-indigo-700:not(.mp-wave-card *),
+html:not(.light) .text-indigo-800:not(.mp-wave-card *),
+html:not(.light) .text-indigo-900:not(.mp-wave-card *),
+html:not(.light) .text-indigo-600:not(.mp-wave-card *) {
+  color: #a5b4fc !important;
+}
+
+html:not(.light) .text-sky-700:not(.mp-wave-card *),
+html:not(.light) .text-sky-800:not(.mp-wave-card *) {
+  color: #7dd3fc !important;
+}
+
+html:not(.light) .text-emerald-700:not(.mp-wave-card *),
+html:not(.light) .text-emerald-600:not(.mp-wave-card *) {
+  color: #6ee7b7 !important;
+}
+
+html:not(.light) .text-amber-700:not(.mp-wave-card *) {
+  color: #fcd34d !important;
+}
+
+html:not(.light) .text-rose-500:not(.mp-wave-card *),
+html:not(.light) .text-rose-600:not(.mp-wave-card *),
+html:not(.light) .text-rose-700:not(.mp-wave-card *) {
+  color: #fda4af !important;
+}
+
+html:not(.light) input,
+html:not(.light) select,
+html:not(.light) textarea {
+  background-color: rgba(15, 23, 42, 0.78) !important;
+  color: #f1f5f9 !important;
+  border-color: rgba(99, 125, 179, 0.32) !important;
+}
+
+html:not(.light) input::placeholder,
+html:not(.light) textarea::placeholder {
+  color: #64748b !important;
+}
+
+html:not(.light) input:focus,
+html:not(.light) select:focus,
+html:not(.light) textarea:focus {
+  border-color: rgba(129, 140, 248, 0.75) !important;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.16);
 }
 
 /* Light Theme (PasarGuard-inspired clean slate-50 + white surfaces) */

@@ -34,7 +34,6 @@ type Panel struct {
 	BaseURL         string          `json:"base_url"`
 	AuthType        string          `json:"auth_type"` // password | token
 	PricePerGB      float64         `json:"price_per_gb"`
-	PenaltyRate     float64         `json:"penalty_rate"`
 	QualityScore    float64         `json:"quality_score"`
 	QualityStatus   string          `json:"quality_status"`
 	LatencyMS       int             `json:"latency_ms"`

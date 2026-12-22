@@ -19,9 +19,9 @@
 2. **Tiered Pricing (پلکانی):**
    - Controlled exclusively by the **SubMix Super Admin**.
    - Higher traffic consumption reduces the platform commission rate for both suppliers and buyers.
-3. **Quality Penalty (جریمه افت کیفیت):**
+3. **Quality Monitoring (پایش کیفیت):**
    - Quality degradation does **not** raise prices for the buyer.
-   - Instead, it triggers a **Penalty on Payout** (higher SubMix commission / deduction from the supplier's payout), plus a visible **"Quality Drop / Risk" badge** and **lower ranking** in the marketplace list.
+   - Instead, it triggers a visible **"Quality Drop / Risk" status** and **lower ranking** in the marketplace list (no payout penalty deduction).
 4. **Payment & Wallet (Pay-as-you-go):**
    - **Wallet-first** & **Pay-as-you-go** (usage-based billing).
    - **Negative Balance Grace Limit (حد منفی):** When a reseller's wallet hits `0`, users are not cut off immediately; they have a configurable negative grace limit per reseller before auto-suspension triggers across all mapped panels.
@@ -148,5 +148,13 @@ submix update
   - **Real V2Ray Config Ping (`011_panel_cached_configs.sql`, `xray_probe.go`, `config_probe.go`):** `Xray-core` is bundled in `backend/Dockerfile`; `EvaluatePanelQuality` & `TestPanel` extract real subscription configs (`cached_configs`) and measure end-to-end V2Ray HTTP 204 delay (`cp.cloudflare.com/generate_204`) via a temporary Xray SOCKS5 instance (no raw API HTTP latency).
   - **Dedicated Supplier Marketplace, My Hosts & PasarGuard-Style Users UI (`012_reseller_host_overrides.sql`, `SupplierMarketplace.tsx`, `MyHosts.tsx`):** Separated `SupplierMarketplace` tab with compact expandable config previews + `PUT /api/panel-groups/{id}` group editor; added `MyHosts` (`GET/PUT /api/reseller/hosts`) to rename, toggle, and reorder configs per reseller (supporting `{USERNAME}`, `{DATA_LEFT}`, `{DAYS_LEFT}` placeholders in `BuildUnifiedSubscription`); upgraded `Users` tab to PasarGuard-style table + modal creation + panel-group-first editing; switched `wallet_ledger` rollup to `1h` buckets while keeping 5-minute billing sync.
   - **Anti-Filter Subdomain Rotation & Auto-SSL (`013_sub_domains_rotation.sql`, `subdomains_handlers.go`, `Caddyfile`):** SuperAdmin manages `sub_domains` (`max_users` default `100`); `CreateMultiPanelUser` rotates across active subdomains (`sub_users.sub_domain`); `POST /api/admin/sub-domains/{id}/rotate` migrates users off filtered domains; Caddy (`profiles: ["prod"]`) auto-provisions Let's Encrypt SSL via `on_demand_tls` (`GET /api/sub-domains/verify`), and `install.sh` / `scripts/submix-cli.sh` preserve `--profile prod`.
+- **[2026-12-23] Announcements, Media Upload, Quick Start Wizard & Marketplace Redesign:**
+  - **Announcements & Media (`017_announcements.sql`, `announcements_handlers.go`):** Added `announcements` and PostgreSQL-backed `uploaded_media` tables; SuperAdmin CRUD (`/api/admin/announcements`), image/video upload (`POST /api/admin/media`, max 25MB), public media streaming (`GET /api/media/{id}`), and UI settings (`/api/settings/ui`, `/api/settings/brand-name`, `/api/admin/settings/ui`) for `marketplace_intro` and `quickstart_video_url`.
+  - **Reseller Dashboard (`ResellerDashboard.tsx`):** Unified wallet + embedded important announcement hero card with full-detail announcement modal (supports image/video and next/prev navigation), plus top `آموزش و راه‌اندازی` button opening Quick Start.
+  - **Quick Start Wizard (`QuickStartWizard.tsx`):** Added 3-step onboarding flow with SuperAdmin-configurable tutorial video at top, supplier group builder, general settings (brand display name in sub title + strict alphanumeric prefix frame without `_` + default GB), and first user creation.
+  - **Supplier Marketplace (`SupplierMarketplace.tsx`):** Redesigned to match Quick Start Step 1 (single clean card, SuperAdmin-configurable intro text with no admin badge shown to users, compact selectable panel rows, expandable specs & configs drawer).
+  - **SuperAdmin UI (`AdminAnnouncementsCard.tsx`):** Full announcements management with media upload, plus `marketplace_intro` and `quickstart_video_url` editor.
+  - **Quality Penalty Removed:** Removed `penalty_rate` payout deduction, API field exposure, and UI badges (`sync.go`, `handlers.go`, `models.go`, `client.ts`, `SupplierDashboard.tsx`, `App.tsx`); marketplace ranking and status indicators remain active.
+  - **Elevated Dark Mode (`index.css`):** Upgraded dark theme to Midnight Indigo-Slate with ambient radial glows and adapted `.soft-card`/light utility classes for full parity across Dark & Light modes.
 - **Next Phases (Planned):**
   - Phase 3: Payment Gateway / Crypto (USDT) auto-topup.

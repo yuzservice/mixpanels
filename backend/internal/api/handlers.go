@@ -61,6 +61,7 @@ func NewRouter(
 	r.Route("/api", func(r chi.Router) {
 		r.Get("/health", h.Health)
 		r.Get("/sub-domains/verify", h.VerifySubDomainCaddy)
+		r.Get("/media/{id}", h.ServeMedia)
 		r.Post("/auth/login", h.Login)
 		r.Post("/auth/register", h.Register)
 		r.Post("/auth/telegram", h.TelegramMiniAppAuth)
@@ -79,6 +80,15 @@ func NewRouter(
 			r.Put("/panels/{id}/hidden-configs", h.UpdatePanelHiddenConfigs)
 			r.Get("/settings/username-rule", h.GetUsernameRule)
 			r.Put("/settings/username-rule", h.SaveUsernameRule)
+			r.Get("/settings/ui", h.GetUISettings)
+			r.Put("/settings/brand-name", h.SaveResellerBrandName)
+			r.Get("/announcements", h.ListAnnouncements)
+			r.Get("/admin/announcements", h.AdminListAnnouncements)
+			r.Post("/admin/announcements", h.AdminCreateAnnouncement)
+			r.Put("/admin/announcements/{id}", h.AdminUpdateAnnouncement)
+			r.Delete("/admin/announcements/{id}", h.AdminDeleteAnnouncement)
+			r.Post("/admin/media", h.AdminUploadMedia)
+			r.Put("/admin/settings/ui", h.AdminSaveUISettings)
 			r.Delete("/panels/{id}", h.DeletePanel)
 			r.Post("/panels/{id}/test", h.TestPanel)
 			r.Get("/panels/{id}/inbounds", h.ListPanelInbounds)
@@ -168,7 +178,7 @@ func (h *Handler) Health(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) ListPanels(w http.ResponseWriter, r *http.Request) {
 	claims := auth.ClaimsFromContext(r.Context())
 	query := `
-		SELECT p.id, p.supplier_id, a.name, p.name, p.panel_type, p.base_url, p.auth_type, p.price_per_gb, p.penalty_rate,
+		SELECT p.id, p.supplier_id, a.name, p.name, p.panel_type, p.base_url, p.auth_type, p.price_per_gb,
 		       p.quality_score, p.quality_status, p.latency_ms, p.uptime_pct, p.cached_inbounds, p.cached_configs, p.is_active, p.panel_options, p.last_health_check, COALESCE(p.last_error, ''), p.created_at
 		FROM panels p
 		JOIN accounts a ON a.id = p.supplier_id `
@@ -193,7 +203,7 @@ func (h *Handler) ListPanels(w http.ResponseWriter, r *http.Request) {
 		var p models.Panel
 		if err := rows.Scan(
 			&p.ID, &p.SupplierID, &p.SupplierName, &p.Name, &p.PanelType, &p.BaseURL, &p.AuthType,
-			&p.PricePerGB, &p.PenaltyRate, &p.QualityScore, &p.QualityStatus, &p.LatencyMS, &p.UptimePct, &p.CachedInbounds, &p.CachedConfigs, &p.IsActive, &p.PanelOptions,
+			&p.PricePerGB, &p.QualityScore, &p.QualityStatus, &p.LatencyMS, &p.UptimePct, &p.CachedInbounds, &p.CachedConfigs, &p.IsActive, &p.PanelOptions,
 			&p.LastHealthCheck, &p.LastError, &p.CreatedAt,
 		); err != nil {
 			writeError(w, http.StatusInternalServerError, err.Error())

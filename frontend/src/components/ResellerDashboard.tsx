@@ -12,8 +12,11 @@ import {
   Clock,
   XCircle,
   X,
+  Play,
+  Megaphone,
+  ChevronRight,
 } from 'lucide-react';
-import { api, PanelGroup, ResellerStats, SubUser, TopupRequest, WalletAccount } from '../api/client';
+import { api, Announcement, PanelGroup, ResellerStats, SubUser, TopupRequest, WalletAccount } from '../api/client';
 
 interface Props {
   me: WalletAccount;
@@ -26,6 +29,7 @@ interface Props {
   onOpenCreateUser: () => void;
   onOpenConfigs: () => void;
   onOpenWallet: () => void;
+  onOpenQuickStart?: () => void;
 }
 
 function formatGB(bytes: number): string {
@@ -44,9 +48,13 @@ export default function ResellerDashboard({
   onOpenCreateUser,
   onOpenConfigs,
   onOpenWallet,
+  onOpenQuickStart,
 }: Props) {
   const [stats, setStats] = useState<ResellerStats | null>(null);
   const [topups, setTopups] = useState<TopupRequest[]>([]);
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [annIndex, setAnnIndex] = useState(0);
+  const [showAnnModal, setShowAnnModal] = useState(false);
   const [hideBalance, setHideBalance] = useState(false);
   const [showTopupModal, setShowTopupModal] = useState(false);
   const [tAmount, setTAmount] = useState('500000');
@@ -55,9 +63,15 @@ export default function ResellerDashboard({
 
   const loadReseller = async () => {
     try {
-      const [s, t] = await Promise.all([api.resellerStats(), api.listResellerTopups()]);
+      const [s, t, anns] = await Promise.all([
+        api.resellerStats(),
+        api.listResellerTopups(),
+        api.listAnnouncements().catch(() => [] as Announcement[]),
+      ]);
       setStats(s);
       setTopups(t);
+      setAnnouncements(anns);
+      if (anns.length > 0) setAnnIndex(0);
     } catch {
       // ignore
     }
@@ -88,9 +102,36 @@ export default function ResellerDashboard({
   const usedTrafficBytes = users.reduce((acc, u) => acc + (u.used_bytes || 0), 0);
   const remainingTrafficBytes = Math.max(0, totalTrafficBytes - usedTrafficBytes);
 
+  const currentAnn = announcements[annIndex] || null;
+  const formatFaDate = (iso: string) => {
+    try {
+      return new Date(iso).toLocaleDateString('fa-IR', { day: 'numeric', month: 'long', year: 'numeric' });
+    } catch {
+      return '';
+    }
+  };
+
   return (
     <div className="space-y-5">
-      {/* Hero Blue Wave Wallet Card */}
+      {/* Top Row: Dashboard Title + آموزش و راه‌اندازی Button */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h2 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">داشبورد نمایندگی</h2>
+          <p className="text-[11px] text-slate-400">نمای کلی فروش، موجودی و اطلاعیه‌ها</p>
+        </div>
+        {onOpenQuickStart && (
+          <button
+            type="button"
+            onClick={onOpenQuickStart}
+            className="shrink-0 inline-flex items-center gap-1.5 rounded-2xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-[11px] font-extrabold text-indigo-700 hover:bg-indigo-100 transition active:scale-95"
+          >
+            <Play className="h-3.5 w-3.5 fill-current" />
+            <span>آموزش و راه‌اندازی</span>
+          </button>
+        )}
+      </div>
+
+      {/* Unified Hero Card: Wallet + Embedded Important Announcement */}
       <section className="mp-wave-card relative overflow-hidden rounded-[26px] p-5 sm:p-6">
         <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-20" viewBox="0 0 400 180" preserveAspectRatio="none">
           <path d="M-20,120 C70,40 160,170 250,90 C320,30 370,110 430,70" fill="none" stroke="white" strokeWidth="1.5" />
@@ -144,6 +185,39 @@ export default function ResellerDashboard({
               <ChevronLeft className="h-4 w-4" />
             </button>
           </div>
+
+          {/* Embedded Important Announcement Bar */}
+          {currentAnn && (
+            <div className="pt-3 border-t border-white/15">
+              <button
+                type="button"
+                onClick={() => setShowAnnModal(true)}
+                className="w-full flex items-center gap-2.5 rounded-2xl bg-slate-950/25 hover:bg-slate-950/35 border border-white/15 px-3 py-2 text-right transition group"
+              >
+                <span className="relative flex h-2.5 w-2.5 shrink-0">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-300 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-300" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="rounded-md bg-amber-300/20 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-100 shrink-0">
+                      اطلاعیه مهم
+                    </span>
+                    <span className="text-[9.5px] text-sky-100/80 tabular-nums shrink-0">
+                      {formatFaDate(currentAnn.created_at)}
+                    </span>
+                  </div>
+                  <p className="text-[11px] font-semibold text-white/95 truncate mt-0.5">
+                    {currentAnn.title}
+                  </p>
+                </div>
+                <div className="flex items-center gap-0.5 shrink-0 text-[10px] font-bold text-sky-100/90">
+                  <span>مشاهده</span>
+                  <ChevronLeft className="h-3.5 w-3.5 transition group-hover:-translate-x-0.5" />
+                </div>
+              </button>
+            </div>
+          )}
         </div>
       </section>
 
@@ -378,6 +452,90 @@ export default function ResellerDashboard({
               ثبت درخواست شارژ
             </button>
           </form>
+        </div>
+      )}
+
+      {/* Full Announcement Detail Modal */}
+      {showAnnModal && currentAnn && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 p-0 sm:p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-t-[28px] sm:rounded-[28px] bg-white border border-slate-200 shadow-2xl overflow-hidden max-h-[88vh] flex flex-col">
+            <div className="mp-wave-card px-5 py-4 text-white flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-300/25 border border-amber-200/40 px-2.5 py-0.5 text-[10px] font-bold text-amber-100">
+                  <Megaphone className="h-3 w-3" />
+                  اطلاعیه مهم
+                </span>
+                <span className="text-[10.5px] text-sky-100 tabular-nums">
+                  {formatFaDate(currentAnn.created_at)}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAnnModal(false)}
+                className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="p-4 space-y-3.5 overflow-y-auto flex-1">
+              {currentAnn.media_url && (
+                <div className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-900">
+                  {currentAnn.media_type === 'video' ? (
+                    <video
+                      src={currentAnn.media_url}
+                      controls
+                      className="w-full max-h-60 object-contain bg-black"
+                    />
+                  ) : (
+                    <img
+                      src={currentAnn.media_url}
+                      alt={currentAnn.title}
+                      className="w-full max-h-60 object-cover"
+                    />
+                  )}
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <h3 className="text-sm font-extrabold text-slate-900 leading-snug">{currentAnn.title}</h3>
+                <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line">{currentAnn.body}</p>
+              </div>
+            </div>
+
+            <div className="p-4 pt-2 border-t border-slate-100 flex items-center justify-between gap-2 shrink-0">
+              {announcements.length > 1 ? (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setAnnIndex((i) => (i - 1 + announcements.length) % announcements.length)}
+                    className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-[11px] font-bold text-slate-600 hover:bg-slate-100 inline-flex items-center gap-1"
+                  >
+                    <ChevronRight className="h-3.5 w-3.5" />
+                    قبلی
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAnnIndex((i) => (i + 1) % announcements.length)}
+                    className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-[11px] font-bold text-slate-600 hover:bg-slate-100 inline-flex items-center gap-1"
+                  >
+                    بعدی
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                  </button>
+                  <span className="text-[10.5px] font-bold text-slate-400 px-1 tabular-nums">
+                    {annIndex + 1}/{announcements.length}
+                  </span>
+                </div>
+              ) : <div />}
+              <button
+                type="button"
+                onClick={() => setShowAnnModal(false)}
+                className="mp-btn-primary rounded-xl px-5 py-2 text-xs font-bold text-white"
+              >
+                متوجه شدم
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

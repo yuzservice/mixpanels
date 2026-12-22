@@ -67,11 +67,11 @@ func (s *SyncService) LoadProvider(ctx context.Context, panelID string) (panels.
 	var encCreds string
 	err := s.pool.QueryRow(ctx, `
 		SELECT id, supplier_id, name, panel_type, base_url, auth_type, encrypted_credentials,
-		       price_per_gb, penalty_rate, quality_score, quality_status, latency_ms, uptime_pct, cached_inbounds, is_active, panel_options, last_health_check, COALESCE(last_error, ''), created_at
+		       price_per_gb, quality_score, quality_status, latency_ms, uptime_pct, cached_inbounds, is_active, panel_options, last_health_check, COALESCE(last_error, ''), created_at
 		FROM panels WHERE id = $1
 	`, panelID).Scan(
 		&p.ID, &p.SupplierID, &p.Name, &p.PanelType, &p.BaseURL, &p.AuthType, &encCreds,
-		&p.PricePerGB, &p.PenaltyRate, &p.QualityScore, &p.QualityStatus, &p.LatencyMS, &p.UptimePct, &p.CachedInbounds, &p.IsActive, &p.PanelOptions,
+		&p.PricePerGB, &p.QualityScore, &p.QualityStatus, &p.LatencyMS, &p.UptimePct, &p.CachedInbounds, &p.IsActive, &p.PanelOptions,
 		&p.LastHealthCheck, &p.LastError, &p.CreatedAt,
 	)
 	if err != nil {
@@ -580,18 +580,13 @@ func (s *SyncService) SyncUserTraffic(ctx context.Context, userID string) (*mode
 					supRate = s.marketplace.GetTierRate(ctx, "supplier", supplierAcc.TotalConsumedBytes, supplierAcc.CommissionRate)
 				}
 				supRate = supRate * (1.0 - campaignDisc)
-				// Quality penalty reduces supplier payout (never increases buyer price!)
-				effectiveDeduction := supRate + pModel.PenaltyRate
-				if effectiveDeduction > 0.50 {
-					effectiveDeduction = 0.50
+				if supRate > 0.50 {
+					supRate = 0.50
 				}
-				supplierPayout := baseCost * (1.0 - effectiveDeduction)
+				supplierPayout := baseCost * (1.0 - supRate)
 				bucket1h := time.Now().UTC().Truncate(time.Hour).Format("2006-01-02T15:04")
 				if supplierPayout > 0 {
 					desc := fmt.Sprintf("Payout from %s (%s)", pModel.Name, bucket1h)
-					if pModel.PenaltyRate > 0 {
-						desc = fmt.Sprintf("Payout from %s (%s, %.1f%% quality penalty)", pModel.Name, bucket1h, pModel.PenaltyRate*100)
-					}
 					supRollup := fmt.Sprintf("1h:%s:commission:%s", bucket1h, pModel.ID)
 					_, _, _ = s.wallet.ApplyRolledUpLedgerEntry(ctx, pModel.SupplierID, supplierPayout, "commission", pModel.ID, supRollup, desc)
 				}
@@ -1042,13 +1037,10 @@ func (s *SyncService) EvaluatePanelQuality(ctx context.Context) {
 		}
 
 		status := "healthy"
-		penalty := 0.0
 		if newScore < 40 {
 			status = "down"
-			penalty = 0.10
 		} else if newScore < 75 {
 			status = "degraded"
-			penalty = 0.05
 		}
 
 		configs, tcpLatency := s.ProbePanelConfigs(ctx, prov, it.id)
@@ -1056,17 +1048,17 @@ func (s *SyncService) EvaluatePanelQuality(ctx context.Context) {
 			inbJSON, _ := json.Marshal(inbounds)
 			_, _ = s.pool.Exec(ctx, `
 				UPDATE panels
-				SET quality_score = $1, quality_status = $2, penalty_rate = $3, uptime_pct = $4,
-				    cached_inbounds = $5, last_error = $6, last_health_check = NOW(), updated_at = NOW()
-				WHERE id = $7
-			`, newScore, status, penalty, newUptime, inbJSON, lastErr, it.id)
+				SET quality_score = $1, quality_status = $2, penalty_rate = 0, uptime_pct = $3,
+				    cached_inbounds = $4, last_error = $5, last_health_check = NOW(), updated_at = NOW()
+				WHERE id = $6
+			`, newScore, status, newUptime, inbJSON, lastErr, it.id)
 		} else {
 			_, _ = s.pool.Exec(ctx, `
 				UPDATE panels
-				SET quality_score = $1, quality_status = $2, penalty_rate = $3, uptime_pct = $4,
-				    last_error = $5, last_health_check = NOW(), updated_at = NOW()
-				WHERE id = $6
-			`, newScore, status, penalty, newUptime, lastErr, it.id)
+				SET quality_score = $1, quality_status = $2, penalty_rate = 0, uptime_pct = $3,
+				    last_error = $4, last_health_check = NOW(), updated_at = NOW()
+				WHERE id = $5
+			`, newScore, status, newUptime, lastErr, it.id)
 		}
 
 		if len(configs) > 0 {

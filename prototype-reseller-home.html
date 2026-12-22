@@ -79,6 +79,10 @@
             <span>کیف پول</span>
             <span class="text-slate-400">‹</span>
           </button>
+          <button onclick="closeUserMenu(); openQuickStart()" class="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-indigo-50 text-xs font-semibold text-indigo-700 transition">
+            <span>راه‌اندازی سریع پنل</span>
+            <span class="text-indigo-400">‹</span>
+          </button>
           <div class="pt-1 border-t border-slate-100">
             <button onclick="closeUserMenu(); goPage('auth')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-rose-50 text-xs font-semibold text-rose-600 transition">
               <span>خروج از حساب (صفحه ورود)</span>
@@ -94,8 +98,20 @@
 
       <!-- ==================== PAGE 1: HOME ==================== -->
       <div id="page-home" class="page-view space-y-4">
-        <!-- Hero Wallet Card -->
-        <section class="mp-wave-card relative rounded-[26px] p-5 text-white overflow-hidden">
+        <!-- Top Shortcut Button: آموزش و راه‌اندازی -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <h2 class="text-sm font-extrabold text-slate-900">داشبورد نمایندگی</h2>
+            <p class="text-[10.5px] text-slate-400">نمای کلی فروش، موجودی و اطلاعیه‌ها</p>
+          </div>
+          <button type="button" onclick="openQuickStart()" class="shrink-0 inline-flex items-center gap-1.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-2 text-[11px] font-extrabold text-indigo-700 transition active:scale-95">
+            <span>▶</span>
+            <span>آموزش و راه‌اندازی</span>
+          </button>
+        </div>
+
+        <!-- Unified Hero Card: Wallet + Important Announcement -->
+        <section id="heroMultiCard" class="mp-wave-card relative rounded-[26px] p-5 text-white overflow-hidden">
           <svg class="absolute inset-0 w-full h-full opacity-20 pointer-events-none" viewBox="0 0 400 180" preserveAspectRatio="none">
             <path d="M-20,120 C70,40 160,170 250,90 C320,30 370,110 430,70" fill="none" stroke="white" stroke-width="1.5" />
             <path d="M-20,135 C80,55 170,180 260,100 C330,40 380,120 430,85" fill="none" stroke="white" stroke-width="1.2" />
@@ -103,11 +119,13 @@
             <circle cx="315" cy="36" r="2.5" fill="white" opacity="0.8" />
             <path d="M290 22 v8 M286 26 h8" stroke="white" stroke-width="1.4" stroke-linecap="round" opacity="0.7" />
           </svg>
-          <div class="relative z-10 space-y-4">
+
+          <div class="relative z-10 space-y-3.5">
+            <!-- Wallet Header -->
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2 text-xs font-medium text-sky-100">
                 <span>موجودی کیف پول</span>
-                <button onclick="toggleBalance()" class="p-1 rounded-lg hover:bg-white/15 transition">
+                <button type="button" onclick="toggleBalance()" class="p-1 rounded-lg hover:bg-white/15 transition" title="نمایش/مخفی کردن موجودی">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -119,21 +137,49 @@
               </span>
             </div>
 
+            <!-- Balance -->
             <div class="flex items-baseline gap-2">
               <span id="walletAmount" class="text-3xl font-extrabold tracking-tight tabular-nums">۴۹۸,۳۲۰</span>
               <span class="text-sm font-medium text-sky-100">تومان</span>
             </div>
 
-            <div class="flex items-center justify-between pt-1">
-              <button onclick="openTopup()" class="flex items-center gap-1.5 rounded-2xl bg-white px-4 py-2.5 text-xs font-bold text-indigo-700 shadow-md hover:bg-sky-50 transition active:scale-95">
+            <!-- Wallet Actions -->
+            <div class="flex items-center justify-between pt-0.5">
+              <button type="button" onclick="openTopup()" class="flex items-center gap-1.5 rounded-2xl bg-white px-4 py-2 text-xs font-bold text-indigo-700 shadow-md hover:bg-sky-50 transition active:scale-95">
                 <span class="text-base leading-none">+</span>
                 <span>افزایش موجودی</span>
               </button>
-              <button onclick="goPage('wallet')" class="flex items-center gap-1 text-xs font-medium text-sky-50 hover:text-white transition">
+              <button type="button" onclick="goPage('wallet')" class="flex items-center gap-1 text-xs font-medium text-sky-50 hover:text-white transition">
                 <span>تراکنش‌ها</span>
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
                 </svg>
+              </button>
+            </div>
+            <p class="text-[10px] text-sky-100/90 leading-snug">پرداخت به اندازه مصرف — تا سقف اعتبار منفی مشتریات قطع نمی‌شن.</p>
+
+            <!-- Creative Embedded Important Announcement Bar -->
+            <div class="pt-3 border-t border-white/15">
+              <button type="button" onclick="openAnnouncementModal()" class="w-full flex items-center gap-2.5 rounded-2xl bg-slate-950/20 hover:bg-slate-950/30 border border-white/15 px-3 py-2 text-right transition group">
+                <span class="relative flex h-2.5 w-2.5 shrink-0">
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-300 opacity-75"></span>
+                  <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-300"></span>
+                </span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5">
+                    <span class="rounded-md bg-amber-300/20 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-100 shrink-0">اطلاعیه مهم</span>
+                    <span id="heroNoticeDate" class="text-[9.5px] text-sky-100/80 tabular-nums shrink-0">۲ دی ۱۴۰۵</span>
+                  </div>
+                  <p id="heroNoticeText" class="text-[11px] font-semibold text-white/95 truncate mt-0.5">
+                    سرورهای جدید آلمان و ترکیه اضافه شد • اعمال خودکار ساب‌دامین ضد فیلتر
+                  </p>
+                </div>
+                <div class="flex items-center gap-1 shrink-0 text-[10px] font-bold text-sky-100/90 tabular-nums">
+                  <span>مشاهده</span>
+                  <svg class="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+                  </svg>
+                </div>
               </button>
             </div>
           </div>
@@ -188,8 +234,8 @@
                 <p class="text-[10.5px] text-slate-400">بدون نیاز به تنظیمات — لینک آماده با چند سرور</p>
               </div>
             </div>
-            <button type="button" onclick="openOnboarding()" class="rounded-lg bg-sky-50 border border-sky-100 px-2 py-1 text-[10px] font-bold text-sky-700 hover:bg-sky-100 transition shrink-0">
-              ویدیو آموزشی ▶
+            <button type="button" onclick="openQuickStart()" class="rounded-lg bg-indigo-50 border border-indigo-100 px-2 py-1 text-[10px] font-bold text-indigo-700 hover:bg-indigo-100 transition shrink-0">
+              راه‌اندازی سریع
             </button>
           </div>
 
@@ -293,6 +339,10 @@
 
       <!-- ==================== PAGE 2: USERS ==================== -->
       <div id="page-users" class="page-view hidden space-y-3.5">
+        <div class="rounded-xl bg-gradient-to-l from-indigo-50 via-sky-50/70 to-indigo-50/40 border border-indigo-100 px-3 py-2 flex items-start gap-2 text-[10.5px] text-indigo-900 leading-relaxed">
+          <span class="text-xs shrink-0 mt-0.5">⚡</span>
+          <p>تامین‌کننده‌ها رو قبلاً توی گروه چیدی؛ اینجا فقط گروه رو انتخاب کن تا کاربر روی همه پنل‌ها همزمان ساخته بشه.</p>
+        </div>
         <!-- 1. Sleek 3-Stat KPI Cards at the Very Top (Zero Empty Space) -->
         <div class="grid grid-cols-3 gap-2.5 tabular-nums">
           <div class="soft-card rounded-2xl p-3 space-y-1">
@@ -374,7 +424,7 @@
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-base font-extrabold text-slate-900">تامین‌کننده‌ها و گروه‌بندی</h2>
-            <p class="text-[11px] text-slate-400">پینگ واقعی V2Ray از هسته Xray روی سرور ایران</p>
+            <p class="text-[11px] text-slate-400">ساخت پکیج ضدقطعی با ترکیب پنل‌ها</p>
           </div>
           <button onclick="goPage('configs')" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">کانفینگ‌های من ←</button>
         </div>
@@ -390,52 +440,74 @@
           </button>
         </div>
 
-        <!-- SUB-VIEW 1: SUPPLIERS LIST + GROUP BUILDER -->
-        <div id="mpViewSuppliers" class="space-y-3.5">
-          <div class="soft-card rounded-2xl p-3 space-y-2">
-            <input id="mpSearch" oninput="renderMpSuppliers()" type="text" placeholder="جستجوی برند، کشور یا کانفیگ..." class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs focus:outline-none focus:border-indigo-400" />
-            <div class="grid grid-cols-2 gap-2">
-              <select id="mpPanelFilter" onchange="renderMpSuppliers()" class="rounded-xl border border-slate-200 bg-[#F8FAFC] px-2.5 py-2 text-xs">
-                <option value="all">همه پنل‌ها</option>
-                <option value="3x-ui">ثنایی (3x-ui)</option>
-                <option value="PasarGuard">پاسارگارد</option>
-                <option value="Marzban">مرزبان</option>
-              </select>
-              <select id="mpSort" onchange="renderMpSuppliers()" class="rounded-xl border border-slate-200 bg-[#F8FAFC] px-2.5 py-2 text-xs">
-                <option value="score">بهترین کیفیت</option>
-                <option value="ping">کمترین پینگ V2Ray</option>
-                <option value="price">ارزان‌ترین قیمت</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Group Builder Box (shows when 1+ suppliers selected) -->
-          <div id="mpGroupBuilder" class="hidden rounded-2xl border border-indigo-200 bg-indigo-50/80 p-3.5 space-y-2.5">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-indigo-900">
-                ساخت گروه جدید (<span id="mpSelectedCount" class="tabular-nums">۰</span> تامین‌کننده انتخاب شده)
-              </span>
-              <button onclick="clearMpSelection()" class="text-[11px] font-medium text-slate-500 hover:text-rose-600">لغو</button>
-            </div>
+        <!-- SUB-VIEW 1: QUICK-START STYLE SUPPLIERS GROUP BUILDER -->
+        <div id="mpViewSuppliers" class="soft-card rounded-[24px] p-4 space-y-3.5">
+          <!-- Always-Visible Tinted Intro Box -->
+          <div class="rounded-2xl bg-gradient-to-l from-indigo-50 via-sky-50/70 to-indigo-50/40 border border-indigo-100 p-3.5 space-y-2.5">
             <div class="flex items-center gap-2">
-              <input id="mpNewGroupName" type="text" placeholder="نام گروه (مثلاً: پکیج VIP اروپا)" class="flex-1 rounded-xl border border-indigo-200 bg-white px-3 py-2 text-xs focus:outline-none focus:border-indigo-500" />
-              <button onclick="createMpGroup()" class="mp-btn-primary rounded-xl px-3.5 py-2 text-xs font-bold text-white shrink-0">
-                + ساخت گروه
-              </button>
+              <span class="w-6 h-6 rounded-lg bg-white border border-indigo-100 flex items-center justify-center text-xs shrink-0">✨</span>
+              <h3 class="text-xs font-extrabold text-indigo-950">انتخاب تامین‌کننده‌ها و ساخت گروه</h3>
+            </div>
+            <p id="mpAdminBannerText" class="text-[11px] font-medium text-indigo-900/90 leading-relaxed">
+              با تحلیل هوش مصنوعی، پنل‌ها و حتی لینک‌ها رو از بین تامین‌کننده‌ها گلچین کن و یه اشتراک اختصاصی تحویل کاربر بده.
+            </p>
+            <div class="space-y-1.5">
+              <div class="flex items-start gap-2 rounded-xl bg-white/85 border border-indigo-100/80 px-2.5 py-2">
+                <span class="text-xs leading-none mt-0.5 shrink-0">⚡</span>
+                <p class="text-[10.5px] text-slate-700 leading-relaxed">
+                  <strong class="text-indigo-800">کنترل لحظه‌ای:</strong> با هر لینک حال نکردی، یک‌کلیکه غیرفعالش کن.
+                </p>
+              </div>
+              <div class="flex items-start gap-2 rounded-xl bg-white/85 border border-indigo-100/80 px-2.5 py-2">
+                <span class="text-xs leading-none mt-0.5 shrink-0">🤖</span>
+                <p class="text-[10.5px] text-slate-700 leading-relaxed">
+                  <strong class="text-indigo-800">پایش ۲۴ ساعته با هوش مصنوعی:</strong> رتبه‌بندی خودکار قیمت، کیفیت و پینگ واقعی — تو فقط بهترین رو انتخاب کن!
+                </p>
+              </div>
             </div>
           </div>
 
-          <div id="mpSelectHint" class="flex items-center justify-between rounded-xl bg-white/80 border border-slate-200/70 px-3 py-2 text-[11px] text-slate-500">
-            <span>برای ساخت گروه، تیک تامین‌کننده‌های دلخواه را بزنید</span>
-            <span class="font-semibold text-indigo-600">انتخاب چندتایی</span>
+          <div class="space-y-1.5">
+            <label class="text-[11px] font-bold text-slate-700">نام گروه / پکیج شما</label>
+            <input id="mpNewGroupName" type="text" placeholder="مثلاً: پکیج ضدقطعی من" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs font-semibold focus:outline-none focus:border-indigo-500" />
           </div>
 
-          <!-- Dynamic Suppliers List -->
-          <div id="mpSuppliersList" class="space-y-3"></div>
+          <!-- Compact Filter Row -->
+          <div class="flex items-center gap-2">
+            <input id="mpSearch" oninput="renderMpSuppliers()" type="text" placeholder="جستجو..." class="flex-1 min-w-0 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-1.5 text-[11px] focus:outline-none focus:border-indigo-400" />
+            <select id="mpPanelFilter" onchange="renderMpSuppliers()" class="rounded-xl border border-slate-200 bg-[#F8FAFC] px-2 py-1.5 text-[11px]">
+              <option value="all">همه</option>
+              <option value="3x-ui">3x-ui</option>
+              <option value="PasarGuard">پاسارگارد</option>
+              <option value="Marzban">مرزبان</option>
+            </select>
+            <select id="mpSort" onchange="renderMpSuppliers()" class="rounded-xl border border-slate-200 bg-[#F8FAFC] px-2 py-1.5 text-[11px]">
+              <option value="score">کیفیت</option>
+              <option value="ping">پینگ</option>
+              <option value="price">قیمت</option>
+            </select>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-slate-700">انتخاب پنل‌ها</span>
+              <span id="mpSelectedSummary" class="text-[10.5px] font-bold text-indigo-600 tabular-nums">حداقل ۱ پنل انتخاب کنید</span>
+            </div>
+            <!-- Dynamic Compact Quick-Start-Style Supplier Rows -->
+            <div id="mpSuppliersList" class="space-y-2"></div>
+          </div>
+
+          <button type="button" onclick="createMpGroup()" id="mpCreateGroupBtn" class="mp-btn-primary w-full rounded-2xl py-3 text-xs font-bold text-white opacity-60 transition">
+            ذخیره و ساخت گروه
+          </button>
         </div>
 
         <!-- SUB-VIEW 2: CREATED GROUPS + EDIT -->
         <div id="mpViewGroups" class="hidden space-y-3">
+          <div class="rounded-xl bg-indigo-50/80 border border-indigo-100 px-3 py-2.5 flex items-start gap-2 text-[10.5px] text-indigo-900 leading-relaxed">
+            <span class="text-xs shrink-0 mt-0.5">🔓</span>
+            <p><strong>دیگه گیر هیچ پنل‌فروشی نیستی!</strong> با یک کلیک تامین‌کننده رو حذف کن؛ بدون اینکه مشتری متوجه بشه از ساب همه پاک می‌شه.</p>
+          </div>
           <div class="flex items-center justify-between">
             <p class="text-[11px] text-slate-500">هنگام ساخت کاربر جدید فقط این گروه‌ها نمایش داده می‌شوند</p>
             <button onclick="switchMpTab('suppliers')" class="text-xs font-bold text-indigo-600">+ گروه جدید</button>
@@ -449,18 +521,18 @@
         <h2 class="text-base font-extrabold text-slate-900">پشتیبانی و راهنما</h2>
 
         <div class="mp-wave-card rounded-[24px] p-5 text-white space-y-3">
-          <h3 class="text-sm font-bold">ارتباط مستقیم با پشتیبانی MixPanel</h3>
-          <p class="text-xs text-sky-100 font-light">برای پیگیری شارژ کیف پول، گزارش اختلال تامین‌کنندگان یا راهنمایی اتصال ربات پیام دهید.</p>
+          <h3 class="text-sm font-bold">ربات اختصاصی فروش + مینی‌اپ تلگرام</h3>
+          <p class="text-xs text-sky-100 font-light leading-relaxed">ربات فروش اختصاصی برای مشتری‌ها و همکارات داشته باش و از داخل مینی‌اپ تلگرام سریع کاربر بساز یا تمدید کن.</p>
           <button onclick="showMpToast('در حال انتقال به پشتیبانی تلگرام...')" class="rounded-xl bg-white px-4 py-2 text-xs font-bold text-indigo-700 hover:bg-sky-50 transition">شروع گفتگوی تلگرام</button>
         </div>
 
-        <div class="soft-card rounded-2xl p-4 space-y-2.5 flex items-center justify-between gap-3">
+        <div class="soft-card rounded-2xl p-4 flex items-center justify-between gap-3">
           <div>
-            <h3 class="text-xs font-bold text-slate-800">ویدیوی آموزشی شروع کار (۴۰ ثانیه)</h3>
-            <p class="text-[10.5px] text-slate-400">چطور با میکس پنل‌ها، اشتراک ضدقطعی بفروشیم؟</p>
+            <h3 class="text-xs font-bold text-slate-800">راه‌اندازی سریع پنل (Quick Start)</h3>
+            <p class="text-[10.5px] text-slate-400">۳ مرحله کوتاه: ساخت گروه تامین‌کننده، تنظیمات عمومی و اولین کاربر</p>
           </div>
-          <button type="button" onclick="openOnboarding()" class="shrink-0 rounded-xl bg-indigo-50 border border-indigo-200 px-3 py-2 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100 transition">
-            پخش ▶
+          <button type="button" onclick="openQuickStart()" class="shrink-0 rounded-xl bg-indigo-50 border border-indigo-200 px-3 py-2 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100 transition">
+            شروع ‹
           </button>
         </div>
 
@@ -510,6 +582,10 @@
         </div>
 
         <div class="soft-card rounded-[24px] p-5 space-y-3">
+          <div class="rounded-xl bg-gradient-to-l from-emerald-50 via-sky-50/60 to-white border border-emerald-100 px-3 py-2 flex items-start gap-2 text-[10.5px] text-emerald-900 leading-relaxed">
+            <span class="text-xs shrink-0 mt-0.5">📊</span>
+            <p><strong>حسابداری شفاف و خودکار:</strong> موجودی لحظه‌ای محاسبه می‌شه و ریزتراکنش‌ها مرتب و ساعتی ثبت می‌شن.</p>
+          </div>
           <h3 class="text-sm font-bold text-slate-900">تراکنش‌های اخیر (تجمیع ساعتی)</h3>
           <div class="flex items-center justify-between rounded-xl bg-[#F8FAFC] px-3 py-2.5 text-xs">
             <div>
@@ -530,13 +606,17 @@
 
       <!-- ==================== PAGE 6: EDIT LINKS (DRAG & DROP) ==================== -->
       <div id="page-configs" class="page-view hidden space-y-4">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-base font-extrabold text-slate-900">ویرایش لینک‌ها</h2>
-            <p class="text-[11px] text-slate-400">کشیدن و رها کردن (Drag) برای ترتیب نمایش در لینک ساب</p>
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">ویرایش لینک‌ها</h2>
+              <p class="text-[11px] text-slate-400">کشیدن و رها کردن (Drag) برای ترتیب نمایش در لینک ساب</p>
+            </div>
+            <button onclick="saveLinkEdits()" class="mp-btn-primary rounded-xl px-3.5 py-2 text-xs font-bold text-white shrink-0">ذخیره ترتیب</button>
           </div>
-          <button onclick="saveLinkEdits()" class="mp-btn-primary rounded-xl px-3.5 py-2 text-xs font-bold text-white shrink-0">ذخیره ترتیب</button>
-        </div>
+          <div class="rounded-xl bg-gradient-to-l from-indigo-50 via-sky-50/70 to-indigo-50/40 border border-indigo-100 px-3 py-2 flex items-start gap-2 text-[10.5px] text-indigo-900 leading-relaxed">
+            <span class="text-xs shrink-0 mt-0.5">🏷️</span>
+            <p><strong>برند اختصاصی خودت:</strong> اسم، ترتیب و صفر تا صد ساب (حجم، روز، نام کاربر) رو با برند فروشگاه خودت بچین.</p>
+          </div>
 
         <div id="linkGroupPills" class="flex gap-2 overflow-x-auto pb-1"></div>
 
@@ -600,8 +680,13 @@
         <div class="mp-wave-card rounded-[28px] p-5 text-white text-center space-y-2.5">
           <div class="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur mx-auto flex items-center justify-center font-black text-xl shadow-inner">M</div>
           <div>
-            <h2 class="text-base font-extrabold">پنل یکپارچه MixPanel</h2>
-            <p class="text-[11px] text-sky-100">پلتفرم مدیریت فروشندگان و تامین‌کنندگان شبکه</p>
+            <h2 class="text-base font-extrabold">پلتفرم میکس‌پنل | MIX PANEL</h2>
+            <p class="text-[11px] text-sky-100 mt-0.5">بهترین پنل‌های ایران در یک پنل، صددرصد تحت کنترل تو...</p>
+          </div>
+          <div class="flex flex-wrap items-center justify-center gap-1.5 text-[9.5px] font-bold">
+            <span class="rounded-full bg-white/15 px-2 py-0.5">دیگه گیر هیچ پنل‌فروشی نیستی</span>
+            <span class="rounded-full bg-white/15 px-2 py-0.5">پرداخت به اندازه مصرف</span>
+            <span class="rounded-full bg-white/15 px-2 py-0.5">برند اختصاصی خودت</span>
           </div>
           <div class="grid grid-cols-2 gap-1.5 bg-black/15 p-1 rounded-2xl pt-1">
             <button id="authTabLogin" onclick="switchAuthTab('login')" class="rounded-xl bg-white py-2 text-xs font-bold text-indigo-700 shadow-xs transition">ورود به پنل</button>
@@ -752,6 +837,234 @@
           </div>
           <div id="subPageConfigs" class="space-y-1.5"></div>
         </div>
+      </div>
+
+      <!-- ==================== PAGE 10: QUICK START SETUP WIZARD ==================== -->
+      <div id="page-quickstart" class="page-view hidden space-y-4">
+        <!-- Wizard Header Banner -->
+        <section class="mp-wave-card rounded-[24px] p-4 text-white space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-bold">راه‌اندازی اولیه • Quick Start</span>
+            <button type="button" onclick="goPage('home')" class="rounded-xl bg-white/15 hover:bg-white/25 px-2.5 py-1 text-[10.5px] font-semibold transition">رد کردن و خروج</button>
+          </div>
+          <div>
+            <h2 class="text-base font-extrabold leading-snug">راه‌اندازی گام‌به‌گام پنل فروشنده</h2>
+            <p id="wizSubtitle" class="text-[11px] text-sky-100 mt-0.5">همه پنل‌ها، یک لینک، انتخاب با تو.</p>
+          </div>
+
+          <!-- 3-Step Progress Stepper -->
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <div id="wizStepInd1" class="rounded-2xl bg-white text-indigo-700 px-2.5 py-2 text-center shadow-sm transition">
+              <div class="text-[10px] font-extrabold">۱. گروه تامین‌کننده</div>
+            </div>
+            <div id="wizStepInd2" class="rounded-2xl bg-white/15 text-white/80 px-2.5 py-2 text-center transition">
+              <div class="text-[10px] font-bold">۲. تنظیمات عمومی</div>
+            </div>
+            <div id="wizStepInd3" class="rounded-2xl bg-white/15 text-white/80 px-2.5 py-2 text-center transition">
+              <div class="text-[10px] font-bold">۳. اولین کاربر</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tutorial Video at Top of Quick Start -->
+        <section class="soft-card rounded-[24px] p-3 space-y-2">
+          <div onclick="showMpToast('در نسخه نهایی ویدیوی آموزش راه‌اندازی اینجا پخش می‌شود')" class="relative h-36 rounded-2xl bg-slate-900 overflow-hidden flex flex-col items-center justify-center cursor-pointer group border border-slate-200">
+            <div class="absolute inset-0 bg-gradient-to-tr from-indigo-900/90 via-slate-900/70 to-sky-900/90"></div>
+            <div class="relative z-10 w-12 h-12 rounded-full bg-white text-indigo-700 flex items-center justify-center shadow-lg group-hover:scale-105 transition pl-0.5 text-lg">
+              ▶
+            </div>
+            <div class="relative z-10 mt-2 text-xs font-extrabold text-white">ویدیوی آموزش راه‌اندازی سریع پنل</div>
+            <div class="relative z-10 text-[10px] text-sky-200 mt-0.5">۴۰ ثانیه • قبل از شروع مراحل تماشا کنید</div>
+          </div>
+        </section>
+
+        <!-- STEP 1: Supplier Group Builder -->
+        <section id="wizStep1" class="soft-card rounded-[24px] p-4 space-y-3.5">
+          <div class="rounded-2xl bg-gradient-to-l from-indigo-50 via-sky-50/70 to-indigo-50/40 border border-indigo-100 p-3.5 space-y-2.5">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-indigo-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">۱</span>
+              <h3 class="text-xs font-extrabold text-indigo-950">انتخاب تامین‌کننده‌ها و ساخت گروه</h3>
+            </div>
+            <p class="text-[11px] font-medium text-indigo-900/90 leading-relaxed">
+              <strong class="text-indigo-950">دیگه گیر هیچ پنل‌فروشی نیستی!</strong> با تحلیل هوش مصنوعی، پنل‌ها و حتی لینک‌ها رو گلچین کن و یه اشتراک اختصاصی بساز.
+            </p>
+            <div class="space-y-1.5">
+              <div class="flex items-start gap-2 rounded-xl bg-white/85 border border-indigo-100/80 px-2.5 py-2">
+                <span class="text-xs leading-none mt-0.5 shrink-0">⚡</span>
+                <p class="text-[10.5px] text-slate-700 leading-relaxed">
+                  <strong class="text-indigo-800">کنترل لحظه‌ای:</strong> با هر لینک حال نکردی، یک‌کلیکه غیرفعالش کن.
+                </p>
+              </div>
+              <div class="flex items-start gap-2 rounded-xl bg-white/85 border border-indigo-100/80 px-2.5 py-2">
+                <span class="text-xs leading-none mt-0.5 shrink-0">🤖</span>
+                <p class="text-[10.5px] text-slate-700 leading-relaxed">
+                  <strong class="text-indigo-800">پایش ۲۴ ساعته:</strong> رتبه‌بندی خودکار قیمت، کیفیت و پینگ واقعی.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="text-[11px] font-bold text-slate-700">نام گروه / پکیج شما</label>
+            <input id="wizGroupName" type="text" value="پکیج ضدقطعی من" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs font-semibold focus:outline-none focus:border-indigo-500" />
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-slate-700">انتخاب پنل‌ها</span>
+              <span id="wizSelectedSummary" class="text-[10.5px] font-bold text-indigo-600 tabular-nums">۲ پنل انتخاب شده</span>
+            </div>
+            <div id="wizSupplierList" class="space-y-2"></div>
+          </div>
+
+          <button type="button" onclick="wizNextFromStep1()" class="mp-btn-primary w-full rounded-2xl py-3 text-xs font-bold text-white">
+            ذخیره گروه و مرحله بعد ←
+          </button>
+        </section>
+
+        <!-- STEP 2: General Panel Settings -->
+        <section id="wizStep2" class="hidden soft-card rounded-[24px] p-4 space-y-3.5">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-sky-50 text-sky-700 text-xs font-extrabold flex items-center justify-center">۲</span>
+              <h3 class="text-xs font-extrabold text-slate-900">تنظیمات عمومی پنل</h3>
+            </div>
+            <p class="text-[11px] text-slate-500 leading-relaxed">
+              نام برند و پیشوند اشتراک‌ها را مشخص کنید تا مشتری با نام فروشگاه شما کانفیگ‌ها را ببیند.
+            </p>
+          </div>
+
+          <div class="space-y-3">
+            <div class="space-y-1">
+              <label class="text-[11px] font-bold text-slate-700">نام نمایشی فروشگاه شما در عنوان ساب</label>
+              <input id="wizBrandName" type="text" value="MixShop" oninput="wizUpdatePreview()" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-semibold focus:outline-none focus:border-indigo-500" />
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-[11px] font-bold text-slate-700">پیشوند نام کاربری (فقط حروف و اعداد انگلیسی)</label>
+              <div dir="ltr" class="flex items-center rounded-xl border border-slate-200 bg-[#F8FAFC] overflow-hidden focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-100 transition">
+                <input
+                  id="wizPrefix"
+                  type="text"
+                  maxlength="12"
+                  value="shop"
+                  placeholder="shop"
+                  oninput="wizSanitizePrefix(this)"
+                  class="flex-1 min-w-0 bg-white px-3 py-2 text-xs font-extrabold font-mono text-indigo-700 text-left focus:outline-none"
+                />
+                <span class="px-2.5 py-2 text-xs font-extrabold font-mono text-slate-400 bg-slate-100 border-x border-slate-200 select-none">_</span>
+                <span class="px-3 py-2 text-xs font-semibold font-mono text-slate-400 select-none">نام_مشتری</span>
+              </div>
+              <p class="text-[10.5px] text-slate-500 leading-relaxed">
+                این کلمه فقط به‌صورت خودکار قبل از نام هر مشتری قرار می‌گیرد تا کاربران شما با دیگر فروشنده‌ها قاطی نشوند. نیازی به وارد کردن <span class="font-mono font-bold text-slate-700">_</span> نیست.
+              </p>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-[11px] font-bold text-slate-700">حجم پیش‌فرض فروش سریع</label>
+              <div class="grid grid-cols-3 gap-1.5 tabular-nums">
+                <button type="button" id="wizDefGb30" onclick="wizSetDefaultGb(30)" class="rounded-xl border border-slate-200 bg-[#F8FAFC] py-2 text-[11px] font-bold text-slate-700">۳۰ گیگ</button>
+                <button type="button" id="wizDefGb50" onclick="wizSetDefaultGb(50)" class="rounded-xl border border-indigo-300 bg-indigo-50 py-2 text-[11px] font-bold text-indigo-700">۵۰ گیگ</button>
+                <button type="button" id="wizDefGb100" onclick="wizSetDefaultGb(100)" class="rounded-xl border border-slate-200 bg-[#F8FAFC] py-2 text-[11px] font-bold text-slate-700">۱۰۰ گیگ</button>
+              </div>
+            </div>
+
+            <div class="rounded-xl bg-indigo-50/70 border border-indigo-100 p-2.5 flex items-center justify-between">
+              <span class="text-[10.5px] font-semibold text-indigo-700">پیش‌نمایش نام کاربر:</span>
+              <span id="wizNamePreview" dir="ltr" class="text-[11px] font-extrabold text-indigo-900 font-mono">shop_ali | 50GB</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 pt-1">
+            <button type="button" onclick="wizSetStep(1)" class="rounded-2xl border border-slate-200 px-4 py-3 text-xs font-semibold text-slate-600">قبلی</button>
+            <button type="button" onclick="wizNextFromStep2()" class="mp-btn-primary flex-1 rounded-2xl py-3 text-xs font-bold text-white">
+              ذخیره تنظیمات و مرحله بعد ←
+            </button>
+          </div>
+        </section>
+
+        <!-- STEP 3: Create First User -->
+        <section id="wizStep3" class="hidden soft-card rounded-[24px] p-4 space-y-3.5">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-extrabold flex items-center justify-center">۳</span>
+              <h3 class="text-xs font-extrabold text-slate-900">ساخت اولین کاربر تستی یا مشتری</h3>
+            </div>
+            <p class="text-[11px] text-slate-500 leading-relaxed">
+              کاربر شما به‌صورت همزمان روی تمام پنل‌های گروه انتخاب‌شده ساخته می‌شود و یک لینک یکپارچه می‌گیرد.
+            </p>
+          </div>
+
+          <div class="rounded-xl bg-[#F8FAFC] border border-slate-200 p-3 flex items-center justify-between">
+            <span class="text-[11px] text-slate-500">گروه متصل:</span>
+            <span id="wizFirstGroupLabel" class="text-[11px] font-extrabold text-indigo-700">پکیج ضدقطعی من</span>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="space-y-1">
+              <label class="text-[11px] font-bold text-slate-700">نام مشتری</label>
+              <input id="wizFirstUser" type="text" value="ali_test" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs font-semibold focus:outline-none focus:border-indigo-500" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 tabular-nums">
+              <div class="space-y-1">
+                <label class="text-[11px] font-bold text-slate-700">حجم (گیگابایت)</label>
+                <input id="wizFirstGb" type="number" min="1" value="50" oninput="wizUpdateStep3Price()" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-bold focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div class="space-y-1">
+                <label class="text-[11px] font-bold text-slate-700">مدت اعتبار (روز)</label>
+                <input id="wizFirstDays" type="number" min="1" value="30" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-bold focus:outline-none focus:border-indigo-500" />
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between text-[11px] text-slate-500 bg-sky-50/70 border border-sky-100 rounded-xl px-3 py-2 tabular-nums">
+              <span>حداکثر هزینه مصرف کامل:</span>
+              <strong id="wizFirstMaxPrice" class="text-sky-800">۷۵۰/۰۰۰ تومان</strong>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 pt-1">
+            <button type="button" onclick="wizSetStep(2)" class="rounded-2xl border border-slate-200 px-4 py-3 text-xs font-semibold text-slate-600">قبلی</button>
+            <button type="button" onclick="wizFinishStep3()" class="mp-btn-primary flex-1 rounded-2xl py-3 text-xs font-bold text-white">
+              ساخت کاربر و پایان راه‌اندازی
+            </button>
+          </div>
+        </section>
+
+        <!-- STEP 4: Success Summary -->
+        <section id="wizStep4" class="hidden soft-card rounded-[24px] p-5 space-y-4 text-center">
+          <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-2xl mx-auto shadow-xs">
+            ✓
+          </div>
+          <div class="space-y-1">
+            <h3 class="text-base font-extrabold text-slate-900">تبریک! پنل شما آماده فروش است</h3>
+            <p class="text-[11px] text-slate-500">تمام مراحل با موفقیت ثبت شد و اولین لینک اشتراک شما ساخته شد.</p>
+          </div>
+
+          <div class="rounded-2xl bg-[#F8FAFC] border border-slate-200 p-3 text-right space-y-2 text-[11px]">
+            <div class="flex items-center justify-between">
+              <span class="text-slate-500">گروه تامین‌کننده:</span>
+              <strong id="wizDoneGroup" class="text-slate-800">—</strong>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-500">برند / پیشوند:</span>
+              <strong id="wizDoneBrand" class="text-slate-800">—</strong>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-500">اولین کاربر:</span>
+              <strong id="wizDoneUser" dir="ltr" class="text-indigo-700 font-mono">—</strong>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <button type="button" id="wizCopyQrBtn" onclick="wizOpenCreatedSub()" class="w-full rounded-2xl border border-indigo-200 bg-indigo-50 py-2.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 transition">
+              مشاهده لینک و QR اولین کاربر
+            </button>
+            <button type="button" onclick="goPage('home')" class="mp-btn-primary w-full rounded-2xl py-3 text-xs font-bold text-white">
+              ورود به داشبورد اصلی
+            </button>
+          </div>
+        </section>
       </div>
 
     </main>
@@ -1087,59 +1400,37 @@
       </div>
     </div>
 
-    <!-- One-Time Onboarding & Short Video Tutorial Modal -->
-    <div id="onboardingModal" class="hidden absolute inset-0 bg-slate-900/60 backdrop-blur-xs z-40 flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div class="w-full bg-white rounded-t-[28px] sm:rounded-[28px] overflow-hidden shadow-2xl max-h-[90%] flex flex-col">
-        <div class="mp-wave-card p-5 text-white space-y-1.5 relative shrink-0">
-          <button type="button" onclick="closeOnboarding()" class="absolute left-4 top-4 w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs flex items-center justify-center">✕</button>
-          <span class="inline-block rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-bold">راهنمای یک‌باره (۴۰ ثانیه)</span>
-          <h3 class="text-base font-extrabold leading-snug">چرا اشتراک‌های میکس‌پنل قطع نمی‌شوند؟</h3>
-          <p class="text-[11px] text-sky-100 leading-relaxed">مشتریت دیگه با قطعی یک سرور برنمی‌گرده مغازه؛ ما چند پنل رو توی یه لینک میکس می‌کنیم!</p>
+    <!-- Important Announcement Full Detail Modal -->
+    <div id="announcementModal" class="hidden absolute inset-0 bg-slate-900/60 backdrop-blur-xs z-40 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="w-full bg-white rounded-t-[28px] sm:rounded-[28px] overflow-hidden shadow-2xl max-h-[88%] flex flex-col">
+        <div class="mp-wave-card px-5 py-4 text-white flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2">
+            <span class="rounded-full bg-amber-300/25 border border-amber-200/40 px-2.5 py-0.5 text-[10px] font-bold text-amber-100">اطلاعیه مهم</span>
+            <span id="annModalDate" class="text-[10.5px] text-sky-100 tabular-nums">۲ دی ۱۴۰۵</span>
+          </div>
+          <button type="button" onclick="closeSheet('announcementModal')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs flex items-center justify-center">✕</button>
         </div>
 
         <div class="p-4 space-y-3.5 overflow-y-auto flex-1">
-          <!-- Short Tutorial Video Placeholder -->
-          <div onclick="showMpToast('در نسخه نهایی ویدیوی ۴۰ ثانیه‌ای اینجا پخش می‌شود')" class="relative h-36 rounded-2xl bg-slate-900 overflow-hidden flex flex-col items-center justify-center cursor-pointer group border border-slate-200">
-            <div class="absolute inset-0 bg-gradient-to-tr from-indigo-900/80 via-slate-900/60 to-sky-900/80"></div>
-            <div class="relative z-10 w-12 h-12 rounded-full bg-white text-indigo-700 flex items-center justify-center shadow-lg group-hover:scale-105 transition pl-0.5 text-lg">
-              ▶
-            </div>
-            <div class="relative z-10 mt-2 text-xs font-bold text-white">پخش ویدیو: ساخت اولین اشتراک ضدقطعی</div>
-            <div class="relative z-10 text-[10px] text-sky-200 mt-0.5">مدت زمان: ۴۰ ثانیه</div>
+          <!-- Optional Media Preview (Image/Video uploaded from SuperAdmin) -->
+          <div id="annModalMedia" class="rounded-2xl overflow-hidden border border-slate-200 bg-gradient-to-tr from-indigo-900 via-indigo-700 to-sky-600 h-36 flex flex-col items-center justify-center text-white p-4 text-center">
+            <span class="text-2xl mb-1">📢</span>
+            <span class="text-[11px] font-bold opacity-90">تصویر / ویدیوی اطلاعیه (آپلودشده در سوپرادمین)</span>
           </div>
 
-          <!-- 3-Step Visual Summary -->
-          <div class="grid grid-cols-3 gap-2 text-center">
-            <div class="rounded-2xl bg-[#F8FAFC] border border-slate-200/80 p-2.5 space-y-1">
-              <div class="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 text-xs font-extrabold flex items-center justify-center mx-auto">۱</div>
-              <div class="text-[11px] font-bold text-slate-800">شارژ کیف پول</div>
-              <div class="text-[9.5px] text-slate-400">کارت‌به‌کارت سریع</div>
-            </div>
-            <div class="rounded-2xl bg-[#F8FAFC] border border-slate-200/80 p-2.5 space-y-1">
-              <div class="w-7 h-7 rounded-full bg-sky-100 text-sky-700 text-xs font-extrabold flex items-center justify-center mx-auto">۲</div>
-              <div class="text-[11px] font-bold text-slate-800">انتخاب بسته آماده</div>
-              <div class="text-[9.5px] text-slate-400">ضدقطعی یا اقتصادی</div>
-            </div>
-            <div class="rounded-2xl bg-[#F8FAFC] border border-slate-200/80 p-2.5 space-y-1">
-              <div class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 text-xs font-extrabold flex items-center justify-center mx-auto">۳</div>
-              <div class="text-[11px] font-bold text-slate-800">اسکن QR مشتری</div>
-              <div class="text-[9.5px] text-slate-400">فروش در ۱۵ ثانیه</div>
-            </div>
+          <div class="space-y-1.5">
+            <h3 id="annModalTitle" class="text-sm font-extrabold text-slate-900 leading-snug"></h3>
+            <p id="annModalBody" class="text-xs text-slate-600 leading-relaxed whitespace-pre-line"></p>
           </div>
-
-          <label class="flex items-center gap-2 text-[11px] text-slate-500 cursor-pointer px-1">
-            <input id="onboardingDontShow" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded" />
-            <span>متوجه شدم، دیگر در شروع نمایش نده</span>
-          </label>
         </div>
 
-        <div class="p-4 pt-0 flex items-center gap-2 shrink-0">
-          <button type="button" onclick="startQuickFromOnboarding()" class="mp-btn-primary flex-1 rounded-2xl py-3 text-xs font-bold text-white">
-            شروع سریع (ساخت اولین اشتراک)
-          </button>
-          <button type="button" onclick="closeOnboarding()" class="rounded-2xl border border-slate-200 px-4 py-3 text-xs font-semibold text-slate-600">
-            بعداً
-          </button>
+        <div class="p-4 pt-2 border-t border-slate-100 flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="stepAnnouncement(-1)" class="rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-[11px] font-bold text-slate-600 hover:bg-slate-100 transition">قبلی</button>
+            <button type="button" onclick="stepAnnouncement(1)" class="rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-[11px] font-bold text-slate-600 hover:bg-slate-100 transition">بعدی</button>
+            <span id="annModalCounter" class="text-[10.5px] font-bold text-slate-400 px-1 tabular-nums">۱/۲</span>
+          </div>
+          <button type="button" onclick="closeSheet('announcementModal')" class="mp-btn-primary rounded-xl px-5 py-2 text-xs font-bold text-white">متوجه شدم</button>
         </div>
       </div>
     </div>
@@ -1170,13 +1461,15 @@
       account: 'حساب من',
       sub: 'صفحه اشتراک کاربر',
       auth: 'ورود و درخواست نمایندگی',
+      quickstart: 'راه‌اندازی سریع پنل',
     };
     function goPage(name) {
       document.querySelectorAll('.page-view').forEach((el) => el.classList.add('hidden'));
       document.getElementById('page-' + name).classList.remove('hidden');
       const isAuth = name === 'auth';
+      const isWiz = name === 'quickstart';
       document.querySelector('header').classList.toggle('hidden', isAuth);
-      document.querySelector('nav').classList.toggle('hidden', isAuth);
+      document.querySelector('nav').classList.toggle('hidden', isAuth || isWiz);
       document.getElementById('headerSub').textContent = subtitles[name] || '';
       document.querySelectorAll('.nav-btn').forEach((btn) => {
         const active = btn.dataset.nav === name;
@@ -1281,19 +1574,31 @@
       }
     }
 
+    function updateMpStepper() {
+      const sumEl = document.getElementById('mpSelectedSummary');
+      const btnEl = document.getElementById('mpCreateGroupBtn');
+      const picked = mpSuppliers.filter((s) => mpSelected.has(s.id));
+      const maxP = picked.length ? Math.max(...picked.map((m) => m.price)) : 0;
+      if (sumEl) {
+        sumEl.textContent = picked.length
+          ? `${toFaDigits(picked.length)} پنل • حداکثر ${faMoney(maxP)} ت/گیگ`
+          : 'حداقل ۱ پنل انتخاب کنید';
+      }
+      if (btnEl) {
+        btnEl.classList.toggle('opacity-60', picked.length === 0);
+      }
+    }
+
     function toggleMpSelect(id) {
       if (mpSelected.has(id)) mpSelected.delete(id);
       else mpSelected.add(id);
-      document.getElementById('mpSelectedCount').textContent = toFaDigits(mpSelected.size);
-      document.getElementById('mpGroupBuilder').classList.toggle('hidden', mpSelected.size === 0);
-      document.getElementById('mpSelectHint').classList.toggle('hidden', mpSelected.size > 0);
+      updateMpStepper();
       renderMpSuppliers();
     }
 
     function clearMpSelection() {
       mpSelected.clear();
-      document.getElementById('mpGroupBuilder').classList.add('hidden');
-      document.getElementById('mpSelectHint').classList.remove('hidden');
+      updateMpStepper();
       renderMpSuppliers();
     }
 
@@ -1306,7 +1611,15 @@
     function createMpGroup() {
       const inp = document.getElementById('mpNewGroupName');
       const name = inp.value.trim();
-      if (!name || mpSelected.size === 0) return;
+      if (!name) {
+        showMpToast('لطفاً نام گروه را وارد کنید');
+        if (inp) inp.focus();
+        return;
+      }
+      if (mpSelected.size === 0) {
+        showMpToast('حداقل یک تامین‌کننده انتخاب کنید');
+        return;
+      }
       mpGroups.unshift({
         id: 'g-' + Date.now(),
         name,
@@ -1315,6 +1628,7 @@
       inp.value = '';
       clearMpSelection();
       renderMpGroups();
+      showMpToast(`گروه «${name}» ساخته شد`);
       switchMpTab('groups');
     }
 
@@ -1383,62 +1697,67 @@
       document.getElementById('mpSuppliersList').innerHTML = list.map((s) => {
         const isSel = mpSelected.has(s.id);
         const isExp = mpExpanded.has(s.id);
-        const previewCount = 4;
-        const shown = isExp ? s.configs : s.configs.slice(0, previewCount);
-        const extra = s.configs.length - previewCount;
+        const activeCfgCount = s.configs.filter((c) => c.ping).length;
 
         return `
-          <div class="soft-card rounded-2xl p-4 space-y-3 transition ${isSel ? 'ring-2 ring-indigo-500 border-indigo-300' : ''}">
-            <div class="flex items-start justify-between gap-2">
-              <label class="flex items-start gap-2.5 cursor-pointer">
-                <input type="checkbox" ${isSel ? 'checked' : ''} onchange="toggleMpSelect('${s.id}')" class="mt-1 w-4 h-4 accent-indigo-600 rounded cursor-pointer" />
-                <div>
-                  <div class="flex items-center gap-2 flex-wrap">
-                    <span class="text-sm font-bold text-slate-900">${s.name}</span>
-                    <span class="rounded-md px-2 py-0.5 text-[10px] font-semibold ${s.panelBadge}">${s.panelFa}</span>
+          <div class="rounded-2xl border transition overflow-hidden ${isSel ? 'border-indigo-400 bg-indigo-50/70' : 'border-slate-200 bg-[#F8FAFC] hover:border-slate-300'}">
+            <!-- Exact Quick-Start Step 1 Compact Row -->
+            <button type="button" onclick="toggleMpSelect('${s.id}')" class="w-full flex items-center justify-between gap-2.5 p-3 text-right">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-5 h-5 rounded-lg flex items-center justify-center text-[11px] font-bold shrink-0 ${isSel ? 'bg-indigo-600 text-white' : 'border border-slate-300 bg-white text-transparent'}">✓</span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-xs font-extrabold text-slate-800 truncate">${s.name}</span>
+                    <span class="rounded-md px-1.5 py-0.5 text-[9.5px] font-bold ${s.panelBadge}">${s.panelFa}</span>
+                    <span class="rounded-md px-1.5 py-0.5 text-[9.5px] font-bold ${s.statusCls}">${s.status}</span>
+                  </div>
+                  <div class="text-[10px] text-slate-400 tabular-nums mt-0.5">
+                    پینگ: ${toFaDigits(s.ping)}ms • آپتایم: ${toFaDigits(s.uptime)}٪ • ${toFaDigits(activeCfgCount)} کانفیگ فعال
                   </div>
                 </div>
-              </label>
-              <span class="rounded-full px-2.5 py-0.5 text-[10px] font-semibold shrink-0 ${s.statusCls}">${s.status}</span>
-            </div>
+              </div>
+              <div class="text-left shrink-0 tabular-nums">
+                <div class="text-[11px] font-extrabold text-indigo-700">${faMoney(s.price)} ت</div>
+                <div class="text-[9.5px] text-slate-400">هر گیگ</div>
+              </div>
+            </button>
 
-            <!-- 3 Clean Colored Metric Pills -->
-            <div class="grid grid-cols-3 gap-2 tabular-nums">
-              <div class="rounded-xl bg-emerald-50/90 border border-emerald-100 px-2.5 py-2 text-center">
-                <div class="text-[10px] font-medium text-emerald-700/80">تعرفه هر گیگ</div>
-                <div class="text-[11.5px] font-extrabold text-emerald-700 mt-0.5">${faMoney(s.price)} ت</div>
-              </div>
-              <div class="rounded-xl bg-sky-50/90 border border-sky-100 px-2.5 py-2 text-center">
-                <div class="text-[10px] font-medium text-sky-700/80">پینگ V2Ray</div>
-                <div class="text-[11.5px] font-extrabold text-sky-700 mt-0.5">${toFaDigits(s.ping)} ms</div>
-              </div>
-              <div class="rounded-xl bg-indigo-50/90 border border-indigo-100 px-2.5 py-2 text-center">
-                <div class="text-[10px] font-medium text-indigo-700/80">آپتایم</div>
-                <div class="text-[11.5px] font-extrabold text-indigo-700 mt-0.5">${toFaDigits(s.uptime)}٪</div>
-              </div>
-            </div>
+            <!-- Compact Toggle Bar for Full Details & Configs -->
+            <button type="button" onclick="toggleMpConfigs('${s.id}')" class="w-full border-t border-slate-200/70 bg-white/70 hover:bg-white py-1.5 px-3 text-[10.5px] font-bold text-indigo-600 flex items-center justify-between transition">
+              <span>${isExp ? 'بستن مشخصات و کانفیگ‌ها' : `مشاهده مشخصات و کانفیگ‌ها (${toFaDigits(s.configs.length)} مورد)`}</span>
+              <span class="text-[9.5px]">${isExp ? '▲' : '▼'}</span>
+            </button>
 
-            <!-- Configs Grid + Show More Button -->
-            <div class="pt-2.5 border-t border-slate-100 space-y-2">
-              <div class="grid grid-cols-2 gap-1.5 text-[10.5px]">
-                ${shown.map((c) => `
-                  <div dir="ltr" class="flex items-center justify-between rounded-lg bg-[#F8FAFC] border border-slate-100 px-2.5 py-1.5">
-                    <span class="truncate text-slate-700 font-medium">${c.name}</span>
-                    ${c.ping
-                      ? `<span class="text-emerald-600 font-bold shrink-0 ml-1">${c.ping}ms</span>`
-                      : `<span class="text-rose-500 font-bold shrink-0 ml-1">قطع</span>`
-                    }
+            <!-- Expandable Specs & Configs -->
+            ${isExp ? `
+              <div class="border-t border-slate-200/70 bg-white p-3 space-y-2.5">
+                <div class="grid grid-cols-3 gap-1.5 text-[10px] tabular-nums">
+                  <div class="rounded-lg bg-[#F8FAFC] border border-slate-100 px-2 py-1.5 text-center">
+                    <div class="text-slate-400">نوع پنل</div>
+                    <div class="font-bold text-slate-700 mt-0.5">${s.panel}</div>
                   </div>
-                `).join('')}
+                  <div class="rounded-lg bg-[#F8FAFC] border border-slate-100 px-2 py-1.5 text-center">
+                    <div class="text-slate-400">امتیاز کیفیت</div>
+                    <div class="font-bold text-indigo-700 mt-0.5">${toFaDigits(s.score)}/۱۰۰</div>
+                  </div>
+                  <div class="rounded-lg bg-[#F8FAFC] border border-slate-100 px-2 py-1.5 text-center">
+                    <div class="text-slate-400">سرورهای سالم</div>
+                    <div class="font-bold text-emerald-700 mt-0.5">${toFaDigits(activeCfgCount)}/${toFaDigits(s.configs.length)}</div>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5 text-[10.5px]">
+                  ${s.configs.map((c) => `
+                    <div dir="ltr" class="flex items-center justify-between rounded-lg bg-[#F8FAFC] border border-slate-100 px-2.5 py-1.5">
+                      <span class="truncate text-slate-700 font-medium">${c.name}</span>
+                      ${c.ping
+                        ? `<span class="text-emerald-600 font-bold shrink-0 ml-1">${c.ping}ms</span>`
+                        : `<span class="text-rose-500 font-bold shrink-0 ml-1">قطع</span>`
+                      }
+                    </div>
+                  `).join('')}
+                </div>
               </div>
-
-              ${extra > 0 ? `
-                <button onclick="toggleMpConfigs('${s.id}')" class="w-full rounded-xl bg-slate-50 hover:bg-indigo-50/70 border border-slate-200/80 py-1.5 text-[11px] font-semibold text-indigo-600 transition flex items-center justify-center gap-1">
-                  <span>${isExp ? 'بستن لیست کانفیگ‌ها' : `نمایش ${toFaDigits(extra)} کانفیگ بیشتر (همه ${toFaDigits(s.configs.length)} مورد)`}</span>
-                  <span>${isExp ? '▲' : '▼'}</span>
-                </button>
-              ` : ''}
-            </div>
+            ` : ''}
           </div>
         `;
       }).join('');
@@ -2363,21 +2682,235 @@
       showMpToast('اشتراک آماده شد! مشتری می‌تواند QR را اسکن کند');
     }
 
-    function openOnboarding() {
-      document.getElementById('onboardingModal').classList.remove('hidden');
+    // ---- Unified Hero Card: Embedded Important Announcements + Full Detail Modal ----
+    const heroNotices = [
+      {
+        date: '۲ دی ۱۴۰۵',
+        title: 'سرورهای جدید آلمان و ترکیه اضافه شد',
+        text: 'سرورهای جدید آلمان و ترکیه اضافه شد • اعمال خودکار ساب‌دامین ضد فیلتر',
+        body: 'همکاران گرامی، دو لوکیشن پرسرعت آلمان و ترکیه به لیست تامین‌کنندگان فعال اضافه شدند.\n\nهمچنین ساب‌دامین ضد فیلتر به‌صورت خودکار روی لینک اشتراک تمامی کاربران اعمال شده است تا کمترین میزان قطعی را تجربه کنید. پیشنهاد می‌شود در گروه‌های خود حداقل ۲ پنل مختلف را ترکیب کنید.',
+        hasMedia: true
+      },
+      {
+        date: '۲۸ آذر ۱۴۰۵',
+        title: 'پایش ۲۴ ساعته پینگ و کیفیت تامین‌کننده‌ها فعال شد',
+        text: 'رتبه‌بندی خودکار قیمت، کیفیت و پینگ واقعی در لیست تامین‌کننده‌ها فعال است',
+        body: 'از این پس سیستم به‌صورت ۲۴ ساعته پینگ واقعی، آپتایم و کیفیت سرورهای تامین‌کننده‌ها را ارزیابی و رتبه‌بندی می‌کند تا همیشه بهترین انتخاب را داشته باشید.',
+        hasMedia: false
+      }
+    ];
+    let heroNoticeIdx = 0;
+
+    function renderAnnouncementModal() {
+      const n = heroNotices[heroNoticeIdx];
+      document.getElementById('annModalDate').textContent = n.date;
+      document.getElementById('annModalTitle').textContent = n.title;
+      document.getElementById('annModalBody').textContent = n.body;
+      document.getElementById('annModalCounter').textContent = `${toFaDigits(heroNoticeIdx + 1)}/${toFaDigits(heroNotices.length)}`;
+      document.getElementById('annModalMedia').classList.toggle('hidden', !n.hasMedia);
+
+      document.getElementById('heroNoticeDate').textContent = n.date;
+      document.getElementById('heroNoticeText').textContent = n.text;
     }
 
-    function closeOnboarding() {
-      document.getElementById('onboardingModal').classList.add('hidden');
+    function openAnnouncementModal() {
+      renderAnnouncementModal();
+      document.getElementById('announcementModal').classList.remove('hidden');
     }
 
-    function startQuickFromOnboarding() {
-      closeOnboarding();
-      goPage('home');
-      const card = document.getElementById('quickSaleCard');
-      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      const inp = document.getElementById('qsName');
-      if (inp) setTimeout(() => inp.focus(), 250);
+    function stepAnnouncement(dir) {
+      heroNoticeIdx = (heroNoticeIdx + dir + heroNotices.length) % heroNotices.length;
+      renderAnnouncementModal();
+    }
+
+    // ---- Quick Start Setup Wizard (3 Steps: Group -> Settings -> First User) ----
+    let wizStep = 1;
+    let wizSelectedSuppliers = new Set(['s1', 's2']);
+    let wizDefaultGb = 50;
+    let wizCreatedGroupId = null;
+    let wizCreatedUserId = null;
+
+    function openQuickStart() {
+      wizRenderSuppliers();
+      wizUpdatePreview();
+      wizSetStep(1);
+      goPage('quickstart');
+    }
+
+    function wizSetStep(step) {
+      wizStep = step;
+      [1, 2, 3, 4].forEach((n) => {
+        const el = document.getElementById('wizStep' + n);
+        if (el) el.classList.toggle('hidden', n !== step);
+      });
+      [1, 2, 3].forEach((n) => {
+        const ind = document.getElementById('wizStepInd' + n);
+        if (!ind) return;
+        if (step >= 4 || n < step) {
+          ind.className = 'rounded-2xl bg-emerald-400/25 border border-emerald-200/40 text-emerald-50 px-2.5 py-2 text-center transition';
+        } else if (n === step) {
+          ind.className = 'rounded-2xl bg-white text-indigo-700 px-2.5 py-2 text-center shadow-sm transition';
+        } else {
+          ind.className = 'rounded-2xl bg-white/15 text-white/80 px-2.5 py-2 text-center transition';
+        }
+      });
+      const sub = document.getElementById('wizSubtitle');
+      if (sub) {
+        if (step === 1) sub.textContent = 'مرحله ۱ از ۳: انتخاب تامین‌کننده‌ها و ساخت اولین گروه ضدقطعی';
+        else if (step === 2) sub.textContent = 'مرحله ۲ از ۳: تنظیم نام برند، پیشوند و پیش‌فرض‌های فروش';
+        else if (step === 3) sub.textContent = 'مرحله ۳ از ۳: ساخت اولین کاربر و دریافت لینک یکپارچه';
+        else sub.textContent = 'راه‌اندازی کامل شد! پنل شما آماده فروش است.';
+      }
+      if (step === 3) wizUpdateStep3Price();
+    }
+
+    function wizRenderSuppliers() {
+      const box = document.getElementById('wizSupplierList');
+      if (!box) return;
+      box.innerHTML = mpSuppliers.map((s) => {
+        const checked = wizSelectedSuppliers.has(s.id);
+        return `
+          <button type="button" onclick="wizToggleSupplier('${s.id}')" class="w-full flex items-center justify-between gap-2.5 rounded-2xl border p-3 text-right transition ${checked ? 'border-indigo-400 bg-indigo-50/70' : 'border-slate-200 bg-[#F8FAFC] hover:border-slate-300'}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-5 h-5 rounded-lg flex items-center justify-center text-[11px] font-bold shrink-0 ${checked ? 'bg-indigo-600 text-white' : 'border border-slate-300 bg-white text-transparent'}">✓</span>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-extrabold text-slate-800 truncate">${s.name}</span>
+                  <span class="rounded-md px-1.5 py-0.5 text-[9.5px] font-bold ${s.panelBadge}">${s.panelFa}</span>
+                </div>
+                <div class="text-[10px] text-slate-400 tabular-nums">پینگ: ${toFaDigits(s.ping)}ms • آپتایم: ${toFaDigits(s.uptime)}٪</div>
+              </div>
+            </div>
+            <div class="text-left shrink-0 tabular-nums">
+              <div class="text-[11px] font-extrabold text-indigo-700">${faMoney(s.price)} ت</div>
+              <div class="text-[9.5px] text-slate-400">هر گیگ</div>
+            </div>
+          </button>`;
+      }).join('');
+
+      const sumEl = document.getElementById('wizSelectedSummary');
+      if (sumEl) {
+        const picked = mpSuppliers.filter((s) => wizSelectedSuppliers.has(s.id));
+        const maxP = picked.length ? Math.max(...picked.map((m) => m.price)) : 0;
+        sumEl.textContent = picked.length
+          ? `${toFaDigits(picked.length)} پنل • حداکثر ${faMoney(maxP)} ت/گیگ`
+          : 'حداقل ۱ پنل انتخاب کنید';
+      }
+    }
+
+    function wizToggleSupplier(id) {
+      if (wizSelectedSuppliers.has(id)) wizSelectedSuppliers.delete(id);
+      else wizSelectedSuppliers.add(id);
+      wizRenderSuppliers();
+    }
+
+    function wizNextFromStep1() {
+      const name = document.getElementById('wizGroupName').value.trim();
+      if (!name) {
+        showMpToast('لطفاً نام گروه را وارد کنید');
+        return;
+      }
+      if (!wizSelectedSuppliers.size) {
+        showMpToast('حداقل یک تامین‌کننده انتخاب کنید');
+        return;
+      }
+      if (!wizCreatedGroupId) {
+        wizCreatedGroupId = 'g-wiz-' + Date.now();
+        mpGroups.unshift({ id: wizCreatedGroupId, name, supplierIds: Array.from(wizSelectedSuppliers) });
+      } else {
+        const g = mpGroups.find((x) => x.id === wizCreatedGroupId);
+        if (g) {
+          g.name = name;
+          g.supplierIds = Array.from(wizSelectedSuppliers);
+        }
+      }
+      document.getElementById('wizFirstGroupLabel').textContent = name;
+      if (typeof renderMpGroups === 'function') renderMpGroups();
+      showMpToast('گروه تامین‌کننده ذخیره شد');
+      wizSetStep(2);
+    }
+
+    function wizSetDefaultGb(gb) {
+      wizDefaultGb = gb;
+      [30, 50, 100].forEach((val) => {
+        const b = document.getElementById('wizDefGb' + val);
+        if (!b) return;
+        b.className = val === gb
+          ? 'rounded-xl border border-indigo-300 bg-indigo-50 py-2 text-[11px] font-bold text-indigo-700'
+          : 'rounded-xl border border-slate-200 bg-[#F8FAFC] py-2 text-[11px] font-bold text-slate-700';
+      });
+      wizUpdatePreview();
+    }
+
+    function wizSanitizePrefix(inp) {
+      const cleaned = (inp.value || '').replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+      if (inp.value !== cleaned) inp.value = cleaned;
+      wizUpdatePreview();
+    }
+
+    function wizUpdatePreview() {
+      const rawPrefix = (document.getElementById('wizPrefix')?.value || '').replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+      const prev = document.getElementById('wizNamePreview');
+      if (prev) prev.textContent = rawPrefix ? `${rawPrefix}_ali | ${wizDefaultGb}GB` : `ali | ${wizDefaultGb}GB`;
+    }
+
+    function wizNextFromStep2() {
+      const brand = document.getElementById('wizBrandName').value.trim();
+      if (!brand) {
+        showMpToast('لطفاً نام نمایشی فروشگاه را وارد کنید');
+        return;
+      }
+      const firstGbInp = document.getElementById('wizFirstGb');
+      if (firstGbInp) firstGbInp.value = String(wizDefaultGb);
+      showMpToast('تنظیمات عمومی پنل ذخیره شد');
+      wizSetStep(3);
+    }
+
+    function wizUpdateStep3Price() {
+      const gb = Math.max(1, Number(document.getElementById('wizFirstGb')?.value || 50));
+      const picked = mpSuppliers.filter((s) => wizSelectedSuppliers.has(s.id));
+      const maxP = picked.length ? Math.max(...picked.map((m) => m.price)) : 0;
+      const total = gb * maxP;
+      const el = document.getElementById('wizFirstMaxPrice');
+      if (el) el.textContent = `${faMoney(total)} تومان`;
+    }
+
+    function wizFinishStep3() {
+      const rawUser = document.getElementById('wizFirstUser').value.trim() || 'customer1';
+      const prefix = (document.getElementById('wizPrefix').value || '').replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+      const fullPrefix = prefix ? `${prefix}_` : '';
+      const username = fullPrefix && !rawUser.startsWith(fullPrefix) ? `${fullPrefix}${rawUser}` : rawUser;
+      const gb = Math.max(1, Number(document.getElementById('wizFirstGb').value || 50));
+      const days = Math.max(1, Number(document.getElementById('wizFirstDays').value || 30));
+      const groupName = document.getElementById('wizGroupName').value.trim() || 'پکیج ضدقطعی من';
+      const brand = document.getElementById('wizBrandName').value.trim() || 'MixShop';
+
+      wizCreatedUserId = 'u-wiz-' + Date.now();
+      mpUsers.unshift({
+        id: wizCreatedUserId,
+        username,
+        groupName,
+        panelIds: Array.from(wizSelectedSuppliers),
+        usedGb: 0,
+        totalGb: gb,
+        historyGb: 0,
+        daysLeft: days,
+        online: false,
+        active: true,
+        note: 'ساخته‌شده در راه‌اندازی سریع',
+        subUrl: 'https://sub1.mixpanels.ir/sub/' + Math.random().toString(16).slice(2, 16)
+      });
+      renderUsers();
+
+      document.getElementById('wizDoneGroup').textContent = groupName;
+      document.getElementById('wizDoneBrand').textContent = `${brand} (${prefix || 'بدون پیشوند'})`;
+      document.getElementById('wizDoneUser').textContent = username;
+      showMpToast('اولین کاربر ساخته شد! پنل آماده فروش است');
+      wizSetStep(4);
+    }
+
+    function wizOpenCreatedSub() {
+      if (wizCreatedUserId) copyUserSub(wizCreatedUserId);
     }
 
     updateQsPrice();

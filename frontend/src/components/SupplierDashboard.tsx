@@ -65,7 +65,7 @@ export default function SupplierDashboard({ me, panels, onNotify, onRefresh, onO
     panels.length > 0
       ? panels.reduce((acc, p) => acc + p.quality_score, 0) / panels.length
       : 100;
-  const penalizedPanels = panels.filter((p) => p.penalty_rate > 0);
+  const penalizedPanels = panels.filter((p) => p.quality_status !== 'healthy');
   const maxDailyGB = Math.max(...(stats?.daily_stats.map((d) => d.gb) || [1]), 0.1);
   const tierProgress =
     stats?.next_tier_gb && stats.next_tier_gb > 0
@@ -128,8 +128,8 @@ export default function SupplierDashboard({ me, panels, onNotify, onRefresh, onO
           </p>
           <p className={`mt-2 text-[11px] font-medium ${penalizedPanels.length > 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
             {penalizedPanels.length > 0
-              ? `${penalizedPanels.length} پنل دارای جریمه افت کیفیت`
-              : 'تمام پنل‌ها بدون جریمه و سالم'}
+              ? `${penalizedPanels.length} پنل نیازمند بررسی`
+              : 'تمام پنل‌ها سالم'}
           </p>
         </div>
       </div>

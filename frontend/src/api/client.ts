@@ -7,7 +7,6 @@ export interface Panel {
   base_url: string;
   auth_type: 'password' | 'token';
   price_per_gb: number;
-  penalty_rate: number;
   quality_score: number;
   quality_status: 'healthy' | 'degraded' | 'down';
   latency_ms: number;
@@ -245,6 +244,23 @@ export interface WalletLedgerEntry {
   created_at: string;
 }
 
+export interface Announcement {
+  id: string;
+  title: string;
+  body: string;
+  media_url: string;
+  media_type: '' | 'image' | 'video';
+  is_active: boolean;
+  is_pinned: boolean;
+  created_at: string;
+}
+
+export interface UISettings {
+  marketplace_intro: string;
+  quickstart_video_url: string;
+  reseller_brand_name: string;
+}
+
 export function getStoredToken(): string {
   return localStorage.getItem('mixpanels_token') || localStorage.getItem('submix_token') || '';
 }
@@ -393,4 +409,34 @@ export const api = {
     req<{ id: string }>('/api/support/tickets', { method: 'POST', body: JSON.stringify({ subject, message }) }),
   adminReplySupportTicket: (id: string, reply: string) =>
     req('/api/admin/support/tickets/' + id + '/reply', { method: 'POST', body: JSON.stringify({ reply, status: 'answered' }) }),
+
+  listAnnouncements: () => req<Announcement[]>('/api/announcements').then((d) => d || []),
+  adminListAnnouncements: () => req<Announcement[]>('/api/admin/announcements').then((d) => d || []),
+  adminCreateAnnouncement: (payload: Partial<Announcement>) =>
+    req<Announcement>('/api/admin/announcements', { method: 'POST', body: JSON.stringify(payload) }),
+  adminUpdateAnnouncement: (id: string, payload: Partial<Announcement>) =>
+    req<Announcement>('/api/admin/announcements/' + id, { method: 'PUT', body: JSON.stringify(payload) }),
+  adminDeleteAnnouncement: (id: string) =>
+    req('/api/admin/announcements/' + id, { method: 'DELETE' }),
+  adminUploadMedia: async (file: File): Promise<{ id: string; url: string; media_type: 'image' | 'video'; filename: string; size_bytes: number }> => {
+    const token = getStoredToken();
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch('/api/admin/media', {
+      method: 'POST',
+      headers: token ? { Authorization: 'Bearer ' + token } : {},
+      body: form,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Upload failed (${res.status})`);
+    return data;
+  },
+  getUISettings: () => req<UISettings>('/api/settings/ui'),
+  saveResellerBrandName: (brand_name: string) =>
+    req<{ brand_name: string }>('/api/settings/brand-name', { method: 'PUT', body: JSON.stringify({ brand_name }) }),
+  adminSaveUISettings: (payload: { marketplace_intro: string; quickstart_video_url: string }) =>
+    req<{ marketplace_intro: string; quickstart_video_url: string }>('/api/admin/settings/ui', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
 };

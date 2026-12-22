@@ -39,6 +39,8 @@ const MyHosts = lazy(() => import('./components/MyHosts'));
 import MixPanelsLogo from './components/MixPanelsLogo';
 const SupportView = lazy(() => import('./components/SupportView'));
 const AccountView = lazy(() => import('./components/AccountView'));
+const QuickStartWizard = lazy(() => import('./components/QuickStartWizard'));
+const AdminAnnouncementsCard = lazy(() => import('./components/AdminAnnouncementsCard'));
 import UsernameRuleCard from './components/UsernameRuleCard';
 import {
   api,
@@ -128,7 +130,7 @@ export default function App() {
   const [authPass, setAuthPass] = useState('');
   const [authRole, setAuthRole] = useState<'reseller' | 'supplier'>('reseller');
 
-  const [tab, setTab] = useState<'supplier_home' | 'reseller_home' | 'marketplace' | 'hosts' | 'panels' | 'users' | 'wallet' | 'apikeys' | 'support' | 'account' | 'admin'>('panels');
+  const [tab, setTab] = useState<'supplier_home' | 'reseller_home' | 'marketplace' | 'hosts' | 'panels' | 'users' | 'wallet' | 'apikeys' | 'support' | 'account' | 'admin' | 'quickstart'>('panels');
   const [userSearch, setUserSearch] = useState('');
   const [userStatusFilter, setUserStatusFilter] = useState<'all' | 'active' | 'disabled' | 'limited' | 'expired'>('all');
   const [showCreateUserModal, setShowCreateUserModal] = useState(false);
@@ -1096,6 +1098,17 @@ export default function App() {
             }}
             onOpenConfigs={() => setTab('hosts')}
             onOpenWallet={() => setTab('wallet')}
+            onOpenQuickStart={() => setTab('quickstart')}
+          />
+        )}
+
+        {tab === 'quickstart' && me.role === 'reseller' && (
+          <QuickStartWizard
+            panels={panels}
+            panelGroups={panelGroups}
+            onNotify={notify}
+            onRefresh={loadAll}
+            onExit={() => setTab('reseller_home')}
           />
         )}
 
@@ -1257,11 +1270,6 @@ export default function App() {
                           >
                             {statusLabel(p.quality_status)} (امتیاز {p.quality_score})
                           </span>
-                          {p.penalty_rate > 0 && (
-                            <span className="rounded bg-rose-500/15 px-2 py-0.5 text-xs font-medium text-rose-300">
-                              جریمه تسویه {(p.penalty_rate * 100).toFixed(0)}٪
-                            </span>
-                          )}
                         </div>
                         <p className="mt-1 text-xs font-light text-slate-400 tabular-nums">
                           {p.base_url ? <span dir="ltr">{p.base_url} • </span> : null}
@@ -2101,6 +2109,8 @@ export default function App() {
 
         {tab === 'admin' && me.role === 'superadmin' && (
           <div className="space-y-6">
+            <AdminAnnouncementsCard onNotify={notify} />
+
             {/* Telegram Bot & Mini App Settings */}
             <div className="space-y-3 rounded-2xl border border-sky-500/25 bg-slate-900/70 p-5">
               <div>
