@@ -967,6 +967,7 @@ func (s *SyncService) ProbePanelConfigs(ctx context.Context, prov panels.PanelPr
 	}
 	links, err := prov.GetSubscriptionConfigs(ctx, remoteSubURL, remoteUserID)
 	if err != nil || len(links) == 0 {
+		log.Printf("[probe] panel %s user %s: links=%d err=%v (subURL=%q)", panelID, remoteUserID, len(links), err, remoteSubURL)
 		return nil, 0
 	}
 	configs, avgLatency := ParseAndPingConfigs(ctx, links)

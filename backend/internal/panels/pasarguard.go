@@ -353,21 +353,49 @@ func (p *PasarGuardAdapter) SetUserEnabled(ctx context.Context, remoteUserID str
 }
 
 func (p *PasarGuardAdapter) GetSubscriptionConfigs(ctx context.Context, subURL string, remoteUserID string) ([]string, error) {
-	fullURL := subURL
-	if fullURL == "" {
-		u, err := p.GetUser(ctx, remoteUserID, 0)
-		if err != nil {
-			return nil, err
+	tryFetch := func(raw string) ([]string, error) {
+		if raw == "" {
+			return nil, nil
 		}
-		if len(u.Links) > 0 {
-			return u.Links, nil
+		if strings.HasPrefix(raw, "/") {
+			raw = originOf(p.baseURL) + raw
 		}
-		fullURL = u.SubURL
+		links, err := fetchAndParseSubLinks(ctx, p.client, raw)
+		if err == nil && len(links) > 0 {
+			return links, nil
+		}
+		// If the stored sub URL accidentally included a dashboard subpath (e.g. /hub/sub/...), retry at origin
+		if u, perr := url.Parse(raw); perr == nil && u.Host != "" {
+			if idx := strings.Index(u.Path, "/sub/"); idx > 0 {
+				origSub := u.Scheme + "://" + u.Host + u.Path[idx:]
+				if u.RawQuery != "" {
+					origSub += "?" + u.RawQuery
+				}
+				if links2, err2 := fetchAndParseSubLinks(ctx, p.client, origSub); err2 == nil && len(links2) > 0 {
+					return links2, nil
+				}
+			}
+		}
+		return links, err
 	}
-	if strings.HasPrefix(fullURL, "/") {
-		fullURL = p.baseURL + fullURL
+
+	// 1. Try stored subURL first
+	if links, err := tryFetch(subURL); err == nil && len(links) > 0 {
+		return links, nil
 	}
-	return fetchAndParseSubLinks(ctx, p.client, fullURL)
+
+	// 2. Fallback: fetch user directly from PasarGuard API and read links or fresh subscription_url
+	if remoteUserID == "" {
+		return nil, nil
+	}
+	u, err := p.GetUser(ctx, remoteUserID, 0)
+	if err != nil {
+		return nil, err
+	}
+	if len(u.Links) > 0 {
+		return u.Links, nil
+	}
+	return tryFetch(u.SubURL)
 }
 
 func (p *PasarGuardAdapter) parseUserResponse(b []byte) (*PanelUserResult, error) {
@@ -384,7 +412,7 @@ func (p *PasarGuardAdapter) parseUserResponse(b []byte) (*PanelUserResult, error
 	}
 	subURL := res.SubscriptionURL
 	if strings.HasPrefix(subURL, "/") {
-		subURL = p.baseURL + subURL
+		subURL = originOf(p.baseURL) + subURL
 	}
 	return &PanelUserResult{
 		RemoteUserID: res.Username,
