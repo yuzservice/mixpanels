@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/http"
 	"strings"
 	"time"
@@ -203,6 +204,20 @@ func (h *Handler) ListPanels(w http.ResponseWriter, r *http.Request) {
 	}
 	defer rows.Close()
 
+	var resellerProfitRate float64
+	if claims != nil && claims.Role == "reseller" {
+		if err := h.pool.QueryRow(r.Context(), `
+			SELECT rg.profit_rate
+			FROM accounts a
+			JOIN reseller_groups rg ON rg.id = a.reseller_group_id
+			WHERE a.id = $1
+		`, claims.AccountID).Scan(&resellerProfitRate); err != nil {
+			_ = h.pool.QueryRow(r.Context(), `
+				SELECT profit_rate FROM reseller_groups WHERE is_default = TRUE LIMIT 1
+			`).Scan(&resellerProfitRate)
+		}
+	}
+
 	var out []models.Panel
 	for rows.Next() {
 		var p models.Panel
@@ -217,6 +232,9 @@ func (h *Handler) ListPanels(w http.ResponseWriter, r *http.Request) {
 		if claims != nil && claims.Role == "reseller" {
 			p.BaseURL = ""
 			p.LastError = ""
+			if resellerProfitRate > 0 {
+				p.PricePerGB = math.Round(p.PricePerGB * (1.0 + resellerProfitRate))
+			}
 		}
 		out = append(out, p)
 	}
