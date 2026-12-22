@@ -28,6 +28,7 @@ case "${1:-help}" in
     git reset --hard origin/main
     NEW_HEAD=$(git rev-parse HEAD 2>/dev/null || echo "")
 
+    chmod +x "$INSTALL_DIR/scripts/mixpanels-cli.sh"
     ln -sf "$INSTALL_DIR/scripts/mixpanels-cli.sh" /usr/local/bin/mixpanels
     ln -sf "$INSTALL_DIR/scripts/mixpanels-cli.sh" /usr/bin/mixpanels
 
