@@ -51,6 +51,7 @@ export default function ResellerDashboard({
   const [topups, setTopups] = useState<TopupRequest[]>([]);
   const [ledger, setLedger] = useState<WalletLedgerEntry[]>([]);
   const [usageRange, setUsageRange] = useState<'7d' | '30d'>('7d');
+  const [activityTab, setActivityTab] = useState<'tx' | 'topups'>('tx');
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [annIndex, setAnnIndex] = useState(0);
   const [showAnnModal, setShowAnnModal] = useState(false);
@@ -257,7 +258,39 @@ export default function ResellerDashboard({
         </div>
       </section>
 
-      {/* Usage Report Card (Matching Screenshot) */}
+      {/* 2 KPI Cards (Active Users + Remaining Traffic) */}
+      <section className="grid grid-cols-2 gap-3">
+        <div
+          onClick={onOpenUsers}
+          className="cursor-pointer rounded-2xl border border-slate-800 bg-slate-900/70 p-4 space-y-1.5 hover:border-indigo-500/40 transition"
+        >
+          <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
+            <span>کاربران فعال</span>
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+          </div>
+          <p className="text-2xl font-extrabold text-white tabular-nums">{stats?.active_users ?? 0}</p>
+          <p className="text-[10.5px] text-slate-400 tabular-nums">
+            کل کاربران: <strong className="text-slate-200">{stats?.total_users ?? users.length}</strong> • آنلاین:{' '}
+            <strong className="text-emerald-400">{stats?.active_users ?? 0}</strong>
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 space-y-1.5">
+          <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
+            <span>ترافیک مانده</span>
+            <span className="h-2 w-2 rounded-full bg-indigo-500" />
+          </div>
+          <p className="text-2xl font-extrabold text-indigo-400 tabular-nums">
+            {totalTrafficBytes > 0 ? formatGB(remainingTrafficBytes) : 'نامحدود'}{' '}
+            {totalTrafficBytes > 0 && <span className="text-xs font-semibold">گیگ</span>}
+          </p>
+          <p className="text-[10.5px] text-slate-400 tabular-nums">
+            کل ترافیک: <strong className="text-slate-200">{totalTrafficBytes > 0 ? `${formatGB(totalTrafficBytes)} گیگ` : 'نامحدود'}</strong>
+          </p>
+        </div>
+      </section>
+
+      {/* Usage Report Card (Above Supplier Groups) */}
       <section className="soft-card rounded-[24px] p-5 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-extrabold text-slate-900">گزارش مصرف</h2>
@@ -345,94 +378,6 @@ export default function ResellerDashboard({
         </div>
       </section>
 
-      {/* Recent Transactions Card (Matching Screenshot) */}
-      <section className="soft-card rounded-[24px] p-5 space-y-3.5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-extrabold text-slate-900">تراکنش‌های اخیر</h2>
-          <button
-            type="button"
-            onClick={onOpenWallet}
-            className="inline-flex items-center gap-0.5 text-xs font-bold text-emerald-600 hover:text-emerald-700 transition"
-          >
-            <span>مشاهده همه</span>
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-        </div>
-
-        {recentTx.length === 0 ? (
-          <div className="py-6 flex flex-col items-center justify-center gap-2.5 text-center">
-            <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <Receipt className="h-5 w-5" />
-            </div>
-            <p className="text-xs font-semibold text-slate-600">تراکنشی در این بخش ندارید</p>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {recentTx.map((tx) => {
-              const isPos = tx.amount >= 0;
-              return (
-                <div
-                  key={tx.id}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs"
-                >
-                  <div className="min-w-0">
-                    <div className="font-bold text-slate-800 truncate">{tx.description || tx.entry_type}</div>
-                    <div className="text-[10px] text-slate-400 tabular-nums mt-0.5">
-                      {new Date(tx.created_at).toLocaleString('fa-IR', {
-                        month: 'short',
-                        day: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </div>
-                  </div>
-                  <div
-                    dir="ltr"
-                    className={`font-extrabold tabular-nums shrink-0 ${
-                      isPos ? 'text-emerald-600' : 'text-rose-600'
-                    }`}
-                  >
-                    {isPos ? '+' : ''}{Math.round(tx.amount).toLocaleString()} ت
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* 2 KPI Cards (Active Users + Remaining Traffic) */}
-      <section className="grid grid-cols-2 gap-3">
-        <div
-          onClick={onOpenUsers}
-          className="cursor-pointer rounded-2xl border border-slate-800 bg-slate-900/70 p-4 space-y-1.5 hover:border-indigo-500/40 transition"
-        >
-          <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
-            <span>کاربران فعال</span>
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
-          </div>
-          <p className="text-2xl font-extrabold text-white tabular-nums">{stats?.active_users ?? 0}</p>
-          <p className="text-[10.5px] text-slate-400 tabular-nums">
-            کل کاربران: <strong className="text-slate-200">{stats?.total_users ?? users.length}</strong> • آنلاین:{' '}
-            <strong className="text-emerald-400">{stats?.active_users ?? 0}</strong>
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 space-y-1.5">
-          <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
-            <span>ترافیک مانده</span>
-            <span className="h-2 w-2 rounded-full bg-indigo-500" />
-          </div>
-          <p className="text-2xl font-extrabold text-indigo-400 tabular-nums">
-            {totalTrafficBytes > 0 ? formatGB(remainingTrafficBytes) : 'نامحدود'}{' '}
-            {totalTrafficBytes > 0 && <span className="text-xs font-semibold">گیگ</span>}
-          </p>
-          <p className="text-[10.5px] text-slate-400 tabular-nums">
-            کل ترافیک: <strong className="text-slate-200">{totalTrafficBytes > 0 ? `${formatGB(totalTrafficBytes)} گیگ` : 'نامحدود'}</strong>
-          </p>
-        </div>
-      </section>
-
       {/* My Supplier Groups Card */}
       <section className="rounded-[24px] border border-slate-800 bg-slate-900/70 p-5 space-y-3.5">
         <div className="flex items-center justify-between">
@@ -488,27 +433,119 @@ export default function ResellerDashboard({
         )}
       </section>
 
-      {/* Recent Topup Requests */}
-      {topups.length > 0 && (
-        <section className="rounded-[24px] border border-slate-800 bg-slate-900/70 p-5 space-y-2.5">
-          <h3 className="text-sm font-bold text-white">آخرین درخواست‌های شارژ</h3>
-          {topups.slice(0, 4).map((tp) => (
-            <div key={tp.id} className="flex items-center justify-between rounded-xl bg-slate-950 px-3.5 py-2.5 text-xs">
-              <div>
-                <span className="font-bold text-slate-200 tabular-nums">{tp.amount.toLocaleString()} تومان</span>
-                <p dir="ltr" className="text-[10.5px] font-mono text-slate-400 text-left">Ref: {tp.reference_code}</p>
-              </div>
-              {tp.status === 'approved' ? (
-                <span className="flex items-center gap-1 text-emerald-400 font-medium"><CheckCircle2 className="h-3.5 w-3.5" /> تایید شد</span>
-              ) : tp.status === 'pending' ? (
-                <span className="flex items-center gap-1 text-amber-400 font-medium"><Clock className="h-3.5 w-3.5" /> در انتظار</span>
-              ) : (
-                <span className="flex items-center gap-1 text-rose-400 font-medium"><XCircle className="h-3.5 w-3.5" /> رد شد</span>
+      {/* Segmented Bottom Card: Recent Transactions | Topup Requests */}
+      <section className="soft-card rounded-[24px] p-5 space-y-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="inline-flex items-center rounded-xl bg-slate-100 p-1">
+            <button
+              type="button"
+              onClick={() => setActivityTab('tx')}
+              className={`rounded-lg px-3 py-1.5 text-[11px] font-bold transition ${
+                activityTab === 'tx'
+                  ? 'bg-white text-emerald-600 shadow-xs'
+                  : 'text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              تراکنش‌های اخیر
+            </button>
+            <button
+              type="button"
+              onClick={() => setActivityTab('topups')}
+              className={`rounded-lg px-3 py-1.5 text-[11px] font-bold transition flex items-center gap-1.5 ${
+                activityTab === 'topups'
+                  ? 'bg-white text-emerald-600 shadow-xs'
+                  : 'text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              <span>درخواست‌های شارژ</span>
+              {topups.length > 0 && (
+                <span className="rounded-full bg-indigo-100 px-1.5 py-0.5 text-[9.5px] font-extrabold text-indigo-700 tabular-nums">
+                  {topups.length}
+                </span>
               )}
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenWallet}
+            className="inline-flex items-center gap-0.5 text-xs font-bold text-emerald-600 hover:text-emerald-700 transition shrink-0"
+          >
+            <span>مشاهده همه</span>
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+        </div>
+
+        {activityTab === 'tx' ? (
+          recentTx.length === 0 ? (
+            <div className="py-6 flex flex-col items-center justify-center gap-2.5 text-center">
+              <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <Receipt className="h-5 w-5" />
+              </div>
+              <p className="text-xs font-semibold text-slate-600">تراکنشی در این بخش ندارید</p>
             </div>
-          ))}
-        </section>
-      )}
+          ) : (
+            <div className="space-y-2">
+              {recentTx.map((tx) => {
+                const isPos = tx.amount >= 0;
+                return (
+                  <div
+                    key={tx.id}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-bold text-slate-800 truncate">{tx.description || tx.entry_type}</div>
+                      <div className="text-[10px] text-slate-400 tabular-nums mt-0.5">
+                        {new Date(tx.created_at).toLocaleString('fa-IR', {
+                          month: 'short',
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </div>
+                    </div>
+                    <div
+                      dir="ltr"
+                      className={`font-extrabold tabular-nums shrink-0 ${
+                        isPos ? 'text-emerald-600' : 'text-rose-600'
+                      }`}
+                    >
+                      {isPos ? '+' : ''}{Math.round(tx.amount).toLocaleString()} ت
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )
+        ) : topups.length === 0 ? (
+          <div className="py-6 flex flex-col items-center justify-center gap-2.5 text-center">
+            <div className="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <Clock className="h-5 w-5" />
+            </div>
+            <p className="text-xs font-semibold text-slate-600">درخواست شارژی ثبت نشده است</p>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {topups.slice(0, 4).map((tp) => (
+              <div
+                key={tp.id}
+                className="flex items-center justify-between rounded-xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 text-xs"
+              >
+                <div>
+                  <span className="font-bold text-slate-800 tabular-nums">{tp.amount.toLocaleString()} تومان</span>
+                  <p dir="ltr" className="text-[10.5px] font-mono text-slate-400 text-left">Ref: {tp.reference_code}</p>
+                </div>
+                {tp.status === 'approved' ? (
+                  <span className="flex items-center gap-1 text-emerald-600 font-medium"><CheckCircle2 className="h-3.5 w-3.5" /> تایید شد</span>
+                ) : tp.status === 'pending' ? (
+                  <span className="flex items-center gap-1 text-amber-600 font-medium"><Clock className="h-3.5 w-3.5" /> در انتظار</span>
+                ) : (
+                  <span className="flex items-center gap-1 text-rose-600 font-medium"><XCircle className="h-3.5 w-3.5" /> رد شد</span>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* Topup Request Modal / Sheet (Full Card-to-Card Form) */}
       {showTopupModal && (
