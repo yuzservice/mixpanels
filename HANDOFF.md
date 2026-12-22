@@ -90,7 +90,7 @@ All panel integrations MUST implement `PanelProvider`:
 submix/
 ├── docker-compose.yml       # Full stack: postgres, redis, backend, frontend
 ├── install.sh               # Ubuntu 24.04 one-command installer
-├── scripts/submix-cli.sh    # `submix` CLI (update, logs, status, backup, restart)
+├── scripts/mixpanels-cli.sh # `mixpanels` CLI (update, logs, status, backup, restart)
 ├── backend/
 │   ├── cmd/server/main.go
 │   ├── migrations/          # Embedded SQL migrations
@@ -121,9 +121,9 @@ docker compose up -d --build
 ### Ubuntu 24.04 Server (One-Command Install & Update)
 ```bash
 # Install:
-curl -sSL https://raw.githubusercontent.com/<YOUR_USER>/submix/main/install.sh | sudo bash
+curl -sSL https://raw.githubusercontent.com/yuzservice/mixpanels/main/install.sh | sudo bash
 # Update:
-submix update
+mixpanels update
 ```
 
 ---
