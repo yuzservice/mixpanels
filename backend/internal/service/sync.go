@@ -962,12 +962,75 @@ func (s *SyncService) ProbePanelConfigs(ctx context.Context, prov panels.PanelPr
 		ORDER BY last_synced_at DESC
 		LIMIT 1
 	`, panelID).Scan(&remoteSubURL, &remoteUserID)
-	if err != nil || remoteUserID == "" {
-		return nil, 0
+
+	var links []string
+	if err == nil && remoteUserID != "" {
+		links, err = prov.GetSubscriptionConfigs(ctx, remoteSubURL, remoteUserID)
+		if err != nil {
+			log.Printf("[probe] panel %s user %s: links=%d err=%v (subURL=%q)", panelID, remoteUserID, len(links), err, remoteSubURL)
+		}
 	}
-	links, err := prov.GetSubscriptionConfigs(ctx, remoteSubURL, remoteUserID)
-	if err != nil || len(links) == 0 {
-		log.Printf("[probe] panel %s user %s: links=%d err=%v (subURL=%q)", panelID, remoteUserID, len(links), err, remoteSubURL)
+
+	// If the panel has no active MixPanels users yet (e.g., freshly added panel),
+	// create a tiny temporary probe user, fetch its configs, and delete it immediately.
+	if len(links) == 0 && (err != nil || remoteUserID == "") {
+		inbounds, inbErr := prov.ListInbounds(ctx)
+		if inbErr != nil {
+			log.Printf("[probe] panel %s list inbounds for temp user failed: %v", panelID, inbErr)
+			return nil, 0
+		}
+		inboundID := 0
+		panelOpts := map[string]interface{}{}
+		if len(inbounds) > 0 {
+			inboundID = inbounds[0].ID
+			if prov.Type() == "pasarguard" {
+				gids := make([]int, 0, len(inbounds))
+				for _, ib := range inbounds {
+					if ib.ID > 0 {
+						gids = append(gids, ib.ID)
+					}
+				}
+				if len(gids) > 0 {
+					panelOpts["group_ids"] = gids
+				}
+			}
+		}
+		rndBytes := make([]byte, 3)
+		_, _ = rand.Read(rndBytes)
+		tmpUsername := "mp_probe_" + hex.EncodeToString(rndBytes)
+		exp := time.Now().UTC().Add(1 * time.Hour)
+		created, cErr := prov.CreateUser(ctx, panels.CreateUserRequest{
+			Username:       tmpUsername,
+			DataLimitBytes: 10 * 1024 * 1024, // 10 MB temporary limit
+			ExpireAt:       &exp,
+			Enabled:        true,
+			Note:           "MixPanels temporary config probe",
+			InboundID:      inboundID,
+			PanelOptions:   panelOpts,
+		})
+		if cErr != nil {
+			log.Printf("[probe] panel %s temp user create failed: %v", panelID, cErr)
+			return nil, 0
+		}
+		defer func() {
+			delCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			if dErr := prov.DeleteUser(delCtx, created.RemoteUserID, created.InboundID); dErr != nil {
+				log.Printf("[probe] panel %s temp user delete failed (%s): %v", panelID, created.RemoteUserID, dErr)
+			}
+		}()
+
+		if len(created.Links) > 0 {
+			links = created.Links
+		} else {
+			links, err = prov.GetSubscriptionConfigs(ctx, created.SubURL, created.RemoteUserID)
+			if err != nil {
+				log.Printf("[probe] panel %s temp user %s fetch failed: %v", panelID, created.RemoteUserID, err)
+			}
+		}
+	}
+
+	if len(links) == 0 {
 		return nil, 0
 	}
 	configs, avgLatency := ParseAndPingConfigs(ctx, links)
