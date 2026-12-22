@@ -37,6 +37,7 @@ func (h *Handler) ListResellerHosts(w http.ResponseWriter, r *http.Request) {
 		order   int
 	}
 	overrides := make(map[string]ov)
+	dynOverrides := make(map[string]ov)
 	ovRows, err := h.pool.Query(r.Context(), `
 		SELECT panel_id::text, original_remark, custom_remark, is_enabled, sort_order
 		FROM reseller_host_overrides WHERE reseller_id = $1
@@ -47,7 +48,13 @@ func (h *Handler) ListResellerHosts(w http.ResponseWriter, r *http.Request) {
 			var en bool
 			var ord int
 			if ovRows.Scan(&pid, &orig, &cust, &en, &ord) == nil {
-				overrides[pid+"|"+orig] = ov{custom: cust, enabled: en, order: ord}
+				val := ov{custom: cust, enabled: en, order: ord}
+				overrides[pid+"|"+orig] = val
+				if !en {
+					if dk := service.DynamicRemarkKey(orig); dk != "" {
+						dynOverrides[pid+"|"+dk] = val
+					}
+				}
 			}
 		}
 		ovRows.Close()
@@ -95,6 +102,11 @@ func (h *Handler) ListResellerHosts(w http.ResponseWriter, r *http.Request) {
 				item.CustomRemark = o.custom
 				item.IsEnabled = o.enabled
 				item.SortOrder = o.order
+			} else if dk := service.DynamicRemarkKey(c.Remark); dk != "" {
+				if o, ok := dynOverrides[pid+"|"+dk]; ok {
+					item.IsEnabled = o.enabled
+					item.SortOrder = o.order
+				}
 			}
 			out = append(out, item)
 			idx++

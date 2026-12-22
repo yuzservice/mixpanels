@@ -344,7 +344,47 @@ type PanelLinkItem struct {
 
 // ApplyHostOverrides filters, renames (supporting {USERNAME}, {DATA_LEFT}, {DAYS_LEFT}),
 // and sorts subscription configs according to the reseller's host overrides.
+// DynamicRemarkKey normalizes dynamic panel info remarks (username, traffic, days, version)
+// so disabling e.g. "👤 reza_a8fb · v4.1.5" or "☘️ 49.96 GB · 🗓️ 30" keeps matching
+// across all users and as remaining traffic/days change.
+func DynamicRemarkKey(remark string) string {
+	r := strings.TrimSpace(remark)
+	if r == "" {
+		return ""
+	}
+	// Pattern 1: "👤 <username> · v<version>"
+	if strings.HasPrefix(r, "👤") && strings.Contains(r, "·") {
+		return "info:user_header"
+	}
+	// Pattern 2: "☘️ <num> GB · 🗓️ <num>" (or MB/TB/KB/Unlimited)
+	if strings.Contains(r, "🗓") || (strings.HasPrefix(r, "☘") && strings.Contains(r, "·")) {
+		return "info:traffic_days"
+	}
+	return ""
+}
+
 func ApplyHostOverrides(items []PanelLinkItem, overrides map[string]HostOverride, username, dataLeft, daysLeft string) []string {
+	// Build secondary lookup for disabled dynamic info lines per panel
+	dynamicDisabled := make(map[string]bool)
+	for k, ov := range overrides {
+		if ov.IsEnabled {
+			continue
+		}
+		parts := strings.SplitN(k, "|", 2)
+		if len(parts) != 2 {
+			continue
+		}
+		if dk := DynamicRemarkKey(parts[1]); dk != "" {
+			dynamicDisabled[parts[0]+"|"+dk] = true
+		}
+	}
+	isDynamicDisabled := func(panelID, remark string) bool {
+		if dk := DynamicRemarkKey(remark); dk != "" {
+			return dynamicDisabled[panelID+"|"+dk]
+		}
+		return false
+	}
+
 	type outItem struct {
 		text  string
 		order int
@@ -394,6 +434,9 @@ func ApplyHostOverrides(items []PanelLinkItem, overrides map[string]HostOverride
 					}
 					prof["remarks"] = replaceVars(ov.CustomRemark)
 					order = ov.SortOrder
+				} else if isDynamicDisabled(it.PanelID, origRemark) {
+					seq++
+					continue
 				}
 				if b, err := json.Marshal(prof); err == nil {
 					results = append(results, outItem{text: string(b), order: order, idx: seq})
@@ -414,6 +457,9 @@ func ApplyHostOverrides(items []PanelLinkItem, overrides map[string]HostOverride
 				newRemark := replaceVars(ov.CustomRemark)
 				order = ov.SortOrder
 				line = rewriteURIRemark(line, newRemark)
+			} else if isDynamicDisabled(it.PanelID, cfg.Remark) {
+				seq++
+				continue
 			}
 			results = append(results, outItem{text: line, order: order, idx: seq})
 			seq++
