@@ -158,6 +158,30 @@ func (h *Handler) SaveResellerHosts(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, err.Error())
 			return
 		}
+		// Keep all historical dynamic info rows (e.g. "👤 ... · ..." / "☘️ ... GB · 🗓️ ...")
+		// in sync when toggling ON/OFF so older rows never override the latest switch state.
+		if dk := service.DynamicRemarkKey(item.OriginalRemark); dk != "" {
+			if rows2, err2 := h.pool.Query(r.Context(), `
+				SELECT original_remark FROM reseller_host_overrides
+				WHERE reseller_id = $1 AND panel_id = $2
+			`, claims.AccountID, item.PanelID); err2 == nil {
+				var matched []string
+				for rows2.Next() {
+					var orig string
+					if rows2.Scan(&orig) == nil && orig != item.OriginalRemark && service.DynamicRemarkKey(orig) == dk {
+						matched = append(matched, orig)
+					}
+				}
+				rows2.Close()
+				for _, orig := range matched {
+					_, _ = h.pool.Exec(r.Context(), `
+						UPDATE reseller_host_overrides
+						SET is_enabled = $1, updated_at = NOW()
+						WHERE reseller_id = $2 AND panel_id = $3 AND original_remark = $4
+					`, item.IsEnabled, claims.AccountID, item.PanelID, orig)
+				}
+			}
+		}
 	}
 
 	h.syncSvc.InvalidateResellerSubCache(r.Context(), claims.AccountID)
