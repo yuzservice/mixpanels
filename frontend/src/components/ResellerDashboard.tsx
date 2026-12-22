@@ -1,11 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Eye,
   EyeOff,
   Plus,
-  Store,
-  Sliders,
-  BarChart3,
   ChevronLeft,
   Sparkles,
   CheckCircle2,
@@ -15,8 +12,9 @@ import {
   Play,
   Megaphone,
   ChevronRight,
+  Receipt,
 } from 'lucide-react';
-import { api, Announcement, PanelGroup, ResellerStats, SubUser, TopupRequest, WalletAccount } from '../api/client';
+import { api, Announcement, PanelGroup, ResellerStats, SubUser, TopupRequest, WalletAccount, WalletLedgerEntry } from '../api/client';
 
 interface Props {
   me: WalletAccount;
@@ -46,12 +44,13 @@ export default function ResellerDashboard({
   onOpenMarketplace,
   onOpenUsers,
   onOpenCreateUser,
-  onOpenConfigs,
   onOpenWallet,
   onOpenQuickStart,
 }: Props) {
   const [stats, setStats] = useState<ResellerStats | null>(null);
   const [topups, setTopups] = useState<TopupRequest[]>([]);
+  const [ledger, setLedger] = useState<WalletLedgerEntry[]>([]);
+  const [usageRange, setUsageRange] = useState<'7d' | '30d'>('7d');
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [annIndex, setAnnIndex] = useState(0);
   const [showAnnModal, setShowAnnModal] = useState(false);
@@ -63,14 +62,16 @@ export default function ResellerDashboard({
 
   const loadReseller = async () => {
     try {
-      const [s, t, anns] = await Promise.all([
+      const [s, t, anns, w] = await Promise.all([
         api.resellerStats(),
         api.listResellerTopups(),
         api.listAnnouncements().catch(() => [] as Announcement[]),
+        api.getWallet(me.id).catch(() => null),
       ]);
       setStats(s);
       setTopups(t);
       setAnnouncements(anns);
+      if (w?.ledger) setLedger(w.ledger);
       if (anns.length > 0) setAnnIndex(0);
     } catch {
       // ignore
@@ -101,6 +102,41 @@ export default function ResellerDashboard({
   const totalTrafficBytes = users.reduce((acc, u) => acc + (u.data_limit_bytes || 0), 0);
   const usedTrafficBytes = users.reduce((acc, u) => acc + (u.used_bytes || 0), 0);
   const remainingTrafficBytes = Math.max(0, totalTrafficBytes - usedTrafficBytes);
+
+  // Build 7-day or 30-day usage chart series from wallet_ledger usage_charge entries
+  const usageSeries = useMemo(() => {
+    const days = usageRange === '7d' ? 7 : 30;
+    const now = new Date();
+    const buckets: { label: string; cost: number }[] = [];
+    for (let i = days - 1; i >= 0; i--) {
+      const d = new Date(now);
+      d.setDate(now.getDate() - i);
+      const dayKey = d.toISOString().slice(0, 10);
+      const label = d.toLocaleDateString('fa-IR', { weekday: 'long' });
+      const dayCost = ledger
+        .filter((e) => e.entry_type === 'usage_charge' && e.created_at.slice(0, 10) === dayKey)
+        .reduce((sum, e) => sum + Math.abs(e.amount), 0);
+      buckets.push({ label, cost: dayCost });
+    }
+    return buckets;
+  }, [ledger, usageRange]);
+
+  const periodCost = useMemo(() => usageSeries.reduce((s, b) => s + b.cost, 0), [usageSeries]);
+  const chartPoints = useMemo(() => {
+    const maxVal = Math.max(1, ...usageSeries.map((b) => b.cost));
+    const w = 320;
+    const h = 76;
+    const padX = 8;
+    const padY = 10;
+    return usageSeries.map((b, idx) => {
+      const x = usageSeries.length === 1 ? w / 2 : padX + (idx / (usageSeries.length - 1)) * (w - padX * 2);
+      const y = h - padY - (b.cost / maxVal) * (h - padY * 2);
+      return { x, y, cost: b.cost, label: b.label };
+    });
+  }, [usageSeries]);
+  const chartPolyline = chartPoints.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const lastChartPt = chartPoints[chartPoints.length - 1];
+  const recentTx = ledger.slice(0, 4);
 
   const currentAnn = announcements[annIndex] || null;
   const formatFaDate = (iso: string) => {
@@ -221,35 +257,148 @@ export default function ResellerDashboard({
         </div>
       </section>
 
-      {/* 4 Quick Action Tiles */}
-      <section className="grid grid-cols-4 gap-2 text-center">
-        <button type="button" onClick={onOpenCreateUser} className="group flex flex-col items-center gap-1.5">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-indigo-500/20 bg-indigo-500/10 text-indigo-400 transition group-hover:bg-indigo-600 group-hover:text-white">
-            <Plus className="h-6 w-6" />
+      {/* Usage Report Card (Matching Screenshot) */}
+      <section className="soft-card rounded-[24px] p-5 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-extrabold text-slate-900">گزارش مصرف</h2>
+          <div className="inline-flex items-center rounded-xl bg-slate-100 p-1">
+            <button
+              type="button"
+              onClick={() => setUsageRange('7d')}
+              className={`rounded-lg px-3 py-1 text-[11px] font-bold transition ${
+                usageRange === '7d'
+                  ? 'bg-white text-emerald-600 shadow-xs'
+                  : 'text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              ۷ روزه
+            </button>
+            <button
+              type="button"
+              onClick={() => setUsageRange('30d')}
+              className={`rounded-lg px-3 py-1 text-[11px] font-bold transition ${
+                usageRange === '30d'
+                  ? 'bg-white text-emerald-600 shadow-xs'
+                  : 'text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              ۳۰ روزه
+            </button>
           </div>
-          <span className="text-[11px] font-semibold text-slate-300 leading-tight">ساخت کاربر</span>
-        </button>
+        </div>
 
-        <button type="button" onClick={onOpenMarketplace} className="group flex flex-col items-center gap-1.5">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-sky-500/20 bg-sky-500/10 text-sky-400 transition group-hover:bg-sky-600 group-hover:text-white">
-            <Store className="h-6 w-6" />
+        <div className="grid grid-cols-2 gap-3 tabular-nums">
+          <div className="space-y-0.5 text-right">
+            <div className="text-[11px] text-slate-400">حجم مصرفی</div>
+            <div className="text-sm font-extrabold text-slate-900">
+              {formatGB(usedTrafficBytes)} گیگابایت
+            </div>
           </div>
-          <span className="text-[11px] font-semibold text-slate-300 leading-tight">تامین‌کننده‌ها</span>
-        </button>
+          <div className="space-y-0.5 text-left">
+            <div className="text-[11px] text-slate-400">هزینه مصرف</div>
+            <div className="text-sm font-extrabold text-slate-900">
+              {Math.round(periodCost).toLocaleString()} تومان
+            </div>
+          </div>
+        </div>
 
-        <button type="button" onClick={onOpenConfigs} className="group flex flex-col items-center gap-1.5">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-indigo-500/20 bg-indigo-500/10 text-indigo-400 transition group-hover:bg-indigo-600 group-hover:text-white">
-            <Sliders className="h-6 w-6" />
+        {/* Clean Dashed Grid + Smooth Emerald Line Chart */}
+        <div className="space-y-1.5 pt-1">
+          <div className="relative h-20 w-full">
+            <svg viewBox="0 0 320 76" className="h-full w-full overflow-visible" preserveAspectRatio="none">
+              <line x1="0" y1="12" x2="320" y2="12" stroke="currentColor" strokeDasharray="3 4" className="text-slate-200 dark:text-slate-700" strokeWidth="1" />
+              <line x1="0" y1="39" x2="320" y2="39" stroke="currentColor" strokeDasharray="3 4" className="text-slate-200 dark:text-slate-700" strokeWidth="1" />
+              <line x1="0" y1="66" x2="320" y2="66" stroke="currentColor" strokeDasharray="3 4" className="text-slate-200 dark:text-slate-700" strokeWidth="1" />
+              {chartPoints.length > 1 && (
+                <polyline
+                  fill="none"
+                  stroke="#10b981"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  points={chartPolyline}
+                />
+              )}
+              {lastChartPt && (
+                <>
+                  <circle cx={lastChartPt.x} cy={lastChartPt.y} r="7" fill="#10b981" opacity="0.2" />
+                  <circle cx={lastChartPt.x} cy={lastChartPt.y} r="3.5" fill="#10b981" />
+                </>
+              )}
+            </svg>
           </div>
-          <span className="text-[11px] font-semibold text-slate-300 leading-tight">ویرایش لینک‌ها</span>
-        </button>
+          <div className="flex items-center justify-between text-[10px] text-slate-400">
+            {(usageRange === '7d'
+              ? usageSeries
+              : [usageSeries[0], usageSeries[7], usageSeries[14], usageSeries[21], usageSeries[usageSeries.length - 1]]
+            ).map((b, i) => (
+              <span key={i} className="truncate">{b?.label}</span>
+            ))}
+          </div>
+        </div>
 
-        <button type="button" onClick={onOpenWallet} className="group flex flex-col items-center gap-1.5">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-sky-500/20 bg-sky-500/10 text-sky-400 transition group-hover:bg-sky-600 group-hover:text-white">
-            <BarChart3 className="h-6 w-6" />
+        <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-[11px] tabular-nums">
+          <span className="text-slate-400">حجم مانده کل کاربران</span>
+          <strong className="text-slate-800">
+            {totalTrafficBytes > 0 ? `${formatGB(remainingTrafficBytes)} گیگابایت` : 'نامحدود'}
+          </strong>
+        </div>
+      </section>
+
+      {/* Recent Transactions Card (Matching Screenshot) */}
+      <section className="soft-card rounded-[24px] p-5 space-y-3.5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-extrabold text-slate-900">تراکنش‌های اخیر</h2>
+          <button
+            type="button"
+            onClick={onOpenWallet}
+            className="inline-flex items-center gap-0.5 text-xs font-bold text-emerald-600 hover:text-emerald-700 transition"
+          >
+            <span>مشاهده همه</span>
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+        </div>
+
+        {recentTx.length === 0 ? (
+          <div className="py-6 flex flex-col items-center justify-center gap-2.5 text-center">
+            <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <Receipt className="h-5 w-5" />
+            </div>
+            <p className="text-xs font-semibold text-slate-600">تراکنشی در این بخش ندارید</p>
           </div>
-          <span className="text-[11px] font-semibold text-slate-300 leading-tight">گزارش مصرف</span>
-        </button>
+        ) : (
+          <div className="space-y-2">
+            {recentTx.map((tx) => {
+              const isPos = tx.amount >= 0;
+              return (
+                <div
+                  key={tx.id}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="font-bold text-slate-800 truncate">{tx.description || tx.entry_type}</div>
+                    <div className="text-[10px] text-slate-400 tabular-nums mt-0.5">
+                      {new Date(tx.created_at).toLocaleString('fa-IR', {
+                        month: 'short',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </div>
+                  </div>
+                  <div
+                    dir="ltr"
+                    className={`font-extrabold tabular-nums shrink-0 ${
+                      isPos ? 'text-emerald-600' : 'text-rose-600'
+                    }`}
+                  >
+                    {isPos ? '+' : ''}{Math.round(tx.amount).toLocaleString()} ت
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* 2 KPI Cards (Active Users + Remaining Traffic) */}

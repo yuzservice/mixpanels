@@ -3039,16 +3039,16 @@ export default function App() {
 
       {/* Mobile & Telegram Mini-App Bottom Navigation (Reseller) */}
       {me.role === 'reseller' && (
-        <nav className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-4 gap-1 border-t border-slate-800 bg-slate-900/95 px-2 py-2 backdrop-blur md:hidden">
+        <nav className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 gap-1 border-t border-slate-800 bg-slate-900/95 px-1.5 py-2 backdrop-blur md:hidden">
           <button
             onClick={() => setTab('reseller_home')}
             className={`relative flex flex-col items-center gap-1 py-1 ${
               tab === 'reseller_home' ? 'text-indigo-400' : 'text-slate-400'
             }`}
           >
-            {tab === 'reseller_home' && <span className="absolute -top-2 h-1 w-7 rounded-full bg-indigo-500" />}
+            {tab === 'reseller_home' && <span className="absolute -top-2 h-1 w-6 rounded-full bg-indigo-500" />}
             <Home className="h-5 w-5" />
-            <span className="text-[11px] font-bold">خانه</span>
+            <span className="text-[10.5px] font-bold">خانه</span>
           </button>
           <button
             onClick={() => setTab('users')}
@@ -3056,9 +3056,9 @@ export default function App() {
               tab === 'users' ? 'text-indigo-400' : 'text-slate-400'
             }`}
           >
-            {tab === 'users' && <span className="absolute -top-2 h-1 w-7 rounded-full bg-indigo-500" />}
+            {tab === 'users' && <span className="absolute -top-2 h-1 w-6 rounded-full bg-indigo-500" />}
             <Users className="h-5 w-5" />
-            <span className="text-[11px] font-semibold">کاربران</span>
+            <span className="text-[10.5px] font-semibold">کاربران</span>
           </button>
           <button
             onClick={() => setTab('marketplace')}
@@ -3066,9 +3066,19 @@ export default function App() {
               tab === 'marketplace' ? 'text-indigo-400' : 'text-slate-400'
             }`}
           >
-            {tab === 'marketplace' && <span className="absolute -top-2 h-1 w-7 rounded-full bg-indigo-500" />}
+            {tab === 'marketplace' && <span className="absolute -top-2 h-1 w-6 rounded-full bg-indigo-500" />}
             <Store className="h-5 w-5" />
-            <span className="text-[11px] font-semibold">تامین‌کننده‌ها</span>
+            <span className="text-[10.5px] font-semibold">تامین‌کننده‌ها</span>
+          </button>
+          <button
+            onClick={() => setTab('hosts')}
+            className={`relative flex flex-col items-center gap-1 py-1 ${
+              tab === 'hosts' ? 'text-indigo-400' : 'text-slate-400'
+            }`}
+          >
+            {tab === 'hosts' && <span className="absolute -top-2 h-1 w-6 rounded-full bg-indigo-500" />}
+            <Sliders className="h-5 w-5" />
+            <span className="text-[10.5px] font-semibold">کانفینگ‌ها</span>
           </button>
           <button
             onClick={() => setTab('support')}
@@ -3076,9 +3086,9 @@ export default function App() {
               tab === 'support' ? 'text-indigo-400' : 'text-slate-400'
             }`}
           >
-            {tab === 'support' && <span className="absolute -top-2 h-1 w-7 rounded-full bg-indigo-500" />}
+            {tab === 'support' && <span className="absolute -top-2 h-1 w-6 rounded-full bg-indigo-500" />}
             <Headphones className="h-5 w-5" />
-            <span className="text-[11px] font-semibold">پشتیبانی</span>
+            <span className="text-[10.5px] font-semibold">پشتیبانی</span>
           </button>
         </nav>
       )}
