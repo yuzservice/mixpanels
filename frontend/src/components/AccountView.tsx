@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { WalletAccount, PanelGroup } from '../api/client';
+import UsernameRuleCard from './UsernameRuleCard';
 
 interface Props {
   me: WalletAccount;
@@ -166,6 +167,15 @@ export default function AccountView({ me, panelGroups, onNotify }: Props) {
           ذخیره اطلاعات حساب
         </button>
       </form>
+
+      {me.role === 'reseller' && (
+        <UsernameRuleCard
+          scope="personal"
+          title="قالب نام کاربری اختصاصی من"
+          subtitle="نام دقیقاً با همین پیشوند/پسوند هم در پنل ما و هم در تمام پنل‌های تامین‌کننده ساخته می‌شود."
+          onNotify={onNotify}
+        />
+      )}
     </div>
   );
 }

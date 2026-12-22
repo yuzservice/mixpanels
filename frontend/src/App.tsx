@@ -39,6 +39,7 @@ const MyHosts = lazy(() => import('./components/MyHosts'));
 import MixPanelsLogo from './components/MixPanelsLogo';
 const SupportView = lazy(() => import('./components/SupportView'));
 const AccountView = lazy(() => import('./components/AccountView'));
+import UsernameRuleCard from './components/UsernameRuleCard';
 import {
   api,
   APIKeyInfo,
@@ -1048,14 +1049,24 @@ export default function App() {
       <main className="mx-auto max-w-6xl px-4 py-5 pb-24 md:pb-8">
         {banner && (
           <div
-            className={`mb-4 flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium ${
+            className={`fixed top-4 inset-x-4 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 z-[120] flex max-w-lg items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs sm:text-sm font-semibold shadow-2xl backdrop-blur ${
               banner.type === 'ok'
-                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                : 'border-rose-500/30 bg-rose-500/10 text-rose-300'
+                ? 'border-emerald-500/40 bg-emerald-950/95 text-emerald-200'
+                : 'border-rose-500/40 bg-rose-950/95 text-rose-200'
             }`}
           >
-            {banner.type === 'ok' ? <CheckCircle2 className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}
-            <span>{banner.msg}</span>
+            <div className="flex items-center gap-2">
+              {banner.type === 'ok' ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <AlertTriangle className="h-4 w-4 shrink-0" />}
+              <span>{banner.msg}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setBanner(null)}
+              className="rounded-lg p-1 hover:bg-white/10 shrink-0"
+              aria-label="بستن"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
           </div>
         )}
 
@@ -2151,6 +2162,14 @@ export default function App() {
                 </button>
               </form>
             </div>
+
+            {/* Global Username Rule (SuperAdmin Default) */}
+            <UsernameRuleCard
+              scope="global"
+              title="قالب پیش‌فرض نام کاربری (عمومی)"
+              subtitle="اگر فروشنده تنظیم اختصاصی نداشته باشد، این قالب هم روی سایت خودمان و هم روی تمام پنل‌های تامین‌کننده یکسان اعمال می‌شود."
+              onNotify={notify}
+            />
 
             {/* Primary Panel Domain + Auto-SSL */}
             <div className="space-y-3 rounded-2xl border border-indigo-500/25 bg-slate-900/70 p-5">

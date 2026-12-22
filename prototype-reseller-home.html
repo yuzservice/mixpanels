@@ -178,6 +178,53 @@
           </button>
         </section>
 
+        <!-- Quick Sale (15 Seconds) Card — Simple for Mobile Shop Owners -->
+        <section id="quickSaleCard" class="soft-card rounded-[24px] p-4 space-y-3 border-indigo-100">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm font-black">⚡</span>
+              <div>
+                <h2 class="text-xs font-extrabold text-slate-900">فروش سریع (۱۵ ثانیه‌ای)</h2>
+                <p class="text-[10.5px] text-slate-400">بدون نیاز به تنظیمات — لینک آماده با چند سرور</p>
+              </div>
+            </div>
+            <button type="button" onclick="openOnboarding()" class="rounded-lg bg-sky-50 border border-sky-100 px-2 py-1 text-[10px] font-bold text-sky-700 hover:bg-sky-100 transition shrink-0">
+              ویدیو آموزشی ▶
+            </button>
+          </div>
+
+          <div class="space-y-2">
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" id="qsPkg1" onclick="setQuickPkg('g1')" class="rounded-xl border border-indigo-300 bg-indigo-50 px-2.5 py-2 text-right transition">
+                <div class="text-[11px] font-extrabold text-indigo-800">ضدقطعی (۲ پنل)</div>
+                <div class="text-[10px] text-indigo-600/80 tabular-nums">پیشنهادی • حداکثر ۱۵/۰۰۰ ت</div>
+              </button>
+              <button type="button" id="qsPkg2" onclick="setQuickPkg('g2')" class="rounded-xl border border-slate-200 bg-[#F8FAFC] px-2.5 py-2 text-right transition">
+                <div class="text-[11px] font-extrabold text-slate-700">پکیج اقتصادی</div>
+                <div class="text-[10px] text-slate-400 tabular-nums">ارزان‌تر • حداکثر ۱۲/۰۰۰ ت</div>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5 tabular-nums">
+              <button type="button" id="qsGb30" onclick="setQuickGb(30)" class="rounded-xl border border-slate-200 bg-[#F8FAFC] py-1.5 text-[11px] font-bold text-slate-700">۳۰ گیگ</button>
+              <button type="button" id="qsGb50" onclick="setQuickGb(50)" class="rounded-xl border border-indigo-300 bg-indigo-50 py-1.5 text-[11px] font-bold text-indigo-700">۵۰ گیگ</button>
+              <button type="button" id="qsGb100" onclick="setQuickGb(100)" class="rounded-xl border border-slate-200 bg-[#F8FAFC] py-1.5 text-[11px] font-bold text-slate-700">۱۰۰ گیگ</button>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <input id="qsName" type="text" placeholder="نام مشتری (مثلاً: علی موبایل)" class="flex-1 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs focus:outline-none focus:border-indigo-500" />
+              <button type="button" onclick="submitQuickSale()" class="mp-btn-primary shrink-0 rounded-xl px-3.5 py-2 text-xs font-bold text-white">
+                ساخت و QR
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between text-[10.5px] text-slate-500 px-0.5 tabular-nums">
+              <span>اعتبار: ۱ ماهه (۳۰ روز)</span>
+              <span>حداکثر مبلغ کل: <strong id="qsMaxPrice" class="text-indigo-700">۷۵۰/۰۰۰ تومان</strong></span>
+            </div>
+          </div>
+        </section>
+
         <!-- 2 Updated KPI Cards (Users Active + Remaining Traffic) -->
         <section class="grid grid-cols-2 gap-3">
           <div class="soft-card rounded-2xl p-4 space-y-1.5">
@@ -405,6 +452,16 @@
           <h3 class="text-sm font-bold">ارتباط مستقیم با پشتیبانی MixPanel</h3>
           <p class="text-xs text-sky-100 font-light">برای پیگیری شارژ کیف پول، گزارش اختلال تامین‌کنندگان یا راهنمایی اتصال ربات پیام دهید.</p>
           <button onclick="showMpToast('در حال انتقال به پشتیبانی تلگرام...')" class="rounded-xl bg-white px-4 py-2 text-xs font-bold text-indigo-700 hover:bg-sky-50 transition">شروع گفتگوی تلگرام</button>
+        </div>
+
+        <div class="soft-card rounded-2xl p-4 space-y-2.5 flex items-center justify-between gap-3">
+          <div>
+            <h3 class="text-xs font-bold text-slate-800">ویدیوی آموزشی شروع کار (۴۰ ثانیه)</h3>
+            <p class="text-[10.5px] text-slate-400">چطور با میکس پنل‌ها، اشتراک ضدقطعی بفروشیم؟</p>
+          </div>
+          <button type="button" onclick="openOnboarding()" class="shrink-0 rounded-xl bg-indigo-50 border border-indigo-200 px-3 py-2 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100 transition">
+            پخش ▶
+          </button>
         </div>
 
         <div class="soft-card rounded-2xl p-4 space-y-3">
@@ -1027,6 +1084,63 @@
         </div>
         <p class="text-[11px] text-slate-400">برای اسکن در اپلیکیشن V2rayNG، Streisand یا Hiddify</p>
         <button onclick="closeSheet('qrPopupModal')" class="mp-btn-primary w-full rounded-xl py-2.5 text-xs font-bold text-white">بستن</button>
+      </div>
+    </div>
+
+    <!-- One-Time Onboarding & Short Video Tutorial Modal -->
+    <div id="onboardingModal" class="hidden absolute inset-0 bg-slate-900/60 backdrop-blur-xs z-40 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="w-full bg-white rounded-t-[28px] sm:rounded-[28px] overflow-hidden shadow-2xl max-h-[90%] flex flex-col">
+        <div class="mp-wave-card p-5 text-white space-y-1.5 relative shrink-0">
+          <button type="button" onclick="closeOnboarding()" class="absolute left-4 top-4 w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs flex items-center justify-center">✕</button>
+          <span class="inline-block rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-bold">راهنمای یک‌باره (۴۰ ثانیه)</span>
+          <h3 class="text-base font-extrabold leading-snug">چرا اشتراک‌های میکس‌پنل قطع نمی‌شوند؟</h3>
+          <p class="text-[11px] text-sky-100 leading-relaxed">مشتریت دیگه با قطعی یک سرور برنمی‌گرده مغازه؛ ما چند پنل رو توی یه لینک میکس می‌کنیم!</p>
+        </div>
+
+        <div class="p-4 space-y-3.5 overflow-y-auto flex-1">
+          <!-- Short Tutorial Video Placeholder -->
+          <div onclick="showMpToast('در نسخه نهایی ویدیوی ۴۰ ثانیه‌ای اینجا پخش می‌شود')" class="relative h-36 rounded-2xl bg-slate-900 overflow-hidden flex flex-col items-center justify-center cursor-pointer group border border-slate-200">
+            <div class="absolute inset-0 bg-gradient-to-tr from-indigo-900/80 via-slate-900/60 to-sky-900/80"></div>
+            <div class="relative z-10 w-12 h-12 rounded-full bg-white text-indigo-700 flex items-center justify-center shadow-lg group-hover:scale-105 transition pl-0.5 text-lg">
+              ▶
+            </div>
+            <div class="relative z-10 mt-2 text-xs font-bold text-white">پخش ویدیو: ساخت اولین اشتراک ضدقطعی</div>
+            <div class="relative z-10 text-[10px] text-sky-200 mt-0.5">مدت زمان: ۴۰ ثانیه</div>
+          </div>
+
+          <!-- 3-Step Visual Summary -->
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-2xl bg-[#F8FAFC] border border-slate-200/80 p-2.5 space-y-1">
+              <div class="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 text-xs font-extrabold flex items-center justify-center mx-auto">۱</div>
+              <div class="text-[11px] font-bold text-slate-800">شارژ کیف پول</div>
+              <div class="text-[9.5px] text-slate-400">کارت‌به‌کارت سریع</div>
+            </div>
+            <div class="rounded-2xl bg-[#F8FAFC] border border-slate-200/80 p-2.5 space-y-1">
+              <div class="w-7 h-7 rounded-full bg-sky-100 text-sky-700 text-xs font-extrabold flex items-center justify-center mx-auto">۲</div>
+              <div class="text-[11px] font-bold text-slate-800">انتخاب بسته آماده</div>
+              <div class="text-[9.5px] text-slate-400">ضدقطعی یا اقتصادی</div>
+            </div>
+            <div class="rounded-2xl bg-[#F8FAFC] border border-slate-200/80 p-2.5 space-y-1">
+              <div class="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 text-xs font-extrabold flex items-center justify-center mx-auto">۳</div>
+              <div class="text-[11px] font-bold text-slate-800">اسکن QR مشتری</div>
+              <div class="text-[9.5px] text-slate-400">فروش در ۱۵ ثانیه</div>
+            </div>
+          </div>
+
+          <label class="flex items-center gap-2 text-[11px] text-slate-500 cursor-pointer px-1">
+            <input id="onboardingDontShow" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded" />
+            <span>متوجه شدم، دیگر در شروع نمایش نده</span>
+          </label>
+        </div>
+
+        <div class="p-4 pt-0 flex items-center gap-2 shrink-0">
+          <button type="button" onclick="startQuickFromOnboarding()" class="mp-btn-primary flex-1 rounded-2xl py-3 text-xs font-bold text-white">
+            شروع سریع (ساخت اولین اشتراک)
+          </button>
+          <button type="button" onclick="closeOnboarding()" class="rounded-2xl border border-slate-200 px-4 py-3 text-xs font-semibold text-slate-600">
+            بعداً
+          </button>
+        </div>
       </div>
     </div>
 
@@ -2190,6 +2304,83 @@
       switchAuthTab('login');
     }
 
+    // ---- Quick Sale (15s) & One-Time Onboarding Modal ----
+    let qsGroupId = 'g1';
+    let qsGb = 50;
+
+    function updateQsPrice() {
+      const grp = mpGroups.find((g) => g.id === qsGroupId) || mpGroups[0];
+      const members = grp ? mpSuppliers.filter((s) => grp.supplierIds.includes(s.id)) : [];
+      const maxP = members.length ? Math.max(...members.map((m) => m.price)) : 0;
+      const total = qsGb * maxP;
+      const fmt = toFaDigits(Number(total).toLocaleString('en-US')).replace(/,/g, '/');
+      document.getElementById('qsMaxPrice').textContent = `${fmt} تومان`;
+    }
+
+    function setQuickPkg(gid) {
+      qsGroupId = gid;
+      document.getElementById('qsPkg1').className = gid === 'g1'
+        ? 'rounded-xl border border-indigo-300 bg-indigo-50 px-2.5 py-2 text-right transition'
+        : 'rounded-xl border border-slate-200 bg-[#F8FAFC] px-2.5 py-2 text-right transition';
+      document.getElementById('qsPkg2').className = gid === 'g2'
+        ? 'rounded-xl border border-indigo-300 bg-indigo-50 px-2.5 py-2 text-right transition'
+        : 'rounded-xl border border-slate-200 bg-[#F8FAFC] px-2.5 py-2 text-right transition';
+      updateQsPrice();
+    }
+
+    function setQuickGb(gb) {
+      qsGb = gb;
+      [30, 50, 100].forEach((val) => {
+        document.getElementById('qsGb' + val).className = val === gb
+          ? 'rounded-xl border border-indigo-300 bg-indigo-50 py-1.5 text-[11px] font-bold text-indigo-700'
+          : 'rounded-xl border border-slate-200 bg-[#F8FAFC] py-1.5 text-[11px] font-bold text-slate-700';
+      });
+      updateQsPrice();
+    }
+
+    function submitQuickSale() {
+      const rawName = document.getElementById('qsName').value.trim();
+      const username = rawName || 'customer_' + Math.floor(100 + Math.random() * 900);
+      const grp = mpGroups.find((g) => g.id === qsGroupId) || mpGroups[0];
+      const newId = 'u-' + Date.now();
+      mpUsers.unshift({
+        id: newId,
+        username,
+        groupName: grp ? grp.name : 'پکیج ضدقطعی',
+        panelIds: grp ? [...grp.supplierIds] : ['s1', 's2'],
+        usedGb: 0,
+        totalGb: qsGb,
+        historyGb: 0,
+        daysLeft: 30,
+        online: false,
+        active: true,
+        note: 'فروش سریع',
+        subUrl: 'https://sub1.mixpanels.ir/sub/' + Math.random().toString(16).slice(2, 16)
+      });
+      document.getElementById('qsName').value = '';
+      renderUsers();
+      copyUserSub(newId);
+      showMpToast('اشتراک آماده شد! مشتری می‌تواند QR را اسکن کند');
+    }
+
+    function openOnboarding() {
+      document.getElementById('onboardingModal').classList.remove('hidden');
+    }
+
+    function closeOnboarding() {
+      document.getElementById('onboardingModal').classList.add('hidden');
+    }
+
+    function startQuickFromOnboarding() {
+      closeOnboarding();
+      goPage('home');
+      const card = document.getElementById('quickSaleCard');
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const inp = document.getElementById('qsName');
+      if (inp) setTimeout(() => inp.focus(), 250);
+    }
+
+    updateQsPrice();
     renderEditLinks();
     renderSupportTickets();
     renderUsers();

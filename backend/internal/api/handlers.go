@@ -77,6 +77,8 @@ func NewRouter(
 			r.Put("/panels/{id}", h.UpdatePanel)
 			r.Patch("/panels/{id}/price", h.UpdatePanelPrice)
 			r.Put("/panels/{id}/hidden-configs", h.UpdatePanelHiddenConfigs)
+			r.Get("/settings/username-rule", h.GetUsernameRule)
+			r.Put("/settings/username-rule", h.SaveUsernameRule)
 			r.Delete("/panels/{id}", h.DeletePanel)
 			r.Post("/panels/{id}/test", h.TestPanel)
 			r.Get("/panels/{id}/inbounds", h.ListPanelInbounds)
@@ -434,6 +436,74 @@ func (h *Handler) UpdatePanelHiddenConfigs(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "hidden_configs": cleanList, "latency_ms": avgLat})
+}
+
+type usernameRulePayload struct {
+	Prefix      string `json:"prefix"`
+	SuffixMode  string `json:"suffix_mode"` // none | random4 | random_digits | custom
+	SuffixValue string `json:"suffix_value"`
+	Scope       string `json:"scope,omitempty"` // global | personal
+}
+
+func (h *Handler) GetUsernameRule(w http.ResponseWriter, r *http.Request) {
+	claims := auth.ClaimsFromContext(r.Context())
+	if claims == nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	scope := r.URL.Query().Get("scope")
+	key := "username_rule_" + claims.AccountID
+	if scope == "global" && claims.Role == "superadmin" {
+		key = "username_rule_global"
+	}
+	rule := usernameRulePayload{SuffixMode: "random4"}
+	var raw string
+	if err := h.pool.QueryRow(r.Context(), `SELECT value FROM system_settings WHERE key = $1`, key).Scan(&raw); err == nil && raw != "" {
+		_ = json.Unmarshal([]byte(raw), &rule)
+	} else if scope != "global" {
+		// Fall back to global rule if reseller hasn't customized yet
+		if err2 := h.pool.QueryRow(r.Context(), `SELECT value FROM system_settings WHERE key = 'username_rule_global'`).Scan(&raw); err2 == nil && raw != "" {
+			_ = json.Unmarshal([]byte(raw), &rule)
+		}
+	}
+	writeJSON(w, http.StatusOK, rule)
+}
+
+func (h *Handler) SaveUsernameRule(w http.ResponseWriter, r *http.Request) {
+	claims := auth.ClaimsFromContext(r.Context())
+	if claims == nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	var req usernameRulePayload
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	switch req.SuffixMode {
+	case "none", "random4", "random_digits", "custom":
+	default:
+		req.SuffixMode = "random4"
+	}
+	key := "username_rule_" + claims.AccountID
+	if req.Scope == "global" {
+		if claims.Role != "superadmin" {
+			writeError(w, http.StatusForbidden, "superadmin only")
+			return
+		}
+		key = "username_rule_global"
+	}
+	req.Scope = ""
+	b, _ := json.Marshal(req)
+	_, err := h.pool.Exec(r.Context(), `
+		INSERT INTO system_settings (key, value, updated_at) VALUES ($1, $2, NOW())
+		ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
+	`, key, string(b))
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "rule": req})
 }
 
 func (h *Handler) ListPanelInbounds(w http.ResponseWriter, r *http.Request) {

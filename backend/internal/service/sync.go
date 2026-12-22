@@ -126,13 +126,14 @@ func (s *SyncService) CreateMultiPanelUser(ctx context.Context, in CreateMultiPa
 	}
 
 	subDomain := s.pickSubDomain(ctx)
+	finalUsername := s.resolveFinalUsername(ctx, in.ResellerID, in.Username)
 
 	var user models.SubUser
 	err := s.pool.QueryRow(ctx, `
 		INSERT INTO sub_users (reseller_id, group_id, username, sub_token, sub_domain, data_limit_bytes, expire_at, status, ip_limit, note, panel_specific_options)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, 'active', $8, $9, $10)
 		RETURNING id, reseller_id, group_id, username, sub_token, sub_domain, data_limit_bytes, used_bytes, expire_at, status, ip_limit, note, panel_specific_options, created_at, updated_at
-	`, in.ResellerID, groupID, in.Username, subToken, subDomain, in.DataLimitBytes, in.ExpireAt, in.IPLimit, in.Note, optsBytes).Scan(
+	`, in.ResellerID, groupID, finalUsername, subToken, subDomain, in.DataLimitBytes, in.ExpireAt, in.IPLimit, in.Note, optsBytes).Scan(
 		&user.ID, &user.ResellerID, &user.GroupID, &user.Username, &user.SubToken, &user.SubDomain, &user.DataLimitBytes,
 		&user.UsedBytes, &user.ExpireAt, &user.Status, &user.IPLimit, &user.Note,
 		&user.PanelSpecificOptions, &user.CreatedAt, &user.UpdatedAt,
@@ -182,10 +183,8 @@ func (s *SyncService) createOnSinglePanel(ctx context.Context, user models.SubUs
 	acc.PanelName = pModel.Name
 	acc.PanelType = pModel.PanelType
 
-	// Append random 4-hex suffix on supplier panels to prevent username collisions across resellers/existing panel users
-	var suffixBytes [2]byte
-	_, _ = rand.Read(suffixBytes[:])
-	remoteUsername := fmt.Sprintf("%s_%s", user.Username, hex.EncodeToString(suffixBytes[:]))
+	// Use the exact same resolved username across MixPanels and all supplier panels
+	remoteUsername := user.Username
 
 	res, err := prov.CreateUser(ctx, panels.CreateUserRequest{
 		Username:       remoteUsername,
@@ -861,6 +860,46 @@ func (s *SyncService) buildSubURL(subDomain, subToken string) string {
 
 // pickSubDomain selects the next active subdomain with assigned_users < max_users,
 // or cycles round-robin to the least-loaded active subdomain when all have reached max_users.
+func (s *SyncService) resolveFinalUsername(ctx context.Context, resellerID, rawUsername string) string {
+	type usernameRule struct {
+		Prefix      string `json:"prefix"`
+		SuffixMode  string `json:"suffix_mode"` // none | random4 | random_digits | custom
+		SuffixValue string `json:"suffix_value"`
+	}
+	rule := usernameRule{SuffixMode: "random4"}
+	loadRule := func(key string) bool {
+		var val string
+		if err := s.pool.QueryRow(ctx, `SELECT value FROM system_settings WHERE key = $1`, key).Scan(&val); err == nil && strings.TrimSpace(val) != "" {
+			var parsed usernameRule
+			if json.Unmarshal([]byte(val), &parsed) == nil {
+				rule = parsed
+				return true
+			}
+		}
+		return false
+	}
+	if resellerID == "" || !loadRule("username_rule_"+resellerID) {
+		loadRule("username_rule_global")
+	}
+
+	name := strings.TrimSpace(rule.Prefix) + strings.TrimSpace(rawUsername)
+	switch rule.SuffixMode {
+	case "none":
+		return name
+	case "random_digits":
+		var b [2]byte
+		_, _ = rand.Read(b[:])
+		num := (int(b[0])<<8 | int(b[1])) % 10000
+		return fmt.Sprintf("%s_%04d", name, num)
+	case "custom":
+		return name + strings.TrimSpace(rule.SuffixValue)
+	default: // random4
+		var b [2]byte
+		_, _ = rand.Read(b[:])
+		return fmt.Sprintf("%s_%s", name, hex.EncodeToString(b[:]))
+	}
+}
+
 func (s *SyncService) pickSubDomain(ctx context.Context) string {
 	var id, domain string
 	err := s.pool.QueryRow(ctx, `

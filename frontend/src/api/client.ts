@@ -197,6 +197,12 @@ export interface SupportTicket {
   created_at: string;
 }
 
+export interface UsernameRule {
+  prefix: string;
+  suffix_mode: 'none' | 'random4' | 'random_digits' | 'custom';
+  suffix_value: string;
+}
+
 export interface TelegramSettings {
   has_token: boolean;
   token_mask: string;
@@ -374,6 +380,13 @@ export const api = {
   adminGetTelegramSettings: () => req<TelegramSettings>('/api/admin/settings/telegram'),
   adminSaveTelegramSettings: (payload: { bot_token?: string; api_base: string; support_url: string; miniapp_url?: string }) =>
     req<{ saved: boolean }>('/api/admin/settings/telegram', { method: 'PUT', body: JSON.stringify(payload) }),
+  getUsernameRule: (scope: 'global' | 'personal' = 'personal') =>
+    req<UsernameRule>('/api/settings/username-rule?scope=' + scope),
+  saveUsernameRule: (payload: UsernameRule & { scope: 'global' | 'personal' }) =>
+    req<{ ok: boolean; rule: UsernameRule }>('/api/settings/username-rule', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
   getSupportInfo: () => req<{ support_url: string }>('/api/support/info'),
   listSupportTickets: () => req<SupportTicket[]>('/api/support/tickets').then((d) => d || []),
   createSupportTicket: (subject: string, message: string) =>

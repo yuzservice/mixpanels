@@ -48,15 +48,13 @@ func (p *PasarGuardAdapter) authenticate(ctx context.Context) error {
 		return nil
 	}
 
-	tryAuth := func(base string) (int, []byte, error) {
-		form := url.Values{}
-		form.Set("username", p.username)
-		form.Set("password", p.password)
-		req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+"/api/admin/token", strings.NewReader(form.Encode()))
+	tryAuth := func(fullURL, contentType, payload string) (int, []byte, error) {
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, fullURL, strings.NewReader(payload))
 		if err != nil {
 			return 0, nil, err
 		}
-		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("Content-Type", contentType)
+		req.Header.Set("Accept", "application/json")
 		resp, err := p.client.Do(req)
 		if err != nil {
 			return 0, nil, err
@@ -66,21 +64,88 @@ func (p *PasarGuardAdapter) authenticate(ctx context.Context) error {
 		return resp.StatusCode, b, nil
 	}
 
-	status, body, err := tryAuth(p.baseURL)
-	if err != nil {
-		return err
+	form := url.Values{}
+	form.Set("username", p.username)
+	form.Set("password", p.password)
+	formPayload := form.Encode()
+	jsonBytes, _ := json.Marshal(map[string]string{"username": p.username, "password": p.password})
+	jsonPayload := string(jsonBytes)
+
+	orig := originOf(p.baseURL)
+	candidates := []struct {
+		base string
+		path string
+	}{
+		{p.baseURL, "/api/admin/token"},
+		{orig, "/api/admin/token"},
+		{p.baseURL, "/api/token"},
+		{orig, "/api/token"},
 	}
-	// If user entered dashboard subpath (e.g. /hub), PasarGuard API lives at origin root
-	if status == http.StatusMethodNotAllowed || status == http.StatusNotFound {
-		if orig := originOf(p.baseURL); orig != p.baseURL {
-			status2, body2, err2 := tryAuth(orig)
-			if err2 == nil && status2 < 400 {
-				p.baseURL = orig
-				status, body = status2, body2
-			}
+	if orig != p.baseURL {
+		// Also try origin with trailing subpath stripped cleanly
+		trimmed := strings.TrimRight(p.baseURL, "/")
+		if trimmed != p.baseURL {
+			candidates = append([]struct{ base, path string }{{trimmed, "/api/admin/token"}}, candidates...)
 		}
 	}
-	if status >= 400 {
+
+	// Avoid downgrading POST -> GET on 301/302/303 redirects
+	oldCheckRedirect := p.client.CheckRedirect
+	p.client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		if len(via) >= 5 {
+			return fmt.Errorf("stopped after 5 redirects")
+		}
+		if len(via) > 0 && via[0].Method == http.MethodPost {
+			req.Method = http.MethodPost
+		}
+		return nil
+	}
+	defer func() { p.client.CheckRedirect = oldCheckRedirect }()
+
+	var status int
+	var body []byte
+	var lastErr error
+	seen := map[string]bool{}
+	authenticated := false
+
+	for _, c := range candidates {
+		full := strings.TrimRight(c.base, "/") + c.path
+		if seen[full] {
+			continue
+		}
+		seen[full] = true
+
+		st, b, err := tryAuth(full, "application/x-www-form-urlencoded", formPayload)
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		status, body = st, b
+		if st < 400 {
+			p.baseURL = strings.TrimRight(c.base, "/")
+			authenticated = true
+			break
+		}
+		// Fallback to JSON login payload for newer PasarGuard builds
+		if st == http.StatusUnsupportedMediaType || st == http.StatusUnprocessableEntity || st == http.StatusMethodNotAllowed {
+			if st2, b2, err2 := tryAuth(full, "application/json", jsonPayload); err2 == nil {
+				if st2 < 400 {
+					status, body = st2, b2
+					p.baseURL = strings.TrimRight(c.base, "/")
+					authenticated = true
+					break
+				}
+			}
+		}
+		// Real credential failure (401/403) — stop trying other paths
+		if st == http.StatusUnauthorized || st == http.StatusForbidden {
+			break
+		}
+	}
+	if !authenticated {
+		if status == 0 && lastErr != nil {
+			return lastErr
+		}
 		return fmt.Errorf("pasarguard auth failed (%d): %s", status, string(body))
 	}
 	var res struct {
