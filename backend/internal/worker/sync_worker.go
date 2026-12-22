@@ -3,6 +3,8 @@ package worker
 import (
 	"context"
 	"log"
+	"os"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -10,34 +12,49 @@ import (
 )
 
 type SyncWorker struct {
-	pool     *pgxpool.Pool
-	syncSvc  *service.SyncService
-	interval time.Duration
+	pool            *pgxpool.Pool
+	syncSvc         *service.SyncService
+	interval        time.Duration
+	qualityInterval time.Duration
 }
 
 func NewSyncWorker(pool *pgxpool.Pool, syncSvc *service.SyncService, interval time.Duration) *SyncWorker {
-	return &SyncWorker{pool: pool, syncSvc: syncSvc, interval: interval}
+	qi := time.Hour // default: every 1 hour for Xray config probe & quality check
+	if raw := os.Getenv("QUALITY_CHECK_INTERVAL_SECONDS"); raw != "" {
+		if sec, err := strconv.Atoi(raw); err == nil && sec >= 60 {
+			qi = time.Duration(sec) * time.Second
+		}
+	}
+	return &SyncWorker{
+		pool:            pool,
+		syncSvc:         syncSvc,
+		interval:        interval,
+		qualityInterval: qi,
+	}
 }
 
 func (w *SyncWorker) Start(ctx context.Context) {
 	go w.syncSvc.EvaluatePanelQuality(ctx)
 
-	ticker := time.NewTicker(w.interval)
-	defer ticker.Stop()
+	trafficTicker := time.NewTicker(w.interval)
+	defer trafficTicker.Stop()
+
+	qualityTicker := time.NewTicker(w.qualityInterval)
+	defer qualityTicker.Stop()
 
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-ticker.C:
+		case <-qualityTicker.C:
+			go w.syncSvc.EvaluatePanelQuality(ctx)
+		case <-trafficTicker.C:
 			w.runOnce(ctx)
 		}
 	}
 }
 
 func (w *SyncWorker) runOnce(ctx context.Context) {
-	w.syncSvc.EvaluatePanelQuality(ctx)
-
 	rows, err := w.pool.Query(ctx, `SELECT id FROM sub_users WHERE status = 'active'`)
 	if err != nil {
 		log.Printf("[worker] query active users error: %v", err)
