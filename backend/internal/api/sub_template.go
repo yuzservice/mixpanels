@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"html"
 	"net/http"
@@ -114,9 +115,29 @@ func renderSubHTML(w http.ResponseWriter, r *http.Request, user *models.SubUser,
 	var nodesHTML strings.Builder
 	for i, lnk := range links {
 		label := fmt.Sprintf("کانفیگ #%s", toPersianDigits(fmt.Sprintf("%d", i+1)))
-		if idx := strings.LastIndex(lnk, "#"); idx != -1 && idx < len(lnk)-1 {
-			if unesc, err := url.PathUnescape(lnk[idx+1:]); err == nil && unesc != "" {
-				label = unesc
+		if strings.HasPrefix(lnk, "vmess://") {
+			rawB64 := strings.TrimSpace(strings.TrimPrefix(lnk, "vmess://"))
+			if decoded, err := base64.StdEncoding.DecodeString(rawB64); err == nil {
+				var m struct {
+					PS string `json:"ps"`
+				}
+				if json.Unmarshal(decoded, &m) == nil && strings.TrimSpace(m.PS) != "" {
+					label = strings.TrimSpace(m.PS)
+				}
+			} else if decoded, err := base64.RawStdEncoding.DecodeString(strings.TrimRight(rawB64, "=")); err == nil {
+				var m struct {
+					PS string `json:"ps"`
+				}
+				if json.Unmarshal(decoded, &m) == nil && strings.TrimSpace(m.PS) != "" {
+					label = strings.TrimSpace(m.PS)
+				}
+			}
+		} else if idx := strings.LastIndex(lnk, "#"); idx != -1 && idx < len(lnk)-1 {
+			frag := lnk[idx+1:]
+			if unesc, err := url.QueryUnescape(frag); err == nil && strings.TrimSpace(unesc) != "" {
+				label = strings.TrimSpace(unesc)
+			} else if unesc, err := url.PathUnescape(frag); err == nil && strings.TrimSpace(unesc) != "" {
+				label = strings.TrimSpace(unesc)
 			}
 		}
 		escLink := html.EscapeString(lnk)

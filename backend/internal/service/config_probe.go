@@ -364,25 +364,32 @@ func DynamicRemarkKey(remark string) string {
 }
 
 func ApplyHostOverrides(items []PanelLinkItem, overrides map[string]HostOverride, username, dataLeft, daysLeft string) []string {
-	// Build secondary lookup for disabled dynamic info lines per panel
-	dynamicDisabled := make(map[string]bool)
+	// Build secondary lookup for dynamic info lines per panel (applies both enabled/disabled and sort_order)
+	dynamicByKey := make(map[string]HostOverride)
 	for k, ov := range overrides {
-		if ov.IsEnabled {
-			continue
-		}
 		parts := strings.SplitN(k, "|", 2)
 		if len(parts) != 2 {
 			continue
 		}
 		if dk := DynamicRemarkKey(parts[1]); dk != "" {
-			dynamicDisabled[parts[0]+"|"+dk] = true
+			fullKey := parts[0] + "|" + dk
+			prev, exists := dynamicByKey[fullKey]
+			// Prefer the lowest sort_order if multiple historical rows exist
+			if !exists || ov.SortOrder < prev.SortOrder {
+				dynamicByKey[fullKey] = ov
+			}
 		}
 	}
-	isDynamicDisabled := func(panelID, remark string) bool {
-		if dk := DynamicRemarkKey(remark); dk != "" {
-			return dynamicDisabled[panelID+"|"+dk]
+	lookupOverride := func(panelID, remark string) (HostOverride, bool, bool) {
+		if ov, ok := overrides[panelID+"|"+remark]; ok {
+			return ov, true, false
 		}
-		return false
+		if dk := DynamicRemarkKey(remark); dk != "" {
+			if ov, ok := dynamicByKey[panelID+"|"+dk]; ok {
+				return ov, true, true
+			}
+		}
+		return HostOverride{}, false, false
 	}
 
 	type outItem struct {
@@ -427,16 +434,15 @@ func ApplyHostOverrides(items []PanelLinkItem, overrides map[string]HostOverride
 				origRemark, _ := prof["remarks"].(string)
 				origRemark = strings.TrimSpace(origRemark)
 				order := 100000 + seq
-				if ov, ok := overrides[it.PanelID+"|"+origRemark]; ok {
+				if ov, ok, isDyn := lookupOverride(it.PanelID, origRemark); ok {
 					if !ov.IsEnabled {
 						seq++
 						continue
 					}
-					prof["remarks"] = replaceVars(ov.CustomRemark)
+					if !isDyn {
+						prof["remarks"] = replaceVars(ov.CustomRemark)
+					}
 					order = ov.SortOrder
-				} else if isDynamicDisabled(it.PanelID, origRemark) {
-					seq++
-					continue
 				}
 				if b, err := json.Marshal(prof); err == nil {
 					results = append(results, outItem{text: string(b), order: order, idx: seq})
@@ -449,17 +455,16 @@ func ApplyHostOverrides(items []PanelLinkItem, overrides map[string]HostOverride
 		// URI links: vless://, trojan://, ss://, vmess://
 		if cfg, ok := parseURIConfig(line); ok {
 			order := 100000 + seq
-			if ov, hasOv := overrides[it.PanelID+"|"+cfg.Remark]; hasOv {
+			if ov, hasOv, isDyn := lookupOverride(it.PanelID, cfg.Remark); hasOv {
 				if !ov.IsEnabled {
 					seq++
 					continue
 				}
-				newRemark := replaceVars(ov.CustomRemark)
+				if !isDyn {
+					newRemark := replaceVars(ov.CustomRemark)
+					line = rewriteURIRemark(line, newRemark)
+				}
 				order = ov.SortOrder
-				line = rewriteURIRemark(line, newRemark)
-			} else if isDynamicDisabled(it.PanelID, cfg.Remark) {
-				seq++
-				continue
 			}
 			results = append(results, outItem{text: line, order: order, idx: seq})
 			seq++
