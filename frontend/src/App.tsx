@@ -298,7 +298,6 @@ export default function App() {
   const [renewDays, setRenewDays] = useState('30');
   const [renewResetTraffic, setRenewResetTraffic] = useState(true);
   const [renewAddGB, setRenewAddGB] = useState('0');
-  const [renewStartFromNow, setRenewStartFromNow] = useState(false);
   const [renewOnHold, setRenewOnHold] = useState(false);
 
   const notify = (type: 'ok' | 'err', msg: string) => {
@@ -681,7 +680,6 @@ export default function App() {
         days: Number(renewDays) || 0,
         reset_traffic: renewResetTraffic,
         add_gb: Number(renewAddGB) || 0,
-        start_from_now: renewStartFromNow,
         on_hold: renewOnHold,
       });
       setRenewOnHold(false);
@@ -1801,7 +1799,7 @@ export default function App() {
                                   setRenewDays('30');
                                   setRenewResetTraffic(true);
                                   setRenewAddGB('0');
-                                  setRenewStartFromNow(false);
+                                  setRenewOnHold(false);
                                 }}
                                 className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 text-emerald-600 dark:text-emerald-300 flex items-center justify-center active:scale-90 transition"
                               >
@@ -1968,7 +1966,7 @@ export default function App() {
                                 </button>
                                 <button
                                   title="تمدید"
-                                  onClick={() => { setRenewUser(u); setRenewDays('30'); setRenewResetTraffic(true); setRenewAddGB('0'); setRenewStartFromNow(false); }}
+                                  onClick={() => { setRenewUser(u); setRenewDays('30'); setRenewResetTraffic(true); setRenewAddGB('0'); setRenewOnHold(false); }}
                                   className="rounded-lg p-1.5 text-sky-300 hover:bg-sky-500/15"
                                 >
                                   <CalendarPlus className="h-4 w-4" />
@@ -2926,7 +2924,7 @@ export default function App() {
           : 0;
         const addGbNum = Math.max(0, Number(renewAddGB) || 0);
         const addDaysNum = Math.max(0, Number(renewDays) || 0);
-        const nextDays = (renewStartFromNow ? 0 : curDaysLeft) + addDaysNum;
+        const nextDays = curDaysLeft + addDaysNum;
         return (
           <div
             onClick={() => setRenewUser(null)}
@@ -3006,10 +3004,6 @@ export default function App() {
               <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
                 <input type="checkbox" checked={renewResetTraffic} onChange={(e) => setRenewResetTraffic(e.target.checked)} className="accent-indigo-600 rounded" />
                 صفر کردن حجم مصرف‌شده (تاریخچه کل حفظ می‌شود)
-              </label>
-              <label className={`flex items-center gap-2 text-xs cursor-pointer ${renewOnHold ? 'opacity-45 pointer-events-none' : 'text-slate-300'}`}>
-                <input type="checkbox" disabled={renewOnHold} checked={renewStartFromNow} onChange={(e) => setRenewStartFromNow(e.target.checked)} className="accent-indigo-600 rounded" />
-                محاسبه تاریخ انقضای جدید از همین لحظه
               </label>
               <label className="flex items-center justify-between gap-2 rounded-xl border border-indigo-500/25 bg-indigo-950/25 px-3 py-2 text-xs text-slate-200 cursor-pointer">
                 <div className="flex items-center gap-2">

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Package, Trash2 } from 'lucide-react';
+import { Package, Sparkles, Tag, Trash2, User } from 'lucide-react';
 import { api, WalletAccount, PanelGroup } from '../api/client';
 import UsernameRuleCard from './UsernameRuleCard';
 import { SectionHeaderWithTutorial } from './SectionTutorialModal';
@@ -16,7 +16,7 @@ interface Props {
 const toFaDigits = (val: string | number) =>
   String(val).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 
-export default function AccountView({ me, panelGroups, onNotify, onOpenConfigs, onOpenQuickStart }: Props) {
+export default function AccountView({ me, panelGroups, onNotify }: Props) {
   const [activeTab, setActiveTab] = useState<'brand' | 'account' | 'packages'>('brand');
 
   // Account profile state
@@ -175,57 +175,119 @@ export default function AccountView({ me, panelGroups, onNotify, onOpenConfigs, 
   };
 
   return (
-    <div className="mx-auto max-w-xl space-y-4">
+    <div className="mx-auto max-w-xl space-y-3.5">
       <SectionHeaderWithTutorial
         title="تنظیمات پنل"
         intro="تنظیمات برند و پیشوند پنل، اطلاعات حساب کاربری و بسته‌های آماده."
         sectionKey="settings"
       />
 
+      {/* 3 Compact Summary KPI Cards */}
+      <div className="grid grid-cols-3 gap-2.5 mp-stagger">
+        <div className="rounded-2xl p-3 bg-gradient-to-br from-indigo-50/90 to-white dark:from-indigo-950/50 dark:to-slate-900 border border-indigo-100/90 dark:border-indigo-500/30 shadow-xs flex flex-col justify-between space-y-2 hover:-translate-y-0.5 transition">
+          <div className="flex items-center justify-between">
+            <div className="w-8 h-8 rounded-xl bg-indigo-100/80 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
+              <Tag className="h-4 w-4 mp-float" />
+            </div>
+            <span className="text-[9px] font-bold text-indigo-400 tabular-nums">
+              {toFaDigits(defaultGb)}G/{toFaDigits(defaultDays)}د
+            </span>
+          </div>
+          <div>
+            <div className="text-xs font-extrabold text-indigo-700 dark:text-indigo-300 leading-tight truncate">
+              {brandName || 'MixShop'}
+            </div>
+            <div className="text-[10px] font-semibold text-indigo-600/80 dark:text-indigo-300/80 mt-1">برند و پیش‌فرض</div>
+          </div>
+        </div>
+
+        <div className="rounded-2xl p-3 bg-gradient-to-br from-emerald-50/90 to-white dark:from-emerald-950/50 dark:to-slate-900 border border-emerald-100/90 dark:border-emerald-500/30 shadow-xs flex flex-col justify-between space-y-2 hover:-translate-y-0.5 transition">
+          <div className="flex items-center justify-between">
+            <div className="w-8 h-8 rounded-xl bg-emerald-100/80 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 flex items-center justify-center">
+              <User className="h-4 w-4 mp-float" />
+            </div>
+            <span className={`h-2 w-2 rounded-full ${mobile ? 'bg-emerald-500' : 'bg-amber-400 animate-pulse'}`} />
+          </div>
+          <div>
+            <div className="text-xs font-extrabold text-emerald-700 dark:text-emerald-300 leading-tight truncate">
+              {displayName || me.name}
+            </div>
+            <div className="text-[10px] font-semibold text-emerald-600/80 dark:text-emerald-300/80 mt-1 truncate">
+              {mobile || 'موبایل ثبت‌نشده'}
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-2xl p-3 bg-gradient-to-br from-slate-50 to-white dark:from-slate-800/80 dark:to-slate-900 border border-slate-200/80 dark:border-slate-700/70 shadow-xs flex flex-col justify-between space-y-2 hover:-translate-y-0.5 transition">
+          <div className="flex items-center justify-between">
+            <div className="w-8 h-8 rounded-xl bg-slate-900 dark:bg-indigo-500/20 text-white dark:text-indigo-300 flex items-center justify-center">
+              <Package className="h-4 w-4 mp-float" />
+            </div>
+            <span className="text-[9px] font-bold text-slate-400 tabular-nums">
+              {toFaDigits(panelGroups.length)} گروه
+            </span>
+          </div>
+          <div>
+            <div className="text-base font-extrabold text-slate-800 dark:text-slate-100 leading-none tabular-nums">
+              {toFaDigits(packages.length)}
+            </div>
+            <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-1">بسته‌های آماده</div>
+          </div>
+        </div>
+      </div>
+
       {/* 3 Settings Tabs */}
       <div className="grid grid-cols-3 gap-1 rounded-2xl bg-slate-200/70 dark:bg-slate-900 p-1 text-[11px]">
         <button
           type="button"
           onClick={() => setActiveTab('brand')}
-          className={`rounded-xl py-2 transition ${
+          className={`flex items-center justify-center gap-1 rounded-xl py-2 transition ${
             activeTab === 'brand'
               ? 'bg-white dark:bg-indigo-600 text-indigo-700 dark:text-white font-bold shadow-xs'
               : 'text-slate-600 dark:text-slate-400 font-semibold hover:text-slate-900 dark:hover:text-white'
           }`}
         >
-          تنظیمات برند
+          <Tag className="h-3.5 w-3.5" />
+          <span>تنظیمات برند</span>
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('account')}
-          className={`rounded-xl py-2 transition ${
+          className={`flex items-center justify-center gap-1 rounded-xl py-2 transition ${
             activeTab === 'account'
               ? 'bg-white dark:bg-indigo-600 text-indigo-700 dark:text-white font-bold shadow-xs'
               : 'text-slate-600 dark:text-slate-400 font-semibold hover:text-slate-900 dark:hover:text-white'
           }`}
         >
-          اطلاعات حساب
+          <User className="h-3.5 w-3.5" />
+          <span>اطلاعات حساب</span>
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('packages')}
-          className={`rounded-xl py-2 transition ${
+          className={`flex items-center justify-center gap-1 rounded-xl py-2 transition ${
             activeTab === 'packages'
               ? 'bg-white dark:bg-indigo-600 text-indigo-700 dark:text-white font-bold shadow-xs'
               : 'text-slate-600 dark:text-slate-400 font-semibold hover:text-slate-900 dark:hover:text-white'
           }`}
         >
-          تنظیمات بسته‌ها
+          <Package className="h-3.5 w-3.5" />
+          <span>تنظیمات بسته‌ها</span>
         </button>
       </div>
 
       {/* TAB 1: BRAND & PANEL SETTINGS */}
       {activeTab === 'brand' && (
-        <div className="space-y-3.5">
+        <div className="space-y-3.5 mp-stagger">
           <form onSubmit={handleSaveBrand} className="soft-card rounded-[24px] p-4 space-y-3">
-            <div>
-              <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">تنظیمات برند و پنل‌ها</h3>
-              <p className="text-[10.5px] text-slate-400 mt-0.5">تنظیمات عمومی نمایش اشتراک و ساخت کاربر</p>
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+                <Sparkles className="h-4 w-4 mp-float" />
+              </div>
+              <div>
+                <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">تنظیمات برند و پنل‌ها</h3>
+                <p className="text-[10px] text-slate-400">تنظیمات عمومی نمایش اشتراک و ساخت سریع کاربر</p>
+              </div>
             </div>
 
             <div>
@@ -286,49 +348,56 @@ export default function AccountView({ me, panelGroups, onNotify, onOpenConfigs, 
 
       {/* TAB 2: ACCOUNT INFO */}
       {activeTab === 'account' && (
-        <div className="space-y-4">
-          <div className="soft-card rounded-[26px] p-5 space-y-4">
-            <div className="flex flex-col items-center text-center space-y-2">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full border border-indigo-500/30 bg-indigo-500/15 text-xl font-extrabold text-indigo-500 dark:text-indigo-300">
+        <div className="space-y-3.5 mp-stagger">
+          <div className="soft-card rounded-[24px] overflow-hidden">
+            <div className="p-4 flex items-center gap-3 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-indigo-500/30 bg-indigo-500/15 text-lg font-extrabold text-indigo-600 dark:text-indigo-300">
                 {initial}
               </div>
-              <div>
-                <h2 className="text-base font-extrabold text-slate-900 dark:text-white">{displayName || me.name}</h2>
-                <p dir="ltr" className="text-xs text-slate-400">{email || me.email}</p>
-                {mobile && (
-                  <p dir="ltr" className="text-[11px] font-semibold text-indigo-500 dark:text-indigo-400 mt-0.5 tabular-nums">{mobile}</p>
-                )}
+              <div className="min-w-0 flex-1">
+                <h2 className="text-sm font-extrabold text-slate-900 dark:text-white truncate">{displayName || me.name}</h2>
+                <p dir="ltr" className="text-[11px] text-slate-400 truncate text-right">{email || me.email}</p>
               </div>
+              {mobile && (
+                <span dir="ltr" className="rounded-xl bg-indigo-50 dark:bg-indigo-500/15 px-2.5 py-1 text-[10.5px] font-bold text-indigo-600 dark:text-indigo-300 tabular-nums shrink-0">
+                  {mobile}
+                </span>
+              )}
             </div>
 
-            <div className="space-y-2.5 text-xs pt-2">
-              <div className="flex justify-between border-b border-slate-100 dark:border-slate-800 py-2">
+            <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+              <div className="flex justify-between px-4 py-2.5">
                 <span className="text-slate-400">موجودی کیف پول</span>
                 <span className="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
                   {toFaDigits(Math.round(me.wallet_balance).toLocaleString('en-US')).replace(/,/g, '/')} تومان
                 </span>
               </div>
-              <div className="flex justify-between border-b border-slate-100 dark:border-slate-800 py-2">
+              <div className="flex justify-between px-4 py-2.5">
                 <span className="text-slate-400">سقف اعتبار منفی</span>
                 <span className="font-bold text-slate-800 dark:text-slate-200 tabular-nums">
                   {toFaDigits(me.negative_grace_limit.toLocaleString('en-US')).replace(/,/g, '/')} تومان
                 </span>
               </div>
-              <div className="flex justify-between border-b border-slate-100 dark:border-slate-800 py-2">
+              <div className="flex justify-between px-4 py-2.5">
                 <span className="text-slate-400">نرخ کارمزد پایه</span>
                 <span className="font-bold text-indigo-600 dark:text-indigo-300 tabular-nums">{toFaDigits((me.commission_rate * 100).toFixed(1))}٪</span>
               </div>
-              <div className="flex justify-between py-1">
+              <div className="flex justify-between px-4 py-2.5">
                 <span className="text-slate-400">گروه‌های تامین‌کننده فعال</span>
                 <span className="font-bold text-slate-800 dark:text-slate-200 tabular-nums">{toFaDigits(panelGroups.length)} گروه</span>
               </div>
             </div>
           </div>
 
-          <form onSubmit={handleSaveProfile} className="soft-card rounded-[26px] p-5 space-y-3.5">
+          <form onSubmit={handleSaveProfile} className="soft-card rounded-[24px] p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">ویرایش اطلاعات حساب کاربری</h3>
-              <span className="rounded-full bg-rose-500/15 border border-rose-500/30 px-2.5 py-0.5 text-[10px] font-bold text-rose-500 dark:text-rose-300">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 flex items-center justify-center">
+                  <User className="h-4 w-4 mp-float" />
+                </div>
+                <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">ویرایش اطلاعات حساب کاربری</h3>
+              </div>
+              <span className="rounded-full bg-rose-500/15 border border-rose-500/30 px-2 py-0.5 text-[10px] font-bold text-rose-500 dark:text-rose-300">
                 موبایل اجباری
               </span>
             </div>
@@ -345,52 +414,56 @@ export default function AccountView({ me, panelGroups, onNotify, onOpenConfigs, 
               </div>
             )}
 
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-400 mb-1">نام نمایشی</label>
-              <input
-                type="text"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950/70 px-3 py-2.5 text-xs text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-400 mb-1">نام نمایشی</label>
+                <input
+                  type="text"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950/70 px-3 py-2 text-xs text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                  شماره موبایل <span className="text-rose-400">*</span>
+                </label>
+                <input
+                  type="tel"
+                  dir="ltr"
+                  required
+                  value={mobile}
+                  onChange={(e) => setMobile(e.target.value)}
+                  placeholder="09123456789"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950/70 px-3 py-2 text-xs text-left text-slate-800 dark:text-white tabular-nums focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
             </div>
 
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-400 mb-1">
-                شماره موبایل <span className="text-rose-400">*</span>
-              </label>
-              <input
-                type="tel"
-                dir="ltr"
-                required
-                value={mobile}
-                onChange={(e) => setMobile(e.target.value)}
-                placeholder="09123456789"
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950/70 px-3 py-2.5 text-xs text-left text-slate-800 dark:text-white tabular-nums focus:border-indigo-500 focus:outline-none"
-              />
-            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-400 mb-1">ایمیل</label>
+                <input
+                  type="email"
+                  dir="ltr"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950/70 px-3 py-2 text-xs text-left text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
 
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-400 mb-1">ایمیل</label>
-              <input
-                type="email"
-                dir="ltr"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950/70 px-3 py-2.5 text-xs text-left text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-400 mb-1">رمز عبور جدید (اختیاری)</label>
-              <input
-                type="password"
-                dir="ltr"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950/70 px-3 py-2.5 text-xs text-left text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
-              />
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-400 mb-1">رمز عبور جدید (اختیاری)</label>
+                <input
+                  type="password"
+                  dir="ltr"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950/70 px-3 py-2 text-xs text-left text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
             </div>
 
             <button type="submit" className="mp-btn-primary w-full rounded-xl py-2.5 text-xs font-bold text-white">
@@ -473,21 +546,22 @@ export default function AccountView({ me, panelGroups, onNotify, onOpenConfigs, 
             </div>
           </form>
 
-          <div className="soft-card rounded-[24px] p-4 space-y-2.5">
-            <div className="flex items-center justify-between">
+          {/* Apple-Style Unified Compact Packages List */}
+          <div className="soft-card rounded-[24px] overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800">
               <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">بسته‌های تعریف‌شده شما</h3>
               <span className="rounded-lg bg-indigo-50 dark:bg-indigo-500/20 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:text-indigo-300 tabular-nums">
                 {toFaDigits(packages.length)} بسته
               </span>
             </div>
             {packages.length === 0 ? (
-              <div className="text-center text-xs text-slate-400 py-4">هنوز بسته‌ای تعریف نشده است</div>
+              <div className="text-center text-xs text-slate-400 py-6">هنوز بسته‌ای تعریف نشده است</div>
             ) : (
-              <div className="space-y-2">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {packages.map((pkg) => (
                   <div
                     key={pkg.id}
-                    className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 p-3 flex items-center justify-between gap-2"
+                    className="px-4 py-2.5 flex items-center justify-between gap-2 hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition"
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-extrabold text-slate-800 dark:text-slate-100 truncate">{pkg.title}</div>
@@ -513,7 +587,7 @@ export default function AccountView({ me, panelGroups, onNotify, onOpenConfigs, 
                     <button
                       type="button"
                       onClick={() => handleDeletePackage(pkg.id)}
-                      className="rounded-xl bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-100 dark:hover:bg-rose-500/25 p-2 text-rose-600 dark:text-rose-300 shrink-0 transition"
+                      className="w-7 h-7 rounded-xl bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-100 dark:hover:bg-rose-500/25 text-rose-600 dark:text-rose-300 flex items-center justify-center shrink-0 transition"
                       title="حذف بسته"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
