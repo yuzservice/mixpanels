@@ -624,16 +624,23 @@
           </div>
         </div>
 
-        <!-- 3. Unified Search + Refresh + Filter Pills -->
-        <div class="soft-card rounded-2xl p-2.5 space-y-2">
-          <div class="flex items-center gap-2">
-            <div class="relative flex-1">
+        <!-- 3. Pro Search + Sort + Refresh + Segmented Filter Pills -->
+        <div class="soft-card mp-stagger rounded-[22px] p-2.5 space-y-2.5" style="animation-delay: 0.08s">
+          <div class="flex items-center gap-1.5">
+            <div class="relative flex-1 min-w-0">
               <svg class="pointer-events-none absolute right-3 top-2.5 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
               </svg>
-              <input id="usrSearch" oninput="renderUsers()" type="text" placeholder="جستجوی نام کاربری یا گروه..." class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] pr-9 pl-3 py-2 text-xs focus:outline-none focus:border-indigo-500" />
+              <input id="usrSearch" oninput="document.getElementById('usrSearchClear').classList.toggle('hidden', !this.value); renderUsers()" type="text" placeholder="جستجوی کاربر یا گروه..." class="w-full rounded-xl border border-slate-200/80 bg-[#F8FAFC] pr-9 pl-7 py-2 text-xs focus:outline-none focus:border-indigo-500 focus:bg-white transition" />
+              <button id="usrSearchClear" type="button" onclick="document.getElementById('usrSearch').value=''; this.classList.add('hidden'); renderUsers();" class="hidden absolute left-2 top-2 w-5 h-5 rounded-full bg-slate-200/80 hover:bg-slate-300 text-slate-600 text-[10px] flex items-center justify-center">✕</button>
             </div>
-            <button onclick="renderUsers(); showMpToast('لیست کاربران بروزرسانی شد')" title="بروزرسانی" class="w-9 h-9 rounded-xl border border-slate-200 bg-[#F8FAFC] flex items-center justify-center text-slate-600 hover:bg-slate-100 shrink-0 transition">
+            <select id="usrSortSelect" onchange="renderUsers()" class="rounded-xl border border-slate-200/80 bg-[#F8FAFC] px-2 py-2 text-[10.5px] font-bold text-slate-600 focus:outline-none focus:border-indigo-500 shrink-0">
+              <option value="newest">جدیدترین</option>
+              <option value="low_gb">کمترین حجم</option>
+              <option value="low_days">نزدیک انقضا</option>
+              <option value="name">نام کاربری</option>
+            </select>
+            <button onclick="const svg=this.querySelector('svg'); svg.classList.add('animate-spin'); setTimeout(()=>svg.classList.remove('animate-spin'),550); renderUsers(); showMpToast('لیست کاربران بروزرسانی شد')" title="بروزرسانی" class="w-9 h-9 rounded-xl border border-slate-200/80 bg-[#F8FAFC] flex items-center justify-center text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 shrink-0 active:scale-90 transition">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
               </svg>
@@ -3012,26 +3019,36 @@
       document.getElementById('usrStatOnline').textContent = toFaDigits(mpUsers.filter((u) => u.online).length);
 
       const pillsMeta = [
-        { id: 'all', label: 'همه' },
-        { id: 'active', label: 'فعال' },
-        { id: 'depleted', label: 'اتمام حجم' },
-        { id: 'expired', label: 'منقضی' }
+        { id: 'all', label: 'همه', dot: 'bg-slate-400' },
+        { id: 'active', label: 'فعال', dot: 'bg-emerald-500' },
+        { id: 'depleted', label: 'اتمام حجم', dot: 'bg-rose-500' },
+        { id: 'expired', label: 'منقضی', dot: 'bg-amber-500' }
       ];
       document.getElementById('usrFilterPills').innerHTML = pillsMeta.map((p) => {
         const active = usrFilter === p.id;
         return `
-          <button onclick="setUsrFilter('${p.id}')" class="shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition tabular-nums ${active ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'}">
-            ${p.label} (${toFaDigits(counts[p.id])})
+          <button onclick="setUsrFilter('${p.id}')" class="shrink-0 inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-bold transition active:scale-95 tabular-nums ${active ? 'mp-btn-primary text-white shadow-xs' : 'bg-[#F8FAFC] border border-slate-200/80 text-slate-600 hover:bg-slate-100'}">
+            <span class="w-1.5 h-1.5 rounded-full ${active ? 'bg-white' : p.dot}"></span>
+            <span>${p.label}</span>
+            <span class="rounded-md px-1 py-0.2 text-[9.5px] ${active ? 'bg-white/20 text-white' : 'bg-slate-200/70 text-slate-600'}">${toFaDigits(counts[p.id])}</span>
           </button>
         `;
       }).join('');
 
-      const filtered = mpUsers.filter((u) => {
-        const st = getUserStatus(u);
-        const matchFilter = usrFilter === 'all' || st === usrFilter;
-        const matchQ = !q || u.username.toLowerCase().includes(q) || u.groupName.toLowerCase().includes(q);
-        return matchFilter && matchQ;
-      });
+      const sortVal = document.getElementById('usrSortSelect')?.value || 'newest';
+      const filtered = mpUsers
+        .filter((u) => {
+          const st = getUserStatus(u);
+          const matchFilter = usrFilter === 'all' || st === usrFilter;
+          const matchQ = !q || u.username.toLowerCase().includes(q) || u.groupName.toLowerCase().includes(q);
+          return matchFilter && matchQ;
+        })
+        .sort((a, b) => {
+          if (sortVal === 'low_gb') return (a.totalGb - a.usedGb) - (b.totalGb - b.usedGb);
+          if (sortVal === 'low_days') return a.daysLeft - b.daysLeft;
+          if (sortVal === 'name') return a.username.localeCompare(b.username);
+          return 0;
+        });
 
       const listEl = document.getElementById('usrList');
       if (filtered.length === 0) {
