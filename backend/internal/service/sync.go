@@ -230,10 +230,18 @@ func (s *SyncService) createOnSinglePanel(ctx context.Context, user models.SubUs
 
 	// Use the exact same resolved username across MixPanels and all supplier panels
 	remoteUsername := user.Username
+	targetLimit := user.DataLimitBytes
+	if targetLimit > 0 && user.UsedBytes > 0 {
+		rem := targetLimit - user.UsedBytes
+		if rem < 1024*1024 {
+			rem = 1024 * 1024
+		}
+		targetLimit = rem
+	}
 
 	res, err := prov.CreateUser(ctx, panels.CreateUserRequest{
 		Username:       remoteUsername,
-		DataLimitBytes: user.DataLimitBytes,
+		DataLimitBytes: targetLimit,
 		ExpireAt:       user.ExpireAt,
 		IPLimit:        user.IPLimit,
 		Enabled:        user.Status == "active",
@@ -241,6 +249,25 @@ func (s *SyncService) createOnSinglePanel(ctx context.Context, user models.SubUs
 		InboundID:      inboundID,
 		PanelOptions:   panelOpts,
 	})
+	if err != nil && pModel.PanelType != "3x-ui" {
+		lowErr := strings.ToLower(err.Error())
+		if strings.Contains(lowErr, "already") || strings.Contains(lowErr, "exists") || strings.Contains(lowErr, "409") || strings.Contains(lowErr, "duplicate") {
+			if existingRemote, gerr := prov.GetUser(ctx, remoteUsername, inboundID); gerr == nil && existingRemote != nil {
+				if ures, uerr := prov.UpdateUser(ctx, panels.UpdateUserRequest{
+					RemoteUserID:   existingRemote.RemoteUserID,
+					InboundID:      inboundID,
+					DataLimitBytes: targetLimit,
+					ExpireAt:       user.ExpireAt,
+					IPLimit:        user.IPLimit,
+					Enabled:        user.Status == "active",
+					Note:           user.Note,
+				}); uerr == nil {
+					res = ures
+					err = nil
+				}
+			}
+		}
+	}
 	if err != nil {
 		acc.SyncStatus = "error"
 		acc.SyncError = err.Error()
@@ -1364,10 +1391,27 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	var rawItems []PanelLinkItem
+	hadPanelError := false
+
+	activePanelIDs := make(map[string]bool)
+	if apRows, apErr := s.pool.Query(ctx, `SELECT id::text FROM panels WHERE is_active = TRUE`); apErr == nil {
+		for apRows.Next() {
+			var apid string
+			if apRows.Scan(&apid) == nil {
+				activePanelIDs[apid] = true
+			}
+		}
+		apRows.Close()
+	}
 
 	activeAccounts := make([]models.UserPanelAccount, 0, len(user.PanelAccounts))
 	if user.PanelGroupID != nil && *user.PanelGroupID != "" {
-		pgRows, pgErr := s.pool.Query(ctx, `SELECT panel_id::text FROM panel_group_members WHERE group_id = $1`, *user.PanelGroupID)
+		pgRows, pgErr := s.pool.Query(ctx, `
+			SELECT pgm.panel_id::text
+			FROM panel_group_members pgm
+			JOIN panels p ON p.id = pgm.panel_id
+			WHERE pgm.group_id = $1 AND p.is_active = TRUE
+		`, *user.PanelGroupID)
 		if pgErr == nil {
 			var grpPIDs []string
 			grpSet := make(map[string]bool)
@@ -1384,7 +1428,7 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 				accByPanel := make(map[string]models.UserPanelAccount, len(user.PanelAccounts))
 				for _, a := range user.PanelAccounts {
 					accByPanel[a.PanelID] = a
-					if grpSet[a.PanelID] && a.IsActive && a.RemoteUserID != "" {
+					if grpSet[a.PanelID] && activePanelIDs[a.PanelID] && a.IsActive && a.RemoteUserID != "" {
 						activeAccounts = append(activeAccounts, a)
 					}
 				}
@@ -1411,13 +1455,22 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 							targetAcc = s.createOnSinglePanel(pCtx, *user, panelID, 0, nil)
 							if targetAcc.SyncStatus == "error" {
 								log.Printf("[sub-lazy] createOnSinglePanel failed user=%s panel=%s err=%s", user.Username, panelID, targetAcc.SyncError)
+								mu.Lock()
+								hadPanelError = true
+								mu.Unlock()
 							}
 						}
 						if targetAcc.RemoteUserID == "" {
+							mu.Lock()
+							hadPanelError = true
+							mu.Unlock()
 							return
 						}
 						prov, _, perr := s.LoadProvider(pCtx, panelID)
 						if perr != nil {
+							mu.Lock()
+							hadPanelError = true
+							mu.Unlock()
 							return
 						}
 						if links, lerr := prov.GetSubscriptionConfigs(pCtx, targetAcc.RemoteSubURL, targetAcc.RemoteUserID); lerr == nil && len(links) > 0 {
@@ -1426,6 +1479,10 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 								rawItems = append(rawItems, PanelLinkItem{PanelID: panelID, RawLink: l})
 							}
 							mu.Unlock()
+						} else if lerr != nil {
+							mu.Lock()
+							hadPanelError = true
+							mu.Unlock()
 						}
 					}(pid, a, has)
 				}
@@ -1433,7 +1490,7 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 		}
 	} else {
 		for _, a := range user.PanelAccounts {
-			if a.IsActive && a.RemoteUserID != "" {
+			if a.IsActive && a.RemoteUserID != "" && (len(activePanelIDs) == 0 || activePanelIDs[a.PanelID]) {
 				activeAccounts = append(activeAccounts, a)
 			}
 		}
@@ -1455,6 +1512,9 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 			links, err := prov.GetSubscriptionConfigs(pCtx, a.RemoteSubURL, a.RemoteUserID)
 			if err != nil {
 				log.Printf("[sub] panel %s (%s) GetSubscriptionConfigs error: %v", a.PanelName, a.PanelType, err)
+				mu.Lock()
+				hadPanelError = true
+				mu.Unlock()
 				return
 			}
 			if len(links) == 0 {
@@ -1508,7 +1568,7 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 
 	joined := strings.Join(allLinks, "\n")
 	encoded := base64.StdEncoding.EncodeToString([]byte(joined))
-	if s.rdb != nil && encoded != "" {
+	if s.rdb != nil && encoded != "" && !hadPanelError && len(rawItems) > 0 {
 		_ = s.rdb.Set(ctx, cacheKey, encoded, 2*time.Minute).Err()
 	}
 	return encoded, user, nil
