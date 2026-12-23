@@ -322,15 +322,15 @@ async function req<T>(url: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   health: () => req<{ status: string }>('/api/health'),
-  login: (email: string, password: string) =>
+  login: (identifier: string, password: string) =>
     req<{ token: string; account: WalletAccount }>('/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ identifier, password }),
     }),
-  register: (name: string, email: string, password: string, role: 'supplier' | 'reseller') =>
+  register: (name: string, mobile: string, telegramUsername: string, password: string, role: 'supplier' | 'reseller') =>
     req<{ token: string; account: WalletAccount }>('/api/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ name, email, password, role }),
+      body: JSON.stringify({ name, mobile, telegram_username: telegramUsername, password, role }),
     }),
   telegramAuth: (init_data: string) =>
     req<{ token: string; account: WalletAccount }>('/api/auth/telegram', {

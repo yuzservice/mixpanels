@@ -34,7 +34,6 @@ import {
   Settings,
   ChevronDown,
   ChevronUp,
-  Mail,
   Lock,
   Phone,
   Send,
@@ -138,8 +137,19 @@ export default function App() {
   const [authMobile, setAuthMobile] = useState('');
   const [authTelegram, setAuthTelegram] = useState('');
   const [authSupplierInfo, setAuthSupplierInfo] = useState('');
-  const [authEmail, setAuthEmail] = useState('');
+  const [authIdentifier, setAuthIdentifier] = useState('');
   const [authPass, setAuthPass] = useState('');
+
+  useEffect(() => {
+    try {
+      const tgUser = (window as unknown as { Telegram?: { WebApp?: { initDataUnsafe?: { user?: { username?: string } } } } }).Telegram?.WebApp?.initDataUnsafe?.user;
+      if (tgUser?.username) {
+        setAuthTelegram((prev) => (prev ? prev : `@${tgUser.username}`));
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
   const [authRole, setAuthRole] = useState<'reseller' | 'supplier'>('reseller');
 
   type AppTab = 'supplier_home' | 'reseller_home' | 'marketplace' | 'hosts' | 'panels' | 'users' | 'wallet' | 'apikeys' | 'support' | 'account' | 'admin' | 'quickstart';
@@ -421,13 +431,13 @@ export default function App() {
     try {
       const res =
         authMode === 'login'
-          ? await api.login(authEmail, authPass)
-          : await api.register(authName, authEmail, authPass, authRole);
+          ? await api.login(authIdentifier, authPass)
+          : await api.register(authName, authMobile.trim(), authTelegram.trim(), authPass, authRole);
       if (authMode === 'register' && authMobile.trim()) {
         try {
           localStorage.setItem(
             `mixpanels_profile_${res.account.id}`,
-            JSON.stringify({ name: res.account.name, mobile: authMobile.trim(), email: res.account.email }),
+            JSON.stringify({ name: res.account.name, mobile: authMobile.trim() }),
           );
         } catch {
           // ignore
@@ -932,46 +942,48 @@ export default function App() {
                   )}
                 </>
               ) : (
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setAuthRole('reseller')}
-                    className={`flex items-center justify-center gap-1.5 rounded-xl border py-2 text-[11px] font-bold transition ${
-                      authRole === 'reseller'
-                        ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
-                        : 'border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-slate-500 dark:text-slate-400'
-                    }`}
-                  >
-                    <ShoppingBag className="h-3.5 w-3.5" />
-                    <span>همکار فروش</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAuthRole('supplier')}
-                    className={`flex items-center justify-center gap-1.5 rounded-xl border py-2 text-[11px] font-bold transition ${
-                      authRole === 'supplier'
-                        ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
-                        : 'border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-slate-500 dark:text-slate-400'
-                    }`}
-                  >
-                    <Server className="h-3.5 w-3.5" />
-                    <span>تامین‌کننده</span>
-                  </button>
-                </div>
-              )}
+                <>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setAuthRole('reseller')}
+                      className={`flex items-center justify-center gap-1.5 rounded-xl border py-2 text-[11px] font-bold transition ${
+                        authRole === 'reseller'
+                          ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
+                          : 'border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-slate-500 dark:text-slate-400'
+                      }`}
+                    >
+                      <ShoppingBag className="h-3.5 w-3.5" />
+                      <span>همکار فروش</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAuthRole('supplier')}
+                      className={`flex items-center justify-center gap-1.5 rounded-xl border py-2 text-[11px] font-bold transition ${
+                        authRole === 'supplier'
+                          ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
+                          : 'border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-slate-500 dark:text-slate-400'
+                      }`}
+                    >
+                      <Server className="h-3.5 w-3.5" />
+                      <span>تامین‌کننده</span>
+                    </button>
+                  </div>
 
-              <div className="relative">
-                <Mail className="pointer-events-none absolute right-3 top-3 h-3.5 w-3.5 text-slate-400" />
-                <input
-                  required
-                  dir="ltr"
-                  type="email"
-                  placeholder="Email"
-                  value={authEmail}
-                  onChange={(e) => setAuthEmail(e.target.value)}
-                  className="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 pr-9 pl-3 text-xs text-left focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
+                  <div className="relative">
+                    <Phone className="pointer-events-none absolute right-3 top-3 h-3.5 w-3.5 text-slate-400" />
+                    <input
+                      required
+                      dir="ltr"
+                      type="text"
+                      placeholder="شماره موبایل یا نام کاربری"
+                      value={authIdentifier}
+                      onChange={(e) => setAuthIdentifier(e.target.value)}
+                      className="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 pr-9 pl-3 text-xs text-left focus:border-indigo-500 focus:outline-none"
+                    />
+                  </div>
+                </>
+              )}
 
               <div className="relative">
                 <Lock className="pointer-events-none absolute right-3 top-3 h-3.5 w-3.5 text-slate-400" />
@@ -979,7 +991,7 @@ export default function App() {
                   required
                   dir="ltr"
                   type="password"
-                  placeholder="Password"
+                  placeholder="رمز عبور"
                   value={authPass}
                   onChange={(e) => setAuthPass(e.target.value)}
                   className="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 pr-9 pl-3 text-xs text-left focus:border-indigo-500 focus:outline-none"
@@ -1182,7 +1194,6 @@ export default function App() {
                           {roleLabel(me.role)}
                         </span>
                       </div>
-                      <div dir="ltr" className="text-[10px] text-slate-400 truncate text-right">{me.email}</div>
                     </div>
                   </div>
 

@@ -40,7 +40,6 @@ export default function AccountView({ me, panelGroups, onNotify }: Props) {
 
   const [displayName, setDisplayName] = useState<string>(savedProfile.name || me.name || '');
   const [mobile, setMobile] = useState<string>(savedProfile.mobile || '');
-  const [email, setEmail] = useState<string>(savedProfile.email || me.email || '');
   const [newPassword, setNewPassword] = useState<string>('');
   const [statusMsg, setStatusMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
@@ -108,7 +107,7 @@ export default function AccountView({ me, panelGroups, onNotify }: Props) {
     try {
       localStorage.setItem(
         storageKey,
-        JSON.stringify({ name: displayName.trim() || me.name, mobile: cleanMobile, email: email.trim() || me.email }),
+        JSON.stringify({ name: displayName.trim() || me.name, mobile: cleanMobile }),
       );
       await persistAllToServer({ mobile: cleanMobile, display_name: displayName.trim() || me.name });
     } catch {
@@ -356,7 +355,6 @@ export default function AccountView({ me, panelGroups, onNotify }: Props) {
               </div>
               <div className="min-w-0 flex-1">
                 <h2 className="text-sm font-extrabold text-slate-900 dark:text-white truncate">{displayName || me.name}</h2>
-                <p dir="ltr" className="text-[11px] text-slate-400 truncate text-right">{email || me.email}</p>
               </div>
               {mobile && (
                 <span dir="ltr" className="rounded-xl bg-indigo-50 dark:bg-indigo-500/15 px-2.5 py-1 text-[10.5px] font-bold text-indigo-600 dark:text-indigo-300 tabular-nums shrink-0">
@@ -441,29 +439,16 @@ export default function AccountView({ me, panelGroups, onNotify }: Props) {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <div>
-                <label className="block text-[10.5px] font-semibold text-slate-400 mb-1">ایمیل</label>
-                <input
-                  type="email"
-                  dir="ltr"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950/70 px-2.5 text-[11px] text-left text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10.5px] font-semibold text-slate-400 mb-1">رمز عبور جدید (اختیاری)</label>
-                <input
-                  type="password"
-                  dir="ltr"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950/70 px-2.5 text-[11px] text-left text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
+            <div>
+              <label className="block text-[10.5px] font-semibold text-slate-400 mb-1">رمز عبور جدید (اختیاری)</label>
+              <input
+                type="password"
+                dir="ltr"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950/70 px-2.5 text-[11px] text-left text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
+              />
             </div>
 
             <button type="submit" className="mp-btn-primary w-full h-9 rounded-xl text-[11.5px] font-bold text-white">

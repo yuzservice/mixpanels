@@ -13,24 +13,46 @@ import (
 
 func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Email    string `json:"email"`
-		Password string `json:"password"`
+		Identifier string `json:"identifier"`
+		Email      string `json:"email"`
+		Mobile     string `json:"mobile"`
+		Username   string `json:"username"`
+		Password   string `json:"password"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	ident := strings.TrimSpace(req.Identifier)
+	if ident == "" {
+		ident = strings.TrimSpace(req.Mobile)
+	}
+	if ident == "" {
+		ident = strings.TrimSpace(req.Username)
+	}
+	if ident == "" {
+		ident = strings.TrimSpace(req.Email)
+	}
+	if ident == "" || req.Password == "" {
+		writeError(w, http.StatusUnauthorized, "نام کاربری/موبایل و رمز عبور الزامی است")
 		return
 	}
 	var acc models.Account
 	var pwHash string
 	err := h.pool.QueryRow(r.Context(), `
 		SELECT id, name, COALESCE(email, ''), role, password_hash, wallet_balance, negative_grace_limit, commission_rate, total_consumed_bytes, quality_score, is_active, created_at
-		FROM accounts WHERE LOWER(email) = LOWER($1)
-	`, strings.TrimSpace(req.Email)).Scan(
+		FROM accounts
+		WHERE (mobile <> '' AND mobile = $1)
+		   OR LOWER(name) = LOWER($1)
+		   OR (telegram_username <> '' AND LOWER(REPLACE(telegram_username, '@', '')) = LOWER(REPLACE($1, '@', '')))
+		   OR (email IS NOT NULL AND email <> '' AND LOWER(email) = LOWER($1))
+		LIMIT 1
+	`, ident).Scan(
 		&acc.ID, &acc.Name, &acc.Email, &acc.Role, &pwHash, &acc.WalletBalance,
 		&acc.NegativeGraceLimit, &acc.CommissionRate, &acc.TotalConsumedBytes, &acc.QualityScore, &acc.IsActive, &acc.CreatedAt,
 	)
 	if err != nil || !acc.IsActive || !auth.CheckPassword(pwHash, req.Password) {
-		writeError(w, http.StatusUnauthorized, "invalid email or password")
+		writeError(w, http.StatusUnauthorized, "نام کاربری/موبایل یا رمز عبور اشتباه است")
 		return
 	}
 	token, err := auth.SignJWT(acc.ID, acc.Role, acc.Name, h.jwtSecret, 7*24*time.Hour)
@@ -46,20 +68,23 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Name     string `json:"name"`
-		Email    string `json:"email"`
-		Password string `json:"password"`
-		Role     string `json:"role"` // supplier | reseller
+		Name             string `json:"name"`
+		Mobile           string `json:"mobile"`
+		TelegramUsername string `json:"telegram_username"`
+		Password         string `json:"password"`
+		Role             string `json:"role"` // supplier | reseller
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || strings.TrimSpace(req.Email) == "" || len(req.Password) < 6 {
-		writeError(w, http.StatusBadRequest, "name, valid email and password (min 6 chars) are required")
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || strings.TrimSpace(req.Mobile) == "" || len(req.Password) < 6 {
+		writeError(w, http.StatusBadRequest, "شماره موبایل معتبر و رمز عبور (حداقل ۶ کاراکتر) الزامی است")
 		return
 	}
 	if req.Role != "supplier" && req.Role != "reseller" {
 		req.Role = "reseller"
 	}
+	cleanMobile := strings.TrimSpace(req.Mobile)
+	cleanTG := strings.TrimPrefix(strings.TrimSpace(req.TelegramUsername), "@")
 	if strings.TrimSpace(req.Name) == "" {
-		req.Name = strings.Split(req.Email, "@")[0]
+		req.Name = cleanMobile
 	}
 	pwHash, err := auth.HashPassword(req.Password)
 	if err != nil {
@@ -73,17 +98,22 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 
 	var acc models.Account
 	err = h.pool.QueryRow(r.Context(), `
-		INSERT INTO accounts (name, email, role, password_hash, commission_rate)
-		VALUES ($1, LOWER($2), $3, $4, $5)
-		RETURNING id, name, email, role, wallet_balance, negative_grace_limit, commission_rate, total_consumed_bytes, quality_score, is_active, created_at
-	`, strings.TrimSpace(req.Name), strings.TrimSpace(req.Email), req.Role, pwHash, commRate).Scan(
+		INSERT INTO accounts (name, mobile, telegram_username, role, password_hash, commission_rate)
+		VALUES ($1, $2, $3, $4, $5, $6)
+		RETURNING id, name, COALESCE(email, ''), role, wallet_balance, negative_grace_limit, commission_rate, total_consumed_bytes, quality_score, is_active, created_at
+	`, strings.TrimSpace(req.Name), cleanMobile, cleanTG, req.Role, pwHash, commRate).Scan(
 		&acc.ID, &acc.Name, &acc.Email, &acc.Role, &acc.WalletBalance,
 		&acc.NegativeGraceLimit, &acc.CommissionRate, &acc.TotalConsumedBytes, &acc.QualityScore, &acc.IsActive, &acc.CreatedAt,
 	)
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "email already exists or invalid data")
+		writeError(w, http.StatusBadRequest, "این شماره موبایل قبلاً ثبت شده یا اطلاعات نامعتبر است")
 		return
 	}
+	_, _ = h.pool.Exec(r.Context(), `
+		INSERT INTO reseller_settings (account_id, mobile, display_name)
+		VALUES ($1, $2, $3)
+		ON CONFLICT (account_id) DO UPDATE SET mobile = EXCLUDED.mobile, display_name = EXCLUDED.display_name
+	`, acc.ID, cleanMobile, acc.Name)
 	token, _ := auth.SignJWT(acc.ID, acc.Role, acc.Name, h.jwtSecret, 7*24*time.Hour)
 	writeJSON(w, http.StatusCreated, map[string]any{
 		"token":   token,
