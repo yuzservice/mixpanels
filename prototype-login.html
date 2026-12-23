@@ -122,16 +122,18 @@
           ورود به حساب کاربری
         </button>
 
-        <div class="relative flex items-center py-1">
-          <div class="flex-grow border-t border-slate-200 dark:border-slate-800"></div>
-          <span class="mx-2 text-[10px] font-semibold text-slate-400">یا</span>
-          <div class="flex-grow border-t border-slate-200 dark:border-slate-800"></div>
-        </div>
+        <div id="browserTgLoginWrap">
+          <div class="relative flex items-center py-1">
+            <div class="flex-grow border-t border-slate-200 dark:border-slate-800"></div>
+            <span class="mx-2 text-[10px] font-semibold text-slate-400">یا (فقط نسخه مرورگر)</span>
+            <div class="flex-grow border-t border-slate-200 dark:border-slate-800"></div>
+          </div>
 
-        <button type="button" onclick="showAlert('ok', 'در مینی‌اپ تلگرام ورود به‌صورت خودکار انجام می‌شود.')" class="w-full h-10 rounded-2xl border border-sky-200 dark:border-sky-500/30 bg-sky-50/70 dark:bg-sky-500/10 text-sky-700 dark:text-sky-300 text-xs font-bold flex items-center justify-center gap-2 hover:bg-sky-100/80 transition active:scale-98">
-          <span>✈️</span>
-          <span>ورود خودکار با تلگرام</span>
-        </button>
+          <button type="button" onclick="showAlert('ok', 'ورود با تلگرام فقط برای حساب‌های تاییدشده در مرورگر فعال است.')" class="w-full h-10 rounded-2xl border border-sky-200 dark:border-sky-500/30 bg-sky-50/70 dark:bg-sky-500/10 text-sky-700 dark:text-sky-300 text-xs font-bold flex items-center justify-center gap-2 hover:bg-sky-100/80 transition active:scale-98">
+            <span>✈️</span>
+            <span>ورود با تلگرام (مرورگر)</span>
+          </button>
+        </div>
       </form>
 
       <!-- VIEW 2: RESELLER / SUPPLIER APPLICATION -->
@@ -191,6 +193,9 @@
   </div>
 
   <script>
+    if (window.Telegram?.WebApp?.initData) {
+      document.getElementById('browserTgLoginWrap')?.classList.add('hidden');
+    }
     function toggleTheme() {
       const html = document.documentElement;
       const isDark = html.classList.contains('dark');
