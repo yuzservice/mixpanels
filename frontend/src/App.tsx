@@ -424,18 +424,6 @@ export default function App() {
     }
   };
 
-  const quickLogin = async (email: string, pw: string) => {
-    try {
-      const res = await api.login(email, pw);
-      setStoredToken(res.token);
-      setMe(res.account);
-      setTab(res.account.role === 'supplier' ? 'supplier_home' : res.account.role === 'reseller' ? 'reseller_home' : 'panels');
-      loadAll(res.account);
-    } catch (e: unknown) {
-      notify('err', e instanceof Error ? e.message : 'ورود ناموفق بود');
-    }
-  };
-
   const handleLogout = () => {
     setStoredToken('');
     localStorage.removeItem('mixpanels_tab');
@@ -920,33 +908,6 @@ export default function App() {
               {authMode === 'login' ? 'ورود به حساب کاربری' : 'ثبت درخواست نمایندگی'}
             </button>
           </form>
-
-          <div className="border-t border-slate-800 pt-4">
-            <p className="mb-2 text-[11px] font-medium text-slate-400">ورود سریع تستی (تغییر نقش با یک کلیک):</p>
-            <div className="grid grid-cols-3 gap-2 text-xs font-medium">
-              <button
-                type="button"
-                onClick={() => quickLogin('admin@mixpanels.local', 'admin123')}
-                className="rounded-lg border border-amber-500/30 bg-amber-500/10 py-2 text-amber-300 hover:bg-amber-500/20"
-              >
-                سوپرادمین
-              </button>
-              <button
-                type="button"
-                onClick={() => quickLogin('supplier@mixpanels.local', 'supplier123')}
-                className="rounded-lg border border-sky-500/30 bg-sky-500/10 py-2 text-sky-300 hover:bg-sky-500/20"
-              >
-                تامین‌کننده
-              </button>
-              <button
-                type="button"
-                onClick={() => quickLogin('yuz@mixpanels.local', 'reseller123')}
-                className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 py-2 text-emerald-300 hover:bg-emerald-500/20"
-              >
-                همکار فروش (Yuz)
-              </button>
-            </div>
-          </div>
         </div>
       </div>
     );

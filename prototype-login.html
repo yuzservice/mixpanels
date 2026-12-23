@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MixPanels — پروتوتایپ صفحه ورود و درخواست نمایندگی</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <style>
+    * { font-family: 'Vazirmatn', system-ui, sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .mp-btn-primary {
+      background: linear-gradient(135deg, #4f46e5 0%, #0284c7 100%);
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.5);
+      transition: transform 0.16s ease, box-shadow 0.2s ease;
+    }
+    .mp-btn-primary:active { transform: scale(0.97); }
+    .mp-stagger { animation: mpFadeUp 0.38s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .mp-float { animation: mpFloat 3.4s ease-in-out infinite; }
+    .mp-orb-float { animation: mpOrbFloat 6s ease-in-out infinite; }
+    .mp-logo-draw-loop {
+      stroke-dasharray: 64;
+      stroke-dashoffset: 64;
+      animation: mpLogoDrawLoop 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+    @keyframes mpFadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes mpFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+    }
+    @keyframes mpOrbFloat {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(-8px, 6px) scale(1.08); }
+    }
+    @keyframes mpLogoDrawLoop {
+      0% { stroke-dashoffset: 64; opacity: 0.45; }
+      45%, 75% { stroke-dashoffset: 0; opacity: 1; }
+      100% { stroke-dashoffset: -64; opacity: 0.45; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#F5F7FA] dark:bg-[#0B1120] text-slate-900 dark:text-slate-100 flex flex-col items-center justify-center p-4 transition-colors">
+
+  <!-- Ambient Orbs -->
+  <div class="pointer-events-none fixed inset-0 overflow-hidden">
+    <div class="mp-orb-float absolute -top-20 -right-20 h-72 w-72 rounded-full bg-indigo-500/15 dark:bg-indigo-600/20 blur-3xl"></div>
+    <div class="mp-orb-float absolute -bottom-24 -left-20 h-72 w-72 rounded-full bg-cyan-500/15 dark:bg-sky-500/15 blur-3xl" style="animation-delay: 2s;"></div>
+  </div>
+
+  <!-- Main Card -->
+  <div class="relative w-full max-w-[410px] space-y-4">
+
+    <!-- Top Brand Bar -->
+    <div class="mp-stagger flex items-center justify-between px-1">
+      <div class="flex items-center gap-2.5">
+        <svg viewBox="0 0 36 36" fill="none" class="h-10 w-10 rounded-2xl shadow-lg shadow-indigo-500/25 shrink-0 mp-float">
+          <defs>
+            <linearGradient id="g1" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#4f46e5" />
+              <stop offset="100%" stop-color="#06b6d4" />
+            </linearGradient>
+          </defs>
+          <rect width="36" height="36" rx="10" fill="url(#g1)" />
+          <path d="M9 24V13l9 7 9-7v11" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="mp-logo-draw-loop" />
+          <circle cx="9" cy="12" r="2" fill="#fff" />
+          <circle cx="27" cy="12" r="2" fill="#fff" />
+          <circle cx="18" cy="20" r="2.1" fill="#a5f3fc" />
+        </svg>
+        <div>
+          <h1 dir="ltr" class="text-base font-black tracking-tight text-slate-900 dark:text-white text-right">MixPanels</h1>
+          <p class="text-[10.5px] font-medium text-slate-500 dark:text-slate-400">بهترین پنل‌های ایران در ساب کاربری شما</p>
+        </div>
+      </div>
+
+      <button type="button" onclick="toggleTheme()" class="h-9 w-9 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xs flex items-center justify-center text-sm hover:scale-105 transition" title="تغییر تم">
+        <span id="themeIcon">🌙</span>
+      </button>
+    </div>
+
+    <!-- Auth Card -->
+    <div class="mp-stagger rounded-[28px] bg-white/95 dark:bg-slate-900/90 backdrop-blur border border-slate-200/80 dark:border-slate-800 shadow-xl p-5 space-y-4">
+
+      <!-- Segmented Switch: Login vs Reseller Application -->
+      <div class="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 dark:bg-slate-950 p-1 text-xs">
+        <button id="tabLogin" type="button" onclick="switchAuthTab('login')" class="rounded-xl py-2 font-extrabold bg-white dark:bg-indigo-600 text-indigo-700 dark:text-white shadow-xs transition">
+          ورود به پنل
+        </button>
+        <button id="tabRegister" type="button" onclick="switchAuthTab('register')" class="rounded-xl py-2 font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+          درخواست نمایندگی
+        </button>
+      </div>
+
+      <!-- Toast / Banner -->
+      <div id="authAlert" class="hidden rounded-2xl border px-3 py-2.5 text-[11px] font-bold"></div>
+
+      <!-- VIEW 1: LOGIN (NO DEMO BUTTONS) -->
+      <form id="loginForm" onsubmit="submitLogin(event)" class="space-y-3">
+        <div class="space-y-1">
+          <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300">ایمیل یا نام کاربری</label>
+          <input type="text" dir="ltr" required placeholder="reseller@mixpanels.site" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs text-left focus:border-indigo-500 focus:outline-none" />
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex items-center justify-between">
+            <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300">رمز عبور</label>
+            <button type="button" onclick="showAlert('ok', 'لینک بازیابی رمز عبور از طریق پشتیبانی تلگرام ارسال می‌شود.')" class="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+              فراموشی رمز؟
+            </button>
+          </div>
+          <input type="password" dir="ltr" required placeholder="••••••••" class="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs text-left focus:border-indigo-500 focus:outline-none" />
+        </div>
+
+        <button type="submit" class="mp-btn-primary w-full h-10 rounded-2xl text-xs font-extrabold text-white">
+          ورود به حساب کاربری
+        </button>
+
+        <div class="relative flex items-center py-1">
+          <div class="flex-grow border-t border-slate-200 dark:border-slate-800"></div>
+          <span class="mx-2 text-[10px] font-semibold text-slate-400">یا</span>
+          <div class="flex-grow border-t border-slate-200 dark:border-slate-800"></div>
+        </div>
+
+        <button type="button" onclick="showAlert('ok', 'در مینی‌اپ تلگرام ورود به‌صورت خودکار انجام می‌شود.')" class="w-full h-10 rounded-2xl border border-sky-200 dark:border-sky-500/30 bg-sky-50/70 dark:bg-sky-500/10 text-sky-700 dark:text-sky-300 text-xs font-bold flex items-center justify-center gap-2 hover:bg-sky-100/80 transition active:scale-98">
+          <span>✈️</span>
+          <span>ورود خودکار با تلگرام</span>
+        </button>
+      </form>
+
+      <!-- VIEW 2: RESELLER / SUPPLIER APPLICATION -->
+      <form id="registerForm" onsubmit="submitRegister(event)" class="hidden space-y-3">
+        <!-- Role Selector -->
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="roleReseller" onclick="selectRole('reseller')" class="rounded-2xl border-2 border-indigo-500 bg-indigo-50/70 dark:bg-indigo-500/15 p-2.5 text-right transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-indigo-700 dark:text-indigo-300">همکار فروش</span>
+              <span class="text-sm">🛍️</span>
+            </div>
+            <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">ساخت و فروش اشتراک</div>
+          </button>
+          <button type="button" id="roleSupplier" onclick="selectRole('supplier')" class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 p-2.5 text-right transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-slate-700 dark:text-slate-300">تامین‌کننده</span>
+              <span class="text-sm">🖥️</span>
+            </div>
+            <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">عرضه پنل و سرور</div>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">نام یا برند فروشگاه *</label>
+            <input type="text" required placeholder="مثلاً: MixShop" class="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2.5 text-[11px] focus:border-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">شماره موبایل *</label>
+            <input type="tel" dir="ltr" required placeholder="09123456789" class="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2.5 text-[11px] text-left tabular-nums focus:border-indigo-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">ایمیل *</label>
+            <input type="email" dir="ltr" required placeholder="name@mail.com" class="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2.5 text-[11px] text-left focus:border-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">آیدی تلگرام</label>
+            <input type="text" dir="ltr" placeholder="@username" class="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2.5 text-[11px] text-left focus:border-indigo-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">رمز عبور دلخواه *</label>
+          <input type="password" dir="ltr" required placeholder="حداقل ۶ کاراکتر" class="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2.5 text-[11px] text-left focus:border-indigo-500 focus:outline-none" />
+        </div>
+
+        <div class="rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-500/20 px-3 py-2 text-[10.5px] text-indigo-800 dark:text-indigo-200">
+          پس از ثبت درخواست، حساب شما توسط مدیریت بررسی و فعال می‌شود (اطلاع‌رسانی از طریق تلگرام).
+        </div>
+
+        <button type="submit" class="mp-btn-primary w-full h-10 rounded-2xl text-xs font-extrabold text-white">
+          ثبت درخواست نمایندگی
+        </button>
+      </form>
+    </div>
+
+    <p class="text-center text-[10.5px] text-slate-400">
+      پشتیبانی و راهنما: <span class="font-bold text-indigo-600 dark:text-indigo-400" dir="ltr">@MixPanels_Support</span>
+    </p>
+  </div>
+
+  <script>
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.classList.contains('dark');
+      html.classList.toggle('dark', !isDark);
+      html.classList.toggle('light', isDark);
+      document.getElementById('themeIcon').textContent = isDark ? '🌙' : '☀️';
+    }
+
+    function switchAuthTab(tab) {
+      const isLogin = tab === 'login';
+      document.getElementById('loginForm').classList.toggle('hidden', !isLogin);
+      document.getElementById('registerForm').classList.toggle('hidden', isLogin);
+      document.getElementById('authAlert').classList.add('hidden');
+
+      const tL = document.getElementById('tabLogin');
+      const tR = document.getElementById('tabRegister');
+      if (isLogin) {
+        tL.className = 'rounded-xl py-2 font-extrabold bg-white dark:bg-indigo-600 text-indigo-700 dark:text-white shadow-xs transition';
+        tR.className = 'rounded-xl py-2 font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition';
+      } else {
+        tR.className = 'rounded-xl py-2 font-extrabold bg-white dark:bg-indigo-600 text-indigo-700 dark:text-white shadow-xs transition';
+        tL.className = 'rounded-xl py-2 font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition';
+      }
+    }
+
+    function selectRole(role) {
+      const r1 = document.getElementById('roleReseller');
+      const r2 = document.getElementById('roleSupplier');
+      const activeCls = 'rounded-2xl border-2 border-indigo-500 bg-indigo-50/70 dark:bg-indigo-500/15 p-2.5 text-right transition';
+      const idleCls = 'rounded-2xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 p-2.5 text-right transition';
+      r1.className = role === 'reseller' ? activeCls : idleCls;
+      r2.className = role === 'supplier' ? activeCls : idleCls;
+    }
+
+    function showAlert(type, text) {
+      const el = document.getElementById('authAlert');
+      el.className = type === 'ok'
+        ? 'rounded-2xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-3 py-2.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300'
+        : 'rounded-2xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 px-3 py-2.5 text-[11px] font-bold text-rose-700 dark:text-rose-300';
+      el.textContent = text;
+      el.classList.remove('hidden');
+    }
+
+    function submitLogin(e) {
+      e.preventDefault();
+      showAlert('ok', 'ورود موفقیت‌آمیز! در حال انتقال به داشبورد...');
+    }
+
+    function submitRegister(e) {
+      e.preventDefault();
+      showAlert('ok', 'درخواست نمایندگی شما با موفقیت ثبت شد و در صف تایید سوپرادمین قرار گرفت.');
+    }
+  </script>
+</body>
+</html>

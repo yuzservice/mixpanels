@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MixPanels — پروتوتایپ کامل پنل سوپرادمین</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <style>
+    * { font-family: 'Vazirmatn', system-ui, sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .mp-wave-card {
+      background: linear-gradient(135deg, #312e81 0%, #4f46e5 48%, #0284c7 100%);
+      box-shadow: 0 18px 36px -12px rgba(79, 70, 229, 0.42);
+    }
+    .mp-btn-primary {
+      background: linear-gradient(135deg, #4f46e5 0%, #0284c7 100%);
+      box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.45);
+      transition: transform 0.16s ease;
+    }
+    .mp-btn-primary:active { transform: scale(0.97); }
+    .soft-card {
+      background: #ffffff;
+      border: 1px solid #eef2f7;
+      box-shadow: 0 2px 14px rgba(15, 23, 42, 0.04);
+    }
+    html.dark .soft-card {
+      background: rgba(20, 30, 54, 0.94);
+      border-color: rgba(99, 125, 179, 0.25);
+    }
+    .mp-stagger { animation: mpFadeUp 0.36s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .mp-float { animation: mpFloat 3.4s ease-in-out infinite; }
+    @keyframes mpFadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes mpFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  </style>
+</head>
+<body class="min-h-screen bg-[#F5F7FA] dark:bg-[#0B1120] text-slate-900 dark:text-slate-100 pb-24 transition-colors">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-white/85 dark:bg-slate-900/85 border-b border-slate-200/70 dark:border-slate-800">
+    <div class="mx-auto max-w-2xl px-4 py-2.5 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-cyan-500 text-white font-black flex items-center justify-center shadow-md shadow-indigo-500/25">M</div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-sm font-black">MixPanels</span>
+            <span class="rounded-full bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 px-2 py-0.5 text-[9.5px] font-extrabold text-rose-600 dark:text-rose-300">سوپرادمین</span>
+          </div>
+          <div class="text-[10px] text-slate-400">مدیریت مرکزی مارکت‌پلیس</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button onclick="toggleTheme()" class="w-8 h-8 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center text-xs">
+          <span id="admThemeIcon">🌙</span>
+        </button>
+        <div class="w-8 h-8 rounded-full bg-indigo-50 dark:bg-indigo-500/20 border border-indigo-200 dark:border-indigo-500/30 text-indigo-700 dark:text-indigo-300 font-extrabold text-xs flex items-center justify-center">S</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast -->
+  <div id="admToast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 rounded-2xl bg-slate-900 text-white px-4 py-2 text-xs font-bold shadow-xl"></div>
+
+  <!-- Main Content -->
+  <main class="mx-auto max-w-2xl px-4 py-4 space-y-3.5">
+
+    <!-- ==================== TAB 1: OVERVIEW ==================== -->
+    <section id="adm-overview" class="space-y-3.5">
+      <!-- Revenue Hero Card -->
+      <div class="mp-wave-card mp-stagger relative overflow-hidden rounded-[26px] p-5 text-white">
+        <div class="flex items-start justify-between">
+          <div>
+            <div class="text-[11px] text-sky-100/80 font-medium">درآمد و گردش کل سیستم (ماه جاری)</div>
+            <div class="text-2xl font-black mt-1 tabular-nums">۴۸,۶۵۰,۰۰۰ <span class="text-xs font-bold text-sky-200">تومان</span></div>
+          </div>
+          <span class="rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold backdrop-blur">سود خالص: ۶,۴۲۰,۰۰۰ ت</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-white/15 text-center tabular-nums">
+          <div>
+            <div class="text-base font-extrabold">۱,۴۲۰</div>
+            <div class="text-[10px] text-sky-100/75">کاربران فعال کل</div>
+          </div>
+          <div>
+            <div class="text-base font-extrabold">۱۸</div>
+            <div class="text-[10px] text-sky-100/75">همکاران فروش</div>
+          </div>
+          <div>
+            <div class="text-base font-extrabold">۱۲ / ۱۳</div>
+            <div class="text-[10px] text-sky-100/75">پنل‌های سالم</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 Action KPI Cards -->
+      <div class="grid grid-cols-3 gap-2.5 mp-stagger">
+        <button onclick="switchAdmTab('resellers')" class="soft-card rounded-2xl p-3 text-right space-y-1.5 hover:-translate-y-0.5 transition">
+          <div class="flex items-center justify-between">
+            <span class="w-7 h-7 rounded-xl bg-amber-50 dark:bg-amber-500/20 text-amber-600 flex items-center justify-center text-xs mp-float">⏳</span>
+            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+          </div>
+          <div class="text-base font-extrabold text-amber-600 tabular-nums">۲</div>
+          <div class="text-[10px] font-semibold text-slate-500">درخواست نمایندگی</div>
+        </button>
+        <button onclick="switchAdmTab('resellers')" class="soft-card rounded-2xl p-3 text-right space-y-1.5 hover:-translate-y-0.5 transition">
+          <div class="flex items-center justify-between">
+            <span class="w-7 h-7 rounded-xl bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 flex items-center justify-center text-xs mp-float">💳</span>
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          </div>
+          <div class="text-base font-extrabold text-emerald-600 tabular-nums">۳</div>
+          <div class="text-[10px] font-semibold text-slate-500">فیش شارژ در انتظار</div>
+        </button>
+        <button onclick="switchAdmTab('panels')" class="soft-card rounded-2xl p-3 text-right space-y-1.5 hover:-translate-y-0.5 transition">
+          <div class="flex items-center justify-between">
+            <span class="w-7 h-7 rounded-xl bg-rose-50 dark:bg-rose-500/20 text-rose-600 flex items-center justify-center text-xs mp-float">⚠️</span>
+            <span class="text-[9px] font-bold text-rose-500">هشدار</span>
+          </div>
+          <div class="text-base font-extrabold text-rose-600 tabular-nums">۱</div>
+          <div class="text-[10px] font-semibold text-slate-500">پنل قطع / کند</div>
+        </button>
+      </div>
+
+      <!-- Pending Topups Queue -->
+      <div class="soft-card mp-stagger rounded-[24px] overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+          <h3 class="text-xs font-extrabold">صف تایید فیش‌های شارژ و درخواست‌ها</h3>
+          <span class="rounded-full bg-amber-50 dark:bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-600 tabular-nums">۳ مورد</span>
+        </div>
+        <div class="divide-y divide-slate-100 dark:divide-slate-800">
+          <div class="px-4 py-3 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold">Reza Reseller • <span class="text-emerald-600 tabular-nums">۲,۰۰۰,۰۰۰ ت</span></div>
+              <div class="text-[10px] text-slate-400 mt-0.5">کارت به کارت • پیگیری: ۶۸۴۲۱۲ • ۵ دقیقه پیش</div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="toast('فیش تایید و کیف پول شارژ شد')" class="rounded-xl bg-emerald-600 text-white px-2.5 py-1.5 text-[10.5px] font-bold">تایید</button>
+              <button onclick="toast('درخواست رد شد')" class="rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 px-2.5 py-1.5 text-[10.5px] font-bold">رد</button>
+            </div>
+          </div>
+          <div class="px-4 py-3 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold">درخواست نمایندگی: <span class="text-indigo-600">ParsaNet</span></div>
+              <div class="text-[10px] text-slate-400 mt-0.5">همکار فروش • 09121112233 • @parsa_vpn</div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="toast('اکانت همکار فروش تایید و فعال شد')" class="rounded-xl bg-indigo-600 text-white px-2.5 py-1.5 text-[10.5px] font-bold">تایید عضویت</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: PANELS & DOMAINS ==================== -->
+    <section id="adm-panels" class="hidden space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-extrabold">مدیریت پنل‌های تامین‌کننده و دامنه‌ها</h2>
+        <button onclick="toast('فرم افزودن پنل باز شد')" class="mp-btn-primary rounded-2xl px-3 py-1.5 text-[11px] font-bold text-white">+ افزودن پنل</button>
+      </div>
+
+      <!-- Unified Panels List -->
+      <div class="soft-card mp-stagger rounded-[24px] overflow-hidden divide-y divide-slate-100 dark:divide-slate-800">
+        <div class="px-4 py-3 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              <span class="text-xs font-extrabold">ZharPanel</span>
+              <span class="rounded-md bg-indigo-50 dark:bg-indigo-500/20 px-1.5 py-0.5 text-[9.5px] font-bold text-indigo-600 dark:text-indigo-300">پاسارگارد</span>
+            </div>
+            <div class="text-[10px] text-slate-400 mt-0.5 tabular-nums">پینگ ۴۸۰ms • امتیاز ۹۹ • پایه: ۱,۹۰۰ ت/گیگ</div>
+          </div>
+          <div class="flex items-center gap-1">
+            <button onclick="toast('تست اتصال و کش کانفیگ انجام شد')" class="rounded-xl bg-sky-50 dark:bg-sky-500/15 text-sky-600 px-2.5 py-1.5 text-[10px] font-bold">تست</button>
+            <button onclick="toast('ویرایش پنل')" class="rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2.5 py-1.5 text-[10px] font-bold">ویرایش</button>
+          </div>
+        </div>
+        <div class="px-4 py-3 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+              <span class="text-xs font-extrabold">AsanPanel</span>
+              <span class="rounded-md bg-indigo-50 dark:bg-indigo-500/20 px-1.5 py-0.5 text-[9.5px] font-bold text-indigo-600 dark:text-indigo-300">پاسارگارد</span>
+            </div>
+            <div class="text-[10px] text-rose-500 mt-0.5 tabular-nums">تایم‌اوت (پشت کلودفلر) • پایه: ۲,۵۰۰ ت/گیگ</div>
+          </div>
+          <div class="flex items-center gap-1">
+            <button onclick="toast('تست اتصال انجام شد')" class="rounded-xl bg-sky-50 dark:bg-sky-500/15 text-sky-600 px-2.5 py-1.5 text-[10px] font-bold">تست</button>
+            <button onclick="toast('ویرایش پنل')" class="rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2.5 py-1.5 text-[10px] font-bold">ویرایش</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub Domains Pool -->
+      <div class="soft-card mp-stagger rounded-[24px] p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-extrabold">استخر دامنه‌های ساب (چرخشی)</h3>
+          <span class="text-[10px] text-slate-400">۲ دامنه فعال</span>
+        </div>
+        <div class="flex gap-2">
+          <input dir="ltr" placeholder="sub2.mixpanels.site" class="flex-1 h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-[11px] text-left focus:outline-none" />
+          <button onclick="toast('دامنه ساب اضافه شد')" class="mp-btn-primary rounded-xl px-3 h-8 text-[11px] font-bold text-white">افزودن</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: RESELLERS & GROUPS ==================== -->
+    <section id="adm-resellers" class="hidden space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-extrabold">همکاران فروش و گروه‌بندی سود</h2>
+        <button onclick="toast('ایجاد گروه سود جدید')" class="mp-btn-primary rounded-2xl px-3 py-1.5 text-[11px] font-bold text-white">+ گروه جدید</button>
+      </div>
+
+      <!-- Reseller Markup Groups -->
+      <div class="grid grid-cols-3 gap-2 mp-stagger">
+        <div class="soft-card rounded-2xl p-3 space-y-1">
+          <div class="text-xs font-extrabold text-indigo-600">VIP</div>
+          <div class="text-[10px] text-slate-400">سود: ۱۰٪ • ۶ همکار</div>
+        </div>
+        <div class="soft-card rounded-2xl p-3 space-y-1">
+          <div class="text-xs font-extrabold text-emerald-600">عمده</div>
+          <div class="text-[10px] text-slate-400">سود: ۵٪ • ۴ همکار</div>
+        </div>
+        <div class="soft-card rounded-2xl p-3 space-y-1">
+          <div class="text-xs font-extrabold text-amber-600">عادی</div>
+          <div class="text-[10px] text-slate-400">سود: ۲۰٪ • ۸ همکار</div>
+        </div>
+      </div>
+
+      <!-- Unified Resellers List -->
+      <div class="soft-card mp-stagger rounded-[24px] overflow-hidden divide-y divide-slate-100 dark:divide-slate-800">
+        <div class="px-4 py-3 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-extrabold">Reza Reseller <span class="text-[10px] text-indigo-500">(گروه VIP)</span></div>
+            <div class="text-[10px] text-slate-400 tabular-nums mt-0.5">موجودی: ۴۹۸,۳۲۰ ت • اعتبار منفی: ۱,۰۰۰,۰۰۰ ت</div>
+          </div>
+          <button onclick="toast('کیف پول +۵۰۰,۰۰۰ ت شارژ شد')" class="rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-2.5 py-1.5 text-[10.5px] font-bold">+ شارژ</button>
+        </div>
+        <div class="px-4 py-3 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-extrabold">Ali Shop <span class="text-[10px] text-amber-500">(گروه عادی)</span></div>
+            <div class="text-[10px] text-slate-400 tabular-nums mt-0.5">موجودی: ۱۲۰,۰۰۰ ت • ۴۵ کاربر فعال</div>
+          </div>
+          <button onclick="toast('کیف پول +۵۰۰,۰۰۰ ت شارژ شد')" class="rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-2.5 py-1.5 text-[10.5px] font-bold">+ شارژ</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: ANNOUNCEMENTS & TUTORIALS ==================== -->
+    <section id="adm-content" class="hidden space-y-3.5">
+      <h2 class="text-sm font-extrabold">اطلاعیه‌ها و آموزش بخش‌ها</h2>
+
+      <div class="soft-card mp-stagger rounded-[24px] p-4 space-y-2.5">
+        <h3 class="text-xs font-extrabold">ارسال اطلاعیه جدید (نمایش در کارت کیف پول)</h3>
+        <input placeholder="عنوان اطلاعیه..." class="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-[11px] focus:outline-none" />
+        <textarea rows="2" placeholder="متن اطلاعیه..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 p-2.5 text-[11px] focus:outline-none"></textarea>
+        <div class="flex items-center justify-between">
+          <label class="flex items-center gap-1.5 text-[11px] font-bold text-rose-600 cursor-pointer">
+            <input type="checkbox" class="accent-rose-600 rounded" /> اطلاعیه اضطراری (پین قرمز)
+          </label>
+          <button onclick="toast('اطلاعیه منتشر شد')" class="mp-btn-primary rounded-xl px-4 h-8 text-[11px] font-bold text-white">انتشار</button>
+        </div>
+      </div>
+
+      <div class="soft-card mp-stagger rounded-[24px] p-4 space-y-2.5">
+        <h3 class="text-xs font-extrabold">ویرایش آموزش هر صفحه</h3>
+        <select class="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2.5 text-[11px] font-bold">
+          <option>داشبورد (خانه)</option>
+          <option>مدیریت کاربران</option>
+          <option>تامین‌کننده‌ها و گروه‌بندی</option>
+          <option>ویرایش لینک‌ها (کانفیگ‌ها)</option>
+          <option>تنظیمات پنل</option>
+        </select>
+        <input placeholder="عنوان آموزش..." value="آموزش داشبورد و ساخت سریع" class="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-[11px]" />
+        <input dir="ltr" placeholder="لینک ویدیو یا تصویر (اختیاری)" class="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-[11px] text-left" />
+        <button onclick="toast('آموزش بخش ذخیره شد')" class="mp-btn-primary w-full h-9 rounded-xl text-[11.5px] font-bold text-white">ذخیره آموزش بخش</button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: SYSTEM & TELEGRAM ==================== -->
+    <section id="adm-system" class="hidden space-y-3.5">
+      <h2 class="text-sm font-extrabold">تنظیمات ربات تلگرام و قوانین سیستم</h2>
+
+      <div class="soft-card mp-stagger rounded-[24px] p-4 space-y-2.5">
+        <h3 class="text-xs font-extrabold">تنظیمات ربات و مینی‌اپ تلگرام</h3>
+        <input dir="ltr" type="password" placeholder="Telegram Bot Token" class="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-[11px] text-left" />
+        <input dir="ltr" placeholder="API Base (Cloudflare Worker URL)" class="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-[11px] text-left" />
+        <input dir="ltr" placeholder="MiniApp URL (https://...)" class="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-[11px] text-left" />
+        <input dir="ltr" placeholder="Support URL (https://t.me/...)" class="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-[11px] text-left" />
+        <button onclick="toast('تنظیمات ربات تلگرام ذخیره شد')" class="mp-btn-primary w-full h-9 rounded-xl text-[11.5px] font-bold text-white">ذخیره تنظیمات تلگرام</button>
+      </div>
+
+      <div class="soft-card mp-stagger rounded-[24px] p-4 space-y-2.5">
+        <h3 class="text-xs font-extrabold">قالب پیش‌فرض نام کاربری (عمومی)</h3>
+        <div class="grid grid-cols-2 gap-2">
+          <input dir="ltr" value="mix" placeholder="پیشوند (Prefix)" class="h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-[11px] text-left font-bold" />
+          <select class="h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2.5 text-[11px] font-bold">
+            <option>prefix_username</option>
+            <option>username_prefix</option>
+          </select>
+        </div>
+        <button onclick="toast('قالب نام کاربری ذخیره شد')" class="w-full h-9 rounded-xl bg-slate-900 dark:bg-indigo-600 text-white text-[11.5px] font-bold">ذخیره قالب عمومی</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom 5-Tab Bar -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-t border-slate-200/80 dark:border-slate-800">
+    <div class="mx-auto max-w-2xl grid grid-cols-5 text-[10px]">
+      <button onclick="switchAdmTab('overview')" id="nav-overview" class="py-2 flex flex-col items-center gap-0.5 font-extrabold text-indigo-600">
+        <span class="text-base">📊</span><span>داشبورد</span>
+      </button>
+      <button onclick="switchAdmTab('panels')" id="nav-panels" class="py-2 flex flex-col items-center gap-0.5 font-semibold text-slate-400">
+        <span class="text-base">🖥️</span><span>پنل‌ها</span>
+      </button>
+      <button onclick="switchAdmTab('resellers')" id="nav-resellers" class="py-2 flex flex-col items-center gap-0.5 font-semibold text-slate-400">
+        <span class="text-base">🤝</span><span>همکاران</span>
+      </button>
+      <button onclick="switchAdmTab('content')" id="nav-content" class="py-2 flex flex-col items-center gap-0.5 font-semibold text-slate-400">
+        <span class="text-base">📢</span><span>محتوا</span>
+      </button>
+      <button onclick="switchAdmTab('system')" id="nav-system" class="py-2 flex flex-col items-center gap-0.5 font-semibold text-slate-400">
+        <span class="text-base">⚙️</span><span>سیستم</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    const tabs = ['overview', 'panels', 'resellers', 'content', 'system'];
+    function switchAdmTab(name) {
+      tabs.forEach((t) => {
+        document.getElementById('adm-' + t).classList.toggle('hidden', t !== name);
+        const btn = document.getElementById('nav-' + t);
+        btn.className = t === name
+          ? 'py-2 flex flex-col items-center gap-0.5 font-extrabold text-indigo-600'
+          : 'py-2 flex flex-col items-center gap-0.5 font-semibold text-slate-400';
+      });
+    }
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.classList.contains('dark');
+      html.classList.toggle('dark', !isDark);
+      html.classList.toggle('light', isDark);
+      document.getElementById('admThemeIcon').textContent = isDark ? '🌙' : '☀️';
+    }
+    function toast(msg) {
+      const el = document.getElementById('admToast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+  </script>
+</body>
+</html>
