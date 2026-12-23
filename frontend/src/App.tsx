@@ -436,10 +436,11 @@ export default function App() {
       return;
     }
     try {
+      const tgInitData = (window as unknown as { Telegram?: { WebApp?: { initData?: string } } }).Telegram?.WebApp?.initData || '';
       const res =
         authMode === 'login'
-          ? await api.login(authIdentifier, authPass)
-          : await api.register(authName, authMobile.trim(), authTelegram.trim(), authPass, authRole);
+          ? await api.login(authIdentifier, authPass, tgInitData || undefined)
+          : await api.register(authName, authMobile.trim(), authTelegram.trim(), authPass, authRole, tgInitData || undefined);
       if (authMode === 'register' && authMobile.trim()) {
         try {
           localStorage.setItem(

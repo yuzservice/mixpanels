@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
@@ -18,6 +19,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		Mobile     string `json:"mobile"`
 		Username   string `json:"username"`
 		Password   string `json:"password"`
+		InitData   string `json:"init_data"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid JSON")
@@ -55,6 +57,20 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "نام کاربری/موبایل یا رمز عبور اشتباه است")
 		return
 	}
+	if strings.TrimSpace(req.InitData) != "" {
+		botToken := h.getSetting(r, "telegram_bot_token", os.Getenv("TELEGRAM_BOT_TOKEN"))
+		if botToken != "" {
+			if tgID, tgUser, _, ok := verifyTelegramInitData(req.InitData, botToken); ok && tgID > 0 {
+				_, _ = h.pool.Exec(r.Context(), `UPDATE accounts SET telegram_id = NULL WHERE telegram_id = $1 AND id <> $2`, tgID, acc.ID)
+				_, _ = h.pool.Exec(r.Context(), `
+					UPDATE accounts
+					SET telegram_id = $1,
+					    telegram_username = CASE WHEN $2 <> '' THEN $2 ELSE telegram_username END
+					WHERE id = $3
+				`, tgID, tgUser, acc.ID)
+			}
+		}
+	}
 	token, err := auth.SignJWT(acc.ID, acc.Role, acc.Name, h.jwtSecret, 7*24*time.Hour)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "token error")
@@ -73,6 +89,7 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 		TelegramUsername string `json:"telegram_username"`
 		Password         string `json:"password"`
 		Role             string `json:"role"` // supplier | reseller
+		InitData         string `json:"init_data"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || strings.TrimSpace(req.Mobile) == "" || len(req.Password) < 6 {
 		writeError(w, http.StatusBadRequest, "شماره موبایل معتبر و رمز عبور (حداقل ۶ کاراکتر) الزامی است")
@@ -108,6 +125,14 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "این شماره موبایل قبلاً ثبت شده یا اطلاعات نامعتبر است")
 		return
+	}
+	if strings.TrimSpace(req.InitData) != "" {
+		botToken := h.getSetting(r, "telegram_bot_token", os.Getenv("TELEGRAM_BOT_TOKEN"))
+		if botToken != "" {
+			if tgID, _, _, ok := verifyTelegramInitData(req.InitData, botToken); ok && tgID > 0 {
+				_, _ = h.pool.Exec(r.Context(), `UPDATE accounts SET telegram_id = $1 WHERE id = $2 AND telegram_id IS NULL`, tgID, acc.ID)
+			}
+		}
 	}
 	_, _ = h.pool.Exec(r.Context(), `
 		INSERT INTO reseller_settings (account_id, mobile, display_name)
