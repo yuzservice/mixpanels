@@ -291,7 +291,7 @@ export default function AccountView({ me, panelGroups, onNotify }: Props) {
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+              <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">
                 نام نمایشی فروشگاه در عنوان ساب
               </label>
               <input
@@ -299,13 +299,13 @@ export default function AccountView({ me, panelGroups, onNotify }: Props) {
                 value={brandName}
                 onChange={(e) => setBrandName(e.target.value)}
                 placeholder="مثلاً: فروشگاه وی‌پی‌ان من"
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
+                className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2.5 text-[11px] font-semibold text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">
                   حجم پیش‌فرض ساخت سریع (گیگ)
                 </label>
                 <input
@@ -313,11 +313,11 @@ export default function AccountView({ me, panelGroups, onNotify }: Props) {
                   dir="ltr"
                   value={defaultGb}
                   onChange={(e) => setDefaultGb(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 py-2 text-xs text-left font-bold tabular-nums text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
+                  className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2.5 text-[11px] text-left font-bold tabular-nums text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">
                   مدت پیش‌فرض ساخت سریع (روز)
                 </label>
                 <input
@@ -325,12 +325,12 @@ export default function AccountView({ me, panelGroups, onNotify }: Props) {
                   dir="ltr"
                   value={defaultDays}
                   onChange={(e) => setDefaultDays(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 py-2 text-xs text-left font-bold tabular-nums text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
+                  className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2.5 text-[11px] text-left font-bold tabular-nums text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
                 />
               </div>
             </div>
 
-            <button type="submit" className="mp-btn-primary w-full rounded-xl py-2.5 text-xs font-bold text-white">
+            <button type="submit" className="mp-btn-primary w-full h-9 rounded-xl text-[11.5px] font-bold text-white">
               ذخیره تنظیمات برند و پنل
             </button>
           </form>
@@ -414,19 +414,19 @@ export default function AccountView({ me, panelGroups, onNotify }: Props) {
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div>
-                <label className="block text-[11px] font-semibold text-slate-400 mb-1">نام نمایشی</label>
+                <label className="block text-[10.5px] font-semibold text-slate-400 mb-1">نام نمایشی</label>
                 <input
                   type="text"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950/70 px-3 py-2 text-xs text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
+                  className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950/70 px-2.5 text-[11px] text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                <label className="block text-[10.5px] font-semibold text-slate-400 mb-1">
                   شماره موبایل <span className="text-rose-400">*</span>
                 </label>
                 <input
@@ -436,37 +436,37 @@ export default function AccountView({ me, panelGroups, onNotify }: Props) {
                   value={mobile}
                   onChange={(e) => setMobile(e.target.value)}
                   placeholder="09123456789"
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950/70 px-3 py-2 text-xs text-left text-slate-800 dark:text-white tabular-nums focus:border-indigo-500 focus:outline-none"
+                  className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950/70 px-2.5 text-[11px] text-left text-slate-800 dark:text-white tabular-nums focus:border-indigo-500 focus:outline-none"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div>
-                <label className="block text-[11px] font-semibold text-slate-400 mb-1">ایمیل</label>
+                <label className="block text-[10.5px] font-semibold text-slate-400 mb-1">ایمیل</label>
                 <input
                   type="email"
                   dir="ltr"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950/70 px-3 py-2 text-xs text-left text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
+                  className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950/70 px-2.5 text-[11px] text-left text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-400 mb-1">رمز عبور جدید (اختیاری)</label>
+                <label className="block text-[10.5px] font-semibold text-slate-400 mb-1">رمز عبور جدید (اختیاری)</label>
                 <input
                   type="password"
                   dir="ltr"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950/70 px-3 py-2 text-xs text-left text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
+                  className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950/70 px-2.5 text-[11px] text-left text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
                 />
               </div>
             </div>
 
-            <button type="submit" className="mp-btn-primary w-full rounded-xl py-2.5 text-xs font-bold text-white">
+            <button type="submit" className="mp-btn-primary w-full h-9 rounded-xl text-[11.5px] font-bold text-white">
               ذخیره اطلاعات حساب
             </button>
           </form>
@@ -487,60 +487,60 @@ export default function AccountView({ me, panelGroups, onNotify }: Props) {
               </div>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">عنوان بسته</label>
+                <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">عنوان بسته</label>
                 <input
                   type="text"
                   value={pkgTitle}
                   onChange={(e) => setPkgTitle(e.target.value)}
                   placeholder="مثلاً: بسته ویژه ماهانه"
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 py-2 text-xs text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
+                  className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2.5 text-[11px] text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">حجم (گیگ)</label>
+                  <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">حجم (گیگ)</label>
                   <input
                     type="number"
                     dir="ltr"
                     value={pkgGb}
                     onChange={(e) => setPkgGb(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 py-2 text-xs text-left font-bold tabular-nums text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
+                    className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2.5 text-[11px] text-left font-bold tabular-nums text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">مدت (روز)</label>
+                  <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">مدت (روز)</label>
                   <input
                     type="number"
                     dir="ltr"
                     value={pkgDays}
                     onChange={(e) => setPkgDays(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 py-2 text-xs text-left font-bold tabular-nums text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
+                    className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2.5 text-[11px] text-left font-bold tabular-nums text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-2 text-[11px]">
-                <label className="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 py-2 cursor-pointer">
+              <div className="grid grid-cols-2 gap-2 text-[10.5px]">
+                <label className="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2.5 py-1.5 cursor-pointer">
                   <span className="font-semibold text-slate-700 dark:text-slate-300">در ساخت کاربر</span>
                   <input
                     type="checkbox"
                     checked={pkgForCreate}
                     onChange={(e) => setPkgForCreate(e.target.checked)}
-                    className="w-4 h-4 accent-indigo-600 rounded"
+                    className="w-3.5 h-3.5 accent-indigo-600 rounded"
                   />
                 </label>
-                <label className="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 py-2 cursor-pointer">
+                <label className="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2.5 py-1.5 cursor-pointer">
                   <span className="font-semibold text-slate-700 dark:text-slate-300">در تمدید کاربر</span>
                   <input
                     type="checkbox"
                     checked={pkgForRenew}
                     onChange={(e) => setPkgForRenew(e.target.checked)}
-                    className="w-4 h-4 accent-emerald-600 rounded"
+                    className="w-3.5 h-3.5 accent-emerald-600 rounded"
                   />
                 </label>
               </div>
-              <button type="submit" className="mp-btn-primary w-full rounded-xl py-2.5 text-xs font-bold text-white">
+              <button type="submit" className="mp-btn-primary w-full h-9 rounded-xl text-[11.5px] font-bold text-white">
                 + افزودن بسته آماده
               </button>
             </div>

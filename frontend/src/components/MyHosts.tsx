@@ -10,6 +10,7 @@ import {
   Layers,
   ArrowUp,
   ArrowDown,
+  ChevronDown,
   X,
 } from 'lucide-react';
 import { api, PanelGroup, ResellerHostItem } from '../api/client';
@@ -359,25 +360,31 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
               </button>
             )}
           </div>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as 'all' | 'on' | 'off')}
-            className="rounded-xl border border-slate-200/80 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2 py-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-200 focus:outline-none shrink-0"
-          >
-            <option value="all">همه</option>
-            <option value="on">روشن</option>
-            <option value="off">خاموش</option>
-          </select>
-          <select
-            value={panelFilter}
-            onChange={(e) => setPanelFilter(e.target.value)}
-            className="max-w-[125px] rounded-xl border border-slate-200/80 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2 py-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-200 focus:outline-none truncate shrink-0"
-          >
-            <option value="all">همه پنل‌ها</option>
-            {panelNames.map(([id, name]) => (
-              <option key={id} value={id}>{name}</option>
-            ))}
-          </select>
+          <div className="relative shrink-0">
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as 'all' | 'on' | 'off')}
+              className="appearance-none h-8 rounded-xl border border-indigo-200/80 dark:border-slate-700 bg-indigo-50/70 dark:bg-slate-900 pr-2.5 pl-6 text-[11px] font-bold text-indigo-700 dark:text-slate-200 focus:border-indigo-500 focus:outline-none cursor-pointer"
+            >
+              <option value="all">همه</option>
+              <option value="on">روشن</option>
+              <option value="off">خاموش</option>
+            </select>
+            <ChevronDown className="pointer-events-none absolute left-1.5 top-2.5 h-3.5 w-3.5 text-indigo-500 dark:text-slate-400" />
+          </div>
+          <div className="relative shrink-0">
+            <select
+              value={panelFilter}
+              onChange={(e) => setPanelFilter(e.target.value)}
+              className="appearance-none h-8 max-w-[125px] rounded-xl border border-indigo-200/80 dark:border-slate-700 bg-indigo-50/70 dark:bg-slate-900 pr-2.5 pl-6 text-[11px] font-bold text-indigo-700 dark:text-slate-200 focus:border-indigo-500 focus:outline-none truncate cursor-pointer"
+            >
+              <option value="all">همه پنل‌ها</option>
+              {panelNames.map(([id, name]) => (
+                <option key={id} value={id}>{name}</option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute left-1.5 top-2.5 h-3.5 w-3.5 text-indigo-500 dark:text-slate-400" />
+          </div>
         </div>
 
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">

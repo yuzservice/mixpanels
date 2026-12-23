@@ -21,7 +21,7 @@ export default function MixPanelsLogo({
         strokeWidth="2.6"
         strokeLinecap="round"
         strokeLinejoin="round"
-        className={splash ? 'mp-logo-draw-loop' : 'mp-logo-draw'}
+        className="mp-logo-draw-loop"
       />
       <circle cx="9" cy="12" r="2" fill="#ffffff">
         <animate attributeName="opacity" values="1;0.45;1" dur="2.2s" repeatCount="indefinite" />

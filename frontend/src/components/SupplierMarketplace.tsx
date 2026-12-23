@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Layers, Server, Sparkles, Trash2, X } from 'lucide-react';
+import { Check, ChevronDown, Layers, Server, Sparkles, Trash2, X } from 'lucide-react';
 import { api, Panel, PanelGroup, WalletAccount } from '../api/client';
 import { SectionHeaderWithTutorial } from './SectionTutorialModal';
 
@@ -241,45 +241,51 @@ export default function SupplierMarketplace({ panels, panelGroups, onNotify, onR
       {subTab === 'suppliers' ? (
         <form onSubmit={handleCreateGroup} className="soft-card mp-stagger rounded-[24px] p-4 space-y-3.5">
 
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-bold text-slate-700">نام گروه / پکیج شما</label>
+          <div className="space-y-1">
+            <label className="text-[10.5px] font-bold text-slate-700 dark:text-slate-300">نام گروه / پکیج شما</label>
             <input
               type="text"
               value={newGroupName}
               onChange={(e) => setNewGroupName(e.target.value)}
               placeholder="مثلاً: پکیج ضدقطعی من"
-              className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs font-semibold text-slate-900 focus:border-indigo-500 focus:outline-none"
+              className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-[11.5px] font-semibold text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none"
             />
           </div>
 
           {/* Compact Filter Row */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <input
               type="text"
               placeholder="جستجو..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="flex-1 min-w-0 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-1.5 text-[11px] text-slate-900 focus:border-indigo-400 focus:outline-none"
+              className="flex-1 min-w-0 h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2.5 text-[11px] text-slate-900 dark:text-white focus:border-indigo-400 focus:outline-none"
             />
-            <select
-              value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value as 'all' | '3x-ui' | 'marzban' | 'pasarguard')}
-              className="rounded-xl border border-slate-200 bg-[#F8FAFC] px-2 py-1.5 text-[11px] text-slate-700"
-            >
-              <option value="all">همه</option>
-              <option value="3x-ui">3x-ui</option>
-              <option value="pasarguard">پاسارگارد</option>
-              <option value="marzban">مرزبان</option>
-            </select>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as 'quality' | 'price_asc' | 'ping_asc')}
-              className="rounded-xl border border-slate-200 bg-[#F8FAFC] px-2 py-1.5 text-[11px] text-slate-700"
-            >
-              <option value="quality">کیفیت</option>
-              <option value="ping_asc">پینگ</option>
-              <option value="price_asc">قیمت</option>
-            </select>
+            <div className="relative shrink-0">
+              <select
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value as 'all' | '3x-ui' | 'marzban' | 'pasarguard')}
+                className="appearance-none h-8 rounded-xl border border-indigo-200/80 dark:border-slate-700 bg-indigo-50/70 dark:bg-slate-900 pr-2.5 pl-6 text-[11px] font-bold text-indigo-700 dark:text-slate-200 focus:border-indigo-500 focus:outline-none cursor-pointer"
+              >
+                <option value="all">همه</option>
+                <option value="3x-ui">3x-ui</option>
+                <option value="pasarguard">پاسارگارد</option>
+                <option value="marzban">مرزبان</option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute left-1.5 top-2.5 h-3.5 w-3.5 text-indigo-500 dark:text-slate-400" />
+            </div>
+            <div className="relative shrink-0">
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as 'quality' | 'price_asc' | 'ping_asc')}
+                className="appearance-none h-8 rounded-xl border border-indigo-200/80 dark:border-slate-700 bg-indigo-50/70 dark:bg-slate-900 pr-2.5 pl-6 text-[11px] font-bold text-indigo-700 dark:text-slate-200 focus:border-indigo-500 focus:outline-none cursor-pointer"
+              >
+                <option value="quality">کیفیت</option>
+                <option value="ping_asc">پینگ</option>
+                <option value="price_asc">قیمت</option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute left-1.5 top-2.5 h-3.5 w-3.5 text-indigo-500 dark:text-slate-400" />
+            </div>
           </div>
 
           <div className="space-y-2">
