@@ -94,6 +94,9 @@ type SubUser struct {
 	LifetimeUsedBytes    int64               `json:"lifetime_used_bytes"`
 	ExpireAt             *time.Time          `json:"expire_at"`
 	OnHoldDays           int                 `json:"on_hold_days"`
+	ReservedDays         int                 `json:"reserved_days"`
+	ReservedGB           int64               `json:"reserved_gb"`
+	ReservedOnHold       bool                `json:"reserved_on_hold"`
 	Status               string              `json:"status"`
 	IPLimit              int                 `json:"ip_limit"`
 	Note                 string              `json:"note"`

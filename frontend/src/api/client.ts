@@ -83,6 +83,9 @@ export interface SubUser {
   lifetime_used_bytes: number;
   expire_at?: string;
   on_hold_days?: number;
+  reserved_days?: number;
+  reserved_gb?: number;
+  reserved_on_hold?: boolean;
   status: string;
   ip_limit: number;
   note: string;

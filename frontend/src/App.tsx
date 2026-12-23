@@ -299,6 +299,7 @@ export default function App() {
   const [renewResetTraffic, setRenewResetTraffic] = useState(true);
   const [renewAddGB, setRenewAddGB] = useState('0');
   const [renewOnHold, setRenewOnHold] = useState(false);
+  const [renewReserve, setRenewReserve] = useState(false);
 
   const notify = (type: 'ok' | 'err', msg: string) => {
     setBanner({ type, msg });
@@ -678,13 +679,21 @@ export default function App() {
     try {
       await api.renewUser(renewUser.id, {
         days: Number(renewDays) || 0,
-        reset_traffic: renewResetTraffic,
+        reset_traffic: renewReserve ? false : renewResetTraffic,
         add_gb: Number(renewAddGB) || 0,
         on_hold: renewOnHold,
+        reserve: renewReserve,
       });
+      const wasReserve = renewReserve;
       setRenewOnHold(false);
+      setRenewReserve(false);
       setRenewUser(null);
-      notify('ok', 'اشتراک کاربر تمدید و روی همه پنل‌ها سینک شد.');
+      notify(
+        'ok',
+        wasReserve
+          ? 'بسته رزرو ثبت شد و به محض اتمام بسته فعلی به‌صورت خودکار فعال می‌شود.'
+          : 'اشتراک کاربر تمدید و روی همه پنل‌ها سینک شد.',
+      );
       refreshUsersAndWallet();
     } catch (e: unknown) {
       notify('err', e instanceof Error ? e.message : 'خطا در تمدید کاربر');
@@ -1751,6 +1760,11 @@ export default function App() {
                                   ? `${toFaDigits(daysLeft)} روز`
                                   : statusLabel(u.status)}
                               </span>
+                              {((u.reserved_days || 0) > 0 || (u.reserved_gb || 0) > 0) && (
+                                <span className="rounded-full bg-amber-50 dark:bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-700 dark:text-amber-300 shrink-0 tabular-nums">
+                                  رزرو {u.reserved_gb ? `${toFaDigits(u.reserved_gb)}G` : ''} {u.reserved_days ? `${toFaDigits(u.reserved_days)}د` : ''}
+                                </span>
+                              )}
                             </div>
                             <span className="text-[11px] font-extrabold text-indigo-700 dark:text-indigo-300 tabular-nums shrink-0">
                               {u.data_limit_bytes > 0 ? formatBytes(remainBytes) : 'نامحدود'}{' '}
@@ -1803,6 +1817,7 @@ export default function App() {
                                   setRenewResetTraffic(true);
                                   setRenewAddGB('0');
                                   setRenewOnHold(false);
+                                  setRenewReserve(false);
                                 }}
                                 className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 text-emerald-600 dark:text-emerald-300 flex items-center justify-center active:scale-90 transition"
                               >
@@ -1969,7 +1984,7 @@ export default function App() {
                                 </button>
                                 <button
                                   title="تمدید"
-                                  onClick={() => { setRenewUser(u); setRenewDays('30'); setRenewResetTraffic(true); setRenewAddGB('0'); setRenewOnHold(false); }}
+                                  onClick={() => { setRenewUser(u); setRenewDays('30'); setRenewResetTraffic(true); setRenewAddGB('0'); setRenewOnHold(false); setRenewReserve(false); }}
                                   className="rounded-lg p-1.5 text-sky-300 hover:bg-sky-500/15"
                                 >
                                   <CalendarPlus className="h-4 w-4" />
@@ -2959,10 +2974,21 @@ export default function App() {
                   </div>
                 </div>
                 <div className="rounded-xl bg-slate-950 px-3 py-2 border border-emerald-500/40">
-                  <div className="text-[10px] text-emerald-400 font-semibold">پس از تمدید</div>
+                  <div className="text-[10px] text-emerald-400 font-semibold">
+                    {renewReserve ? 'بسته رزرو (بعد از اتمام فعلی)' : 'پس از تمدید'}
+                  </div>
                   <div className="font-extrabold text-emerald-300 mt-0.5">
-                    {curRemainGB !== null ? `${toFaDigits((curRemainGB + addGbNum).toFixed(1))} گیگ` : 'نامحدود'} •{' '}
-                    {renewOnHold && addDaysNum > 0 ? `از اولین اتصال (${toFaDigits(addDaysNum)} روز)` : `${toFaDigits(nextDays)} روز`}
+                    {renewReserve ? (
+                      <>
+                        {addGbNum > 0 ? `${toFaDigits(addGbNum)} گیگ` : 'حجم فعلی'} •{' '}
+                        {renewOnHold && addDaysNum > 0 ? `از اولین اتصال (${toFaDigits(addDaysNum)} روز)` : `${toFaDigits(addDaysNum)} روز`}
+                      </>
+                    ) : (
+                      <>
+                        {curRemainGB !== null ? `${toFaDigits((curRemainGB + addGbNum).toFixed(1))} گیگ` : 'نامحدود'} •{' '}
+                        {renewOnHold && addDaysNum > 0 ? `از اولین اتصال (${toFaDigits(addDaysNum)} روز)` : `${toFaDigits(nextDays)} روز`}
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
@@ -3004,9 +3030,16 @@ export default function App() {
                   <input dir="ltr" type="number" value={renewAddGB} onChange={(e) => setRenewAddGB(e.target.value)} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-left font-bold text-white tabular-nums focus:border-indigo-500 focus:outline-none" />
                 </div>
               </div>
-              <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-                <input type="checkbox" checked={renewResetTraffic} onChange={(e) => setRenewResetTraffic(e.target.checked)} className="accent-indigo-600 rounded" />
+              <label className={`flex items-center gap-2 text-xs cursor-pointer ${renewReserve ? 'opacity-45 pointer-events-none' : 'text-slate-300'}`}>
+                <input type="checkbox" disabled={renewReserve} checked={renewResetTraffic} onChange={(e) => setRenewResetTraffic(e.target.checked)} className="accent-indigo-600 rounded" />
                 صفر کردن حجم مصرف‌شده (تاریخچه کل حفظ می‌شود)
+              </label>
+              <label className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-amber-950/20 px-3 py-2 text-xs text-slate-200 cursor-pointer">
+                <div className="flex items-center gap-2">
+                  <input type="checkbox" checked={renewReserve} onChange={(e) => setRenewReserve(e.target.checked)} className="accent-amber-500 rounded" />
+                  <span className="font-bold text-amber-200">ذخیره به عنوان بسته رزرو</span>
+                </div>
+                <span className="text-[10px] text-amber-300">فعال‌سازی بعد از اتمام فعلی</span>
               </label>
               <label className="flex items-center justify-between gap-2 rounded-xl border border-indigo-500/25 bg-indigo-950/25 px-3 py-2 text-xs text-slate-200 cursor-pointer">
                 <div className="flex items-center gap-2">

@@ -604,11 +604,15 @@ func (s *SyncService) SyncUserTraffic(ctx context.Context, userID string) (*mode
 		`, totalDelta, user.ID).Scan(&newUsed)
 		s.activateOnHoldIfConnected(ctx, user.ID)
 		if user.DataLimitBytes > 0 && newUsed >= user.DataLimitBytes {
-			_ = s.DisableUserEverywhere(ctx, user.ID, "limited")
+			if !s.activateReservedPackageIfNeeded(ctx, user.ID) {
+				_ = s.DisableUserEverywhere(ctx, user.ID, "limited")
+			}
 		}
 	}
 	if user.ExpireAt != nil && time.Now().After(*user.ExpireAt) && user.Status == "active" {
-		_ = s.DisableUserEverywhere(ctx, user.ID, "expired")
+		if !s.activateReservedPackageIfNeeded(ctx, user.ID) {
+			_ = s.DisableUserEverywhere(ctx, user.ID, "expired")
+		}
 	}
 
 	return s.GetSubUser(ctx, user.ID)
@@ -832,9 +836,13 @@ func (s *SyncService) SyncAllPanelsTraffic(ctx context.Context) {
 			if graceExceededUsers[uid] {
 				_ = s.DisableUserEverywhere(ctx, uid, "disabled")
 			} else if limitBytes > 0 && newUsed >= limitBytes {
-				_ = s.DisableUserEverywhere(ctx, uid, "limited")
+				if !s.activateReservedPackageIfNeeded(ctx, uid) {
+					_ = s.DisableUserEverywhere(ctx, uid, "limited")
+				}
 			} else if expireAt != nil && time.Now().After(*expireAt) && status == "active" {
-				_ = s.DisableUserEverywhere(ctx, uid, "expired")
+				if !s.activateReservedPackageIfNeeded(ctx, uid) {
+					_ = s.DisableUserEverywhere(ctx, uid, "expired")
+				}
 			}
 		}
 	}
@@ -853,7 +861,9 @@ func (s *SyncService) SyncAllPanelsTraffic(ctx context.Context) {
 		}
 		expRows.Close()
 		for _, id := range expIDs {
-			_ = s.DisableUserEverywhere(ctx, id, "expired")
+			if !s.activateReservedPackageIfNeeded(ctx, id) {
+				_ = s.DisableUserEverywhere(ctx, id, "expired")
+			}
 		}
 	}
 }
@@ -893,6 +903,7 @@ type RenewUserInput struct {
 	AddGB        int64 `json:"add_gb"`
 	StartFromNow bool  `json:"start_from_now"`
 	OnHold       bool  `json:"on_hold"`
+	Reserve      bool  `json:"reserve"`
 }
 
 func (s *SyncService) RenewUser(ctx context.Context, userID string, in RenewUserInput) (*models.SubUser, error) {
@@ -902,6 +913,21 @@ func (s *SyncService) RenewUser(ctx context.Context, userID string, in RenewUser
 	}
 	if err := s.wallet.CheckCanCreateUser(ctx, user.ResellerID); err != nil {
 		return nil, err
+	}
+
+	if in.Reserve {
+		if in.Days <= 0 && in.AddGB <= 0 {
+			return nil, fmt.Errorf("برای بسته رزرو باید حداقل حجم یا مدت را مشخص کنید")
+		}
+		_, err := s.pool.Exec(ctx, `
+			UPDATE sub_users
+			SET reserved_days = $1, reserved_gb = $2, reserved_on_hold = $3, updated_at = NOW()
+			WHERE id = $4
+		`, in.Days, in.AddGB, in.OnHold, userID)
+		if err != nil {
+			return nil, err
+		}
+		return s.GetSubUser(ctx, userID)
 	}
 
 	nextExpire := user.ExpireAt
@@ -979,6 +1005,83 @@ func (s *SyncService) syncUserExpireToPanels(ctx context.Context, userID string,
 		})
 	}
 	s.invalidateSubCache(ctx, user.SubToken)
+}
+
+func (s *SyncService) activateReservedPackageIfNeeded(ctx context.Context, userID string) bool {
+	var rDays int
+	var rGB int64
+	var rOnHold bool
+	var curLimit int64
+	err := s.pool.QueryRow(ctx, `
+		SELECT reserved_days, reserved_gb, reserved_on_hold, data_limit_bytes
+		FROM sub_users
+		WHERE id = $1 AND (reserved_days > 0 OR reserved_gb > 0)
+	`, userID).Scan(&rDays, &rGB, &rOnHold, &curLimit)
+	if err != nil {
+		return false
+	}
+
+	newLimit := curLimit
+	if rGB > 0 {
+		newLimit = rGB * 1024 * 1024 * 1024
+	}
+	var nextExpire *time.Time
+	onHoldDays := 0
+	if rDays > 0 {
+		if rOnHold {
+			onHoldDays = rDays
+		} else {
+			exp := time.Now().Add(time.Duration(rDays) * 24 * time.Hour)
+			nextExpire = &exp
+		}
+	}
+
+	var updatedToken string
+	err = s.pool.QueryRow(ctx, `
+		UPDATE sub_users
+		SET data_limit_bytes = $1,
+		    used_bytes = 0,
+		    expire_at = $2,
+		    on_hold_days = $3,
+		    status = 'active',
+		    reserved_days = 0,
+		    reserved_gb = 0,
+		    reserved_on_hold = FALSE,
+		    updated_at = NOW()
+		WHERE id = $4 AND (reserved_days > 0 OR reserved_gb > 0)
+		RETURNING sub_token
+	`, newLimit, nextExpire, onHoldDays, userID).Scan(&updatedToken)
+	if err != nil {
+		return false
+	}
+
+	go func() {
+		bgCtx := context.Background()
+		user, uerr := s.GetSubUser(bgCtx, userID)
+		if uerr != nil {
+			return
+		}
+		for _, acc := range user.PanelAccounts {
+			if acc.RemoteUserID == "" || !acc.IsActive {
+				continue
+			}
+			prov, _, perr := s.LoadProvider(bgCtx, acc.PanelID)
+			if perr != nil {
+				continue
+			}
+			_, _ = prov.UpdateUser(bgCtx, panels.UpdateUserRequest{
+				RemoteUserID:   acc.RemoteUserID,
+				InboundID:      acc.InboundID,
+				DataLimitBytes: newLimit,
+				ExpireAt:       nextExpire,
+				IPLimit:        user.IPLimit,
+				Enabled:        true,
+				Note:           user.Note,
+			})
+		}
+		s.invalidateSubCache(bgCtx, updatedToken)
+	}()
+	return true
 }
 
 func (s *SyncService) DisableUserEverywhere(ctx context.Context, userID, newStatus string) error {
@@ -1201,12 +1304,12 @@ func (s *SyncService) scanSubUser(ctx context.Context, whereClause, arg string) 
 	var u models.SubUser
 	err := s.pool.QueryRow(ctx, `
 		SELECT su.id, su.reseller_id, su.group_id, COALESCE(ug.name, ''), COALESCE(ug.color, ''),
-		       su.username, su.sub_token, COALESCE(su.sub_domain, ''), su.data_limit_bytes, su.used_bytes, su.lifetime_used_bytes, su.expire_at, su.on_hold_days, su.status, su.ip_limit, su.note, su.panel_specific_options, su.created_at, su.updated_at
+		       su.username, su.sub_token, COALESCE(su.sub_domain, ''), su.data_limit_bytes, su.used_bytes, su.lifetime_used_bytes, su.expire_at, su.on_hold_days, su.reserved_days, su.reserved_gb, su.reserved_on_hold, su.status, su.ip_limit, su.note, su.panel_specific_options, su.created_at, su.updated_at
 		FROM sub_users su
 		LEFT JOIN user_groups ug ON ug.id = su.group_id `+whereClause, arg).Scan(
 		&u.ID, &u.ResellerID, &u.GroupID, &u.GroupName, &u.GroupColor,
 		&u.Username, &u.SubToken, &u.SubDomain, &u.DataLimitBytes,
-		&u.UsedBytes, &u.LifetimeUsedBytes, &u.ExpireAt, &u.OnHoldDays, &u.Status, &u.IPLimit, &u.Note,
+		&u.UsedBytes, &u.LifetimeUsedBytes, &u.ExpireAt, &u.OnHoldDays, &u.ReservedDays, &u.ReservedGB, &u.ReservedOnHold, &u.Status, &u.IPLimit, &u.Note,
 		&u.PanelSpecificOptions, &u.CreatedAt, &u.UpdatedAt,
 	)
 	if err != nil {
@@ -1414,7 +1517,7 @@ func (s *SyncService) EvaluatePanelQuality(ctx context.Context) {
 func (s *SyncService) ListSubUsers(ctx context.Context, resellerID string) ([]models.SubUser, error) {
 	query := `
 		SELECT su.id, su.reseller_id, su.group_id, COALESCE(ug.name, ''), COALESCE(ug.color, ''),
-		       su.username, su.sub_token, COALESCE(su.sub_domain, ''), su.data_limit_bytes, su.used_bytes, su.lifetime_used_bytes, su.expire_at, su.on_hold_days, su.status, su.ip_limit, su.note, su.panel_specific_options, su.created_at, su.updated_at
+		       su.username, su.sub_token, COALESCE(su.sub_domain, ''), su.data_limit_bytes, su.used_bytes, su.lifetime_used_bytes, su.expire_at, su.on_hold_days, su.reserved_days, su.reserved_gb, su.reserved_on_hold, su.status, su.ip_limit, su.note, su.panel_specific_options, su.created_at, su.updated_at
 		FROM sub_users su
 		LEFT JOIN user_groups ug ON ug.id = su.group_id `
 	var args []any
@@ -1434,7 +1537,7 @@ func (s *SyncService) ListSubUsers(ctx context.Context, resellerID string) ([]mo
 		if err := rows.Scan(
 			&u.ID, &u.ResellerID, &u.GroupID, &u.GroupName, &u.GroupColor,
 			&u.Username, &u.SubToken, &u.SubDomain, &u.DataLimitBytes,
-			&u.UsedBytes, &u.LifetimeUsedBytes, &u.ExpireAt, &u.OnHoldDays, &u.Status, &u.IPLimit, &u.Note,
+			&u.UsedBytes, &u.LifetimeUsedBytes, &u.ExpireAt, &u.OnHoldDays, &u.ReservedDays, &u.ReservedGB, &u.ReservedOnHold, &u.Status, &u.IPLimit, &u.Note,
 			&u.PanelSpecificOptions, &u.CreatedAt, &u.UpdatedAt,
 		); err != nil {
 			return nil, err
