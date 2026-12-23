@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
   Server,
   Users,
@@ -182,6 +182,18 @@ export default function App() {
   const [presetPackages, setPresetPackages] = useState<PresetPackage[]>(() => loadPresetPackages());
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!userMenuOpen) return;
+    const handleOutside = (e: PointerEvent) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setUserMenuOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', handleOutside);
+    return () => document.removeEventListener('pointerdown', handleOutside);
+  }, [userMenuOpen]);
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
     localStorage.getItem('mixpanels_theme') === 'light' ? 'light' : 'dark',
   );
@@ -1147,48 +1159,95 @@ export default function App() {
             >
               {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-indigo-600" />}
             </button>
-            <button
-              onClick={() => setUserMenuOpen((o) => !o)}
-              title="منوی کاربری"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-indigo-500/40 bg-indigo-500/15 text-sm font-bold text-indigo-300 hover:bg-indigo-500/25 transition"
-            >
-              {(me.name || 'M').slice(0, 1).toUpperCase()}
-            </button>
+            <div ref={userMenuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setUserMenuOpen((o) => !o)}
+                title="منوی کاربری"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-indigo-500/40 bg-indigo-500/15 text-sm font-bold text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/25 transition active:scale-95"
+              >
+                {(me.name || 'M').slice(0, 1).toUpperCase()}
+              </button>
 
-            {userMenuOpen && (
-              <>
-                <div className="fixed inset-0 z-40" onClick={() => setUserMenuOpen(false)} />
-                <div className="mp-sheet-up absolute left-0 top-11 z-50 w-52 rounded-2xl border border-slate-800 bg-slate-900 p-2 shadow-2xl space-y-1">
-                  <div className="border-b border-slate-800 px-3 py-2">
-                    <div className="text-xs font-extrabold text-white truncate">{me.name}</div>
-                    <div dir="ltr" className="text-[10.5px] text-slate-400 truncate text-right">{me.email}</div>
+              {userMenuOpen && (
+                <div className="mp-sheet-up soft-card absolute left-0 top-11 z-50 w-60 rounded-[22px] overflow-hidden shadow-2xl border border-slate-200/80 dark:border-slate-700/80">
+                  <div className="p-3 bg-gradient-to-br from-indigo-50/80 to-white dark:from-indigo-950/50 dark:to-slate-900 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2.5">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white text-xs font-black shadow-sm">
+                      {(me.name || 'M').slice(0, 1).toUpperCase()}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs font-extrabold text-slate-900 dark:text-white truncate">{me.name}</span>
+                        <span className="rounded-md bg-indigo-100 dark:bg-indigo-500/20 px-1.5 py-0.5 text-[9px] font-bold text-indigo-700 dark:text-indigo-300 shrink-0">
+                          {roleLabel(me.role)}
+                        </span>
+                      </div>
+                      <div dir="ltr" className="text-[10px] text-slate-400 truncate text-right">{me.email}</div>
+                    </div>
                   </div>
-                  <button
-                    onClick={() => { setTab('account'); setUserMenuOpen(false); }}
-                    className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800"
-                  >
-                    <span>تنظیمات</span>
-                    <span className="text-slate-500">‹</span>
-                  </button>
-                  <button
-                    onClick={() => { setTab('wallet'); setUserMenuOpen(false); }}
-                    className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800"
-                  >
-                    <span>کیف پول</span>
-                    <span className="text-slate-500">‹</span>
-                  </button>
-                  <div className="border-t border-slate-800 pt-1">
+
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
                     <button
-                      onClick={() => { setUserMenuOpen(false); handleLogout(); }}
-                      className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-rose-400 hover:bg-rose-500/10"
+                      type="button"
+                      onClick={() => { setTab('account'); setUserMenuOpen(false); }}
+                      className="flex w-full items-center justify-between px-3.5 py-2.5 font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition"
                     >
-                      <span>خروج از حساب</span>
+                      <span className="flex items-center gap-2.5">
+                        <span className="w-7 h-7 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
+                          <Settings className="h-3.5 w-3.5" />
+                        </span>
+                        <span>تنظیمات</span>
+                      </span>
+                      <span className="text-slate-400">‹</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => { setTab('wallet'); setUserMenuOpen(false); }}
+                      className="flex w-full items-center justify-between px-3.5 py-2.5 font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <span className="w-7 h-7 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 flex items-center justify-center">
+                          <Wallet className="h-3.5 w-3.5" />
+                        </span>
+                        <span>کیف پول</span>
+                      </span>
+                      <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                        {toFaDigits(Math.round(me.wallet_balance).toLocaleString('en-US')).replace(/,/g, '/')} ت
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => { setTab('support'); setUserMenuOpen(false); }}
+                      className="flex w-full items-center justify-between px-3.5 py-2.5 font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <span className="w-7 h-7 rounded-xl bg-sky-50 dark:bg-sky-500/15 text-sky-600 dark:text-sky-300 flex items-center justify-center">
+                          <Headphones className="h-3.5 w-3.5" />
+                        </span>
+                        <span>پشتیبانی</span>
+                      </span>
+                      <span className="text-slate-400">‹</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => { setUserMenuOpen(false); handleLogout(); }}
+                      className="flex w-full items-center justify-between px-3.5 py-2.5 font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50/70 dark:hover:bg-rose-500/10 transition"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <span className="w-7 h-7 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                          <LogOut className="h-3.5 w-3.5" />
+                        </span>
+                        <span>خروج از حساب</span>
+                      </span>
                       <span>↪</span>
                     </button>
                   </div>
                 </div>
-              </>
-            )}
+              )}
+            </div>
           </div>
         </div>
       </header>
