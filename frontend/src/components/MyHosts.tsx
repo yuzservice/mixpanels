@@ -203,7 +203,7 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
       />
 
       {/* Sub Title Field */}
-      <div className="soft-card rounded-2xl p-3.5 space-y-1.5">
+      <div className="soft-card mp-stagger rounded-2xl p-3.5 space-y-1.5">
         <div className="flex items-center justify-between">
           <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
             عنوان ساب (نام نمایشی در اپلیکیشن مشتری)

@@ -106,7 +106,7 @@ export function SectionHeaderWithTutorial({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md overflow-hidden rounded-[26px] border border-slate-700/60 bg-white dark:bg-slate-900 shadow-2xl flex flex-col max-h-[86vh]"
+            className="mp-sheet-up w-full max-w-md overflow-hidden rounded-[26px] border border-slate-700/60 bg-white dark:bg-slate-900 shadow-2xl flex flex-col max-h-[86vh]"
           >
             <div className="mp-wave-card px-4 py-3.5 text-white flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-2 min-w-0">

@@ -179,7 +179,7 @@ export default function SupplierMarketplace({ panels, panelGroups, onNotify, onR
       </div>
 
       {subTab === 'suppliers' ? (
-        <form onSubmit={handleCreateGroup} className="soft-card rounded-[24px] p-4 space-y-3.5">
+        <form onSubmit={handleCreateGroup} className="soft-card mp-stagger rounded-[24px] p-4 space-y-3.5">
 
           <div className="space-y-1.5">
             <label className="text-[11px] font-bold text-slate-700">نام گروه / پکیج شما</label>

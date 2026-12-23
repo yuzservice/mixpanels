@@ -402,11 +402,11 @@ export default function AccountView({ me, panelGroups, onNotify, onOpenConfigs, 
 
       {/* TAB 3: PACKAGES SETTINGS */}
       {activeTab === 'packages' && (
-        <div className="space-y-3.5">
+        <div className="space-y-3.5 mp-stagger">
           <form onSubmit={handleAddPackage} className="soft-card rounded-[24px] p-4 space-y-3">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
-                <Package className="h-4 w-4" />
+                <Package className="h-4 w-4 mp-float" />
               </div>
               <div>
                 <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">ایجاد بسته آماده خرید و تمدید</h3>

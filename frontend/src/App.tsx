@@ -161,6 +161,8 @@ export default function App() {
   };
   const [userSearch, setUserSearch] = useState('');
   const [userStatusFilter, setUserStatusFilter] = useState<'all' | 'active' | 'disabled' | 'limited' | 'expired'>('all');
+  const [userSort, setUserSort] = useState<'newest' | 'low_gb' | 'low_days' | 'name'>('newest');
+  const [refreshingUsers, setRefreshingUsers] = useState(false);
   const [showCreateUserModal, setShowCreateUserModal] = useState(false);
   const [showCreateRateDetails, setShowCreateRateDetails] = useState(false);
   const [subPreviewSearch, setSubPreviewSearch] = useState('');
@@ -585,14 +587,29 @@ export default function App() {
     }
   };
 
-  const filteredUsers = users.filter((u) => {
-    if (groupFilter === 'ungrouped' && u.group_id) return false;
-    if (groupFilter !== 'all' && groupFilter !== 'ungrouped' && u.group_id !== groupFilter) return false;
-    if (userStatusFilter !== 'all' && u.status !== userStatusFilter) return false;
-    const q = userSearch.trim().toLowerCase();
-    if (q && !u.username.toLowerCase().includes(q) && !(u.note || '').toLowerCase().includes(q)) return false;
-    return true;
-  });
+  const filteredUsers = users
+    .filter((u) => {
+      if (groupFilter === 'ungrouped' && u.group_id) return false;
+      if (groupFilter !== 'all' && groupFilter !== 'ungrouped' && u.group_id !== groupFilter) return false;
+      if (userStatusFilter !== 'all' && u.status !== userStatusFilter) return false;
+      const q = userSearch.trim().toLowerCase();
+      if (q && !u.username.toLowerCase().includes(q) && !(u.note || '').toLowerCase().includes(q)) return false;
+      return true;
+    })
+    .sort((a, b) => {
+      if (userSort === 'low_gb') {
+        const remA = a.data_limit_bytes > 0 ? a.data_limit_bytes - a.used_bytes : Number.MAX_SAFE_INTEGER;
+        const remB = b.data_limit_bytes > 0 ? b.data_limit_bytes - b.used_bytes : Number.MAX_SAFE_INTEGER;
+        return remA - remB;
+      }
+      if (userSort === 'low_days') {
+        const expA = a.expire_at ? new Date(a.expire_at).getTime() : Number.MAX_SAFE_INTEGER;
+        const expB = b.expire_at ? new Date(b.expire_at).getTime() : Number.MAX_SAFE_INTEGER;
+        return expA - expB;
+      }
+      if (userSort === 'name') return a.username.localeCompare(b.username);
+      return 0;
+    });
 
   const openEditPanel = (p: Panel) => {
     setEditingPanel(p);
@@ -1424,11 +1441,11 @@ export default function App() {
             />
 
             {/* 1. Spacious & Polished 3-Card KPI Grid */}
-            <div className="grid grid-cols-3 gap-2.5 tabular-nums">
-              <div className="soft-card rounded-2xl p-3.5 flex flex-col justify-between space-y-2.5">
+            <div className="grid grid-cols-3 gap-2.5 tabular-nums mp-stagger" style={{ animationDelay: '0.03s' }}>
+              <div className="soft-card rounded-2xl p-3.5 flex flex-col justify-between space-y-2.5 hover:-translate-y-0.5">
                 <div className="flex items-center justify-between">
                   <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center">
-                    <Users className="h-4 w-4" />
+                    <Users className="h-4 w-4 mp-float" />
                   </div>
                   <span className="text-[10px] font-bold text-slate-400">کل</span>
                 </div>
@@ -1438,10 +1455,10 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="rounded-2xl p-3.5 bg-gradient-to-br from-indigo-50/90 to-white dark:from-indigo-950/50 dark:to-slate-900 border border-indigo-100/90 dark:border-indigo-500/30 shadow-xs flex flex-col justify-between space-y-2.5">
+              <div className="rounded-2xl p-3.5 bg-gradient-to-br from-indigo-50/90 to-white dark:from-indigo-950/50 dark:to-slate-900 border border-indigo-100/90 dark:border-indigo-500/30 shadow-xs flex flex-col justify-between space-y-2.5 hover:-translate-y-0.5 transition">
                 <div className="flex items-center justify-between">
                   <div className="w-8 h-8 rounded-xl bg-indigo-100/80 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
-                    <CheckCircle2 className="h-4 w-4" />
+                    <CheckCircle2 className="h-4 w-4 mp-float" />
                   </div>
                   <span className="h-2 w-2 rounded-full bg-indigo-500" />
                 </div>
@@ -1453,10 +1470,10 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="rounded-2xl p-3.5 bg-gradient-to-br from-emerald-50/90 to-white dark:from-emerald-950/50 dark:to-slate-900 border border-emerald-100/90 dark:border-emerald-500/30 shadow-xs flex flex-col justify-between space-y-2.5">
+              <div className="rounded-2xl p-3.5 bg-gradient-to-br from-emerald-50/90 to-white dark:from-emerald-950/50 dark:to-slate-900 border border-emerald-100/90 dark:border-emerald-500/30 shadow-xs flex flex-col justify-between space-y-2.5 hover:-translate-y-0.5 transition">
                 <div className="flex items-center justify-between">
                   <div className="w-8 h-8 rounded-xl bg-emerald-100/80 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 flex items-center justify-center">
-                    <Activity className="h-4 w-4" />
+                    <Activity className="h-4 w-4 mp-float" />
                   </div>
                   <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
                 </div>
@@ -1501,48 +1518,77 @@ export default function App() {
               </button>
             </div>
 
-            {/* 3. Clean 2-Row Search + Refresh + Single-Line Filter Pills */}
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-3 space-y-2.5">
-              <div className="flex items-center gap-2">
-                <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute right-3 top-2.5 h-4 w-4 text-slate-500" />
+            {/* 3. Pro Search + Sort + Spin Refresh + Status-Dot Filter Pills */}
+            <div className="soft-card mp-stagger rounded-[22px] p-2.5 space-y-2.5" style={{ animationDelay: '0.08s' }}>
+              <div className="flex items-center gap-1.5">
+                <div className="relative flex-1 min-w-0">
+                  <Search className="pointer-events-none absolute right-3 top-2.5 h-4 w-4 text-slate-400" />
                   <input
-                    placeholder="جستجوی نام کاربری یا گروه..."
+                    placeholder="جستجوی کاربر یا یادداشت..."
                     value={userSearch}
                     onChange={(e) => setUserSearch(e.target.value)}
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 py-2 pr-9 pl-3 text-xs text-white focus:border-indigo-500 focus:outline-none"
+                    className="w-full rounded-xl border border-slate-200/80 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 py-2 pr-9 pl-7 text-xs text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none transition"
                   />
+                  {userSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setUserSearch('')}
+                      className="absolute left-2 top-2 w-5 h-5 rounded-full bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 text-slate-600 dark:text-slate-300 text-[10px] flex items-center justify-center"
+                    >
+                      ✕
+                    </button>
+                  )}
                 </div>
+                <select
+                  value={userSort}
+                  onChange={(e) => setUserSort(e.target.value as typeof userSort)}
+                  className="rounded-xl border border-slate-200/80 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2 py-2 text-[10.5px] font-bold text-slate-600 dark:text-slate-200 focus:border-indigo-500 focus:outline-none shrink-0"
+                >
+                  <option value="newest">جدیدترین</option>
+                  <option value="low_gb">کمترین حجم</option>
+                  <option value="low_days">نزدیک انقضا</option>
+                  <option value="name">نام کاربری</option>
+                </select>
                 <button
                   type="button"
-                  onClick={() => loadAll()}
+                  onClick={() => {
+                    setRefreshingUsers(true);
+                    refreshUsersAndWallet().finally(() => setTimeout(() => setRefreshingUsers(false), 500));
+                  }}
                   title="به‌روزرسانی"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-950 text-slate-300 hover:bg-slate-800 transition"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-slate-600 dark:text-slate-300 hover:bg-indigo-50 hover:text-indigo-600 active:scale-90 transition"
                 >
-                  <RefreshCw className="h-4 w-4" />
+                  <RefreshCw className={`h-4 w-4 ${refreshingUsers ? 'animate-spin' : ''}`} />
                 </button>
               </div>
               <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
                 {[
-                  { k: 'all', l: 'همه', c: users.length },
-                  { k: 'active', l: 'فعال', c: users.filter((u) => u.status === 'active').length },
-                  { k: 'limited', l: 'اتمام حجم', c: users.filter((u) => u.status === 'limited').length },
-                  { k: 'expired', l: 'منقضی', c: users.filter((u) => u.status === 'expired').length },
-                  { k: 'disabled', l: 'غیرفعال', c: users.filter((u) => u.status === 'disabled').length },
-                ].map((st) => (
-                  <button
-                    key={st.k}
-                    type="button"
-                    onClick={() => setUserStatusFilter(st.k as typeof userStatusFilter)}
-                    className={`shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition tabular-nums ${
-                      userStatusFilter === st.k
-                        ? 'bg-indigo-600 text-white shadow-xs'
-                        : 'bg-slate-950 text-slate-300 hover:bg-slate-800'
-                    }`}
-                  >
-                    {st.l} ({toFaDigits(st.c)})
-                  </button>
-                ))}
+                  { k: 'all', l: 'همه', dot: 'bg-slate-400', c: users.length },
+                  { k: 'active', l: 'فعال', dot: 'bg-emerald-500', c: users.filter((u) => u.status === 'active').length },
+                  { k: 'limited', l: 'اتمام حجم', dot: 'bg-rose-500', c: users.filter((u) => u.status === 'limited').length },
+                  { k: 'expired', l: 'منقضی', dot: 'bg-amber-500', c: users.filter((u) => u.status === 'expired').length },
+                  { k: 'disabled', l: 'غیرفعال', dot: 'bg-slate-500', c: users.filter((u) => u.status === 'disabled').length },
+                ].map((st) => {
+                  const active = userStatusFilter === st.k;
+                  return (
+                    <button
+                      key={st.k}
+                      type="button"
+                      onClick={() => setUserStatusFilter(st.k as typeof userStatusFilter)}
+                      className={`shrink-0 inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-bold transition active:scale-95 tabular-nums ${
+                        active
+                          ? 'mp-btn-primary text-white shadow-xs'
+                          : 'bg-[#F8FAFC] dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100'
+                      }`}
+                    >
+                      <span className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-white' : st.dot}`} />
+                      <span>{st.l}</span>
+                      <span className={`rounded-md px-1 py-0.2 text-[9.5px] ${active ? 'bg-white/20 text-white' : 'bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}>
+                        {toFaDigits(st.c)}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -1637,7 +1683,7 @@ export default function App() {
               </div>
             )}
 
-            {/* Mobile User Cards (< md) */}
+            {/* Mobile Unified Apple-Style Compact Users List (< md) */}
             <div className="space-y-2.5 md:hidden">
               {filteredUsers.length === 0 ? (
                 <div className="soft-card rounded-2xl p-6 text-center text-xs text-slate-500">
@@ -1645,109 +1691,122 @@ export default function App() {
                 </div>
               ) : (
                 <>
-                  {filteredUsers.slice(0, visibleUsersLimit).map((u) => {
-                  const pct = u.data_limit_bytes > 0 ? Math.min(100, (u.used_bytes / u.data_limit_bytes) * 100) : 0;
-                  const remainBytes = u.data_limit_bytes > 0 ? Math.max(0, u.data_limit_bytes - u.used_bytes) : 0;
-                  const daysLeft = u.expire_at
-                    ? Math.max(0, Math.ceil((new Date(u.expire_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
-                    : null;
-                  const activePanelsCount = u.panel_accounts?.filter((pa) => pa.is_active).length || 0;
-                  return (
-                    <div key={`${u.id}-mob`} className="soft-card space-y-3 rounded-2xl p-3.5 text-xs">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-start gap-2.5 min-w-0">
-                          <input
-                            type="checkbox"
-                            checked={selectedUserIds.includes(u.id)}
-                            onChange={() =>
-                              setSelectedUserIds((prev) =>
-                                prev.includes(u.id) ? prev.filter((x) => x !== u.id) : [...prev, u.id],
-                              )
-                            }
-                            className="mt-1 h-4 w-4 accent-indigo-600 rounded shrink-0"
-                          />
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <span className={`w-2 h-2 rounded-full shrink-0 ${u.status === 'active' ? 'bg-emerald-500' : 'bg-slate-400'}`} />
-                              <span dir="ltr" className="text-[13.5px] font-extrabold text-slate-900 dark:text-slate-100 truncate">{u.username}</span>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-1 mt-1">
-                              <span className="rounded-md bg-indigo-500/15 px-1.5 py-0.5 text-[10px] font-bold text-indigo-400 tabular-nums">
-                                {toFaDigits(activePanelsCount)} پنل
+                  <div className="soft-card mp-stagger rounded-[24px] overflow-hidden divide-y divide-slate-100 dark:divide-slate-800">
+                    {filteredUsers.slice(0, visibleUsersLimit).map((u) => {
+                      const pct = u.data_limit_bytes > 0 ? Math.min(100, (u.used_bytes / u.data_limit_bytes) * 100) : 0;
+                      const remainBytes = u.data_limit_bytes > 0 ? Math.max(0, u.data_limit_bytes - u.used_bytes) : 0;
+                      const daysLeft = u.expire_at
+                        ? Math.max(0, Math.ceil((new Date(u.expire_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
+                        : null;
+                      const activePanelsCount = u.panel_accounts?.filter((pa) => pa.is_active).length || 0;
+                      const isChecked = selectedUserIds.includes(u.id);
+                      return (
+                        <div
+                          key={`${u.id}-mob`}
+                          className={`px-3.5 py-2.5 space-y-2 transition hover:bg-slate-50/70 dark:hover:bg-slate-800/30 ${
+                            isChecked ? 'bg-indigo-50/60 dark:bg-indigo-950/30' : ''
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={() =>
+                                  setSelectedUserIds((prev) =>
+                                    prev.includes(u.id) ? prev.filter((x) => x !== u.id) : [...prev, u.id],
+                                  )
+                                }
+                                className="h-3.5 w-3.5 accent-indigo-600 rounded shrink-0"
+                              />
+                              <span
+                                className={`w-2 h-2 rounded-full shrink-0 ${
+                                  u.status === 'active' ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
+                                }`}
+                              />
+                              <span dir="ltr" className="text-xs font-extrabold text-slate-900 dark:text-slate-100 truncate">
+                                {u.username}
                               </span>
-                              {u.note && (
-                                <span className="text-[10px] text-slate-400 truncate max-w-[150px]">• {u.note}</span>
-                              )}
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-[9.5px] font-bold shrink-0 tabular-nums ${
+                                  u.status === 'active'
+                                    ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                    : 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                                }`}
+                              >
+                                {u.status === 'active' && daysLeft !== null ? `${toFaDigits(daysLeft)} روز` : statusLabel(u.status)}
+                              </span>
+                            </div>
+                            <span className="text-[11px] font-extrabold text-indigo-700 dark:text-indigo-300 tabular-nums shrink-0">
+                              {u.data_limit_bytes > 0 ? formatBytes(remainBytes) : 'نامحدود'}{' '}
+                              <span className="font-medium text-slate-400 text-[9.5px]">مانده</span>
+                            </span>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="flex-1 min-w-0 space-y-1">
+                              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                                <div
+                                  className={`h-full rounded-full transition-all ${
+                                    pct > 85 ? 'bg-rose-500' : pct > 70 ? 'bg-amber-500' : 'bg-gradient-to-l from-indigo-600 to-sky-500'
+                                  }`}
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
+                              <div className="flex items-center justify-between text-[9.5px] text-slate-400 tabular-nums">
+                                <span>{toFaDigits(activePanelsCount)} پنل{u.note ? ` • ${u.note}` : ''}</span>
+                                <span>
+                                  {formatBytes(u.used_bytes)} / {u.data_limit_bytes ? formatBytes(u.data_limit_bytes) : 'نامحدود'}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                title="کپی ساب"
+                                onClick={() => setSubQrModal({ username: u.username, url: u.sub_url })}
+                                className="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-500/15 hover:bg-indigo-100 text-indigo-600 dark:text-indigo-300 flex items-center justify-center active:scale-90 transition"
+                              >
+                                <Copy className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                title="کانفیگ‌ها"
+                                onClick={() => handlePreviewSub(u)}
+                                className="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-500/15 hover:bg-sky-100 text-sky-600 dark:text-sky-300 flex items-center justify-center active:scale-90 transition"
+                              >
+                                <Layers className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                title="تمدید"
+                                onClick={() => {
+                                  setPresetPackages(loadPresetPackages());
+                                  setRenewUser(u);
+                                  setRenewDays('30');
+                                  setRenewResetTraffic(true);
+                                  setRenewAddGB('0');
+                                  setRenewStartFromNow(false);
+                                }}
+                                className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 text-emerald-600 dark:text-emerald-300 flex items-center justify-center active:scale-90 transition"
+                              >
+                                <RefreshCw className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                title="ویرایش"
+                                onClick={() => openEditUser(u)}
+                                className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 flex items-center justify-center active:scale-90 transition"
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </button>
                             </div>
                           </div>
                         </div>
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold shrink-0 tabular-nums ${
-                            u.status === 'active'
-                              ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                              : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
-                          }`}
-                        >
-                          {u.status === 'active' && daysLeft !== null ? `فعال • ${toFaDigits(daysLeft)} روز` : statusLabel(u.status)}
-                        </span>
-                      </div>
-
-                      <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950/70 p-2.5 space-y-1.5 tabular-nums">
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span className="font-extrabold text-slate-900 dark:text-white">
-                            {u.data_limit_bytes > 0 ? formatBytes(remainBytes) : 'نامحدود'}{' '}
-                            <span className="font-medium text-slate-400 text-[10px]">باقیمانده</span>
-                          </span>
-                          <span className="text-slate-400 text-[10.5px]">
-                            {formatBytes(u.used_bytes)} از {u.data_limit_bytes ? formatBytes(u.data_limit_bytes) : 'نامحدود'}
-                          </span>
-                        </div>
-                        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-                          <div
-                            className={`h-full rounded-full transition-all ${
-                              pct > 85 ? 'bg-rose-500' : pct > 70 ? 'bg-amber-500' : 'bg-gradient-to-l from-indigo-600 to-sky-500'
-                            }`}
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-4 gap-1.5 text-[10.5px] font-bold">
-                        <button
-                          onClick={() => setSubQrModal({ username: u.username, url: u.sub_url })}
-                          className="flex items-center justify-center gap-1 rounded-xl border border-indigo-500/25 bg-indigo-500/15 py-2 text-indigo-400 hover:bg-indigo-500/25 transition"
-                        >
-                          کپی ساب
-                        </button>
-                        <button
-                          onClick={() => handlePreviewSub(u)}
-                          className="flex items-center justify-center gap-1 rounded-xl border border-sky-500/25 bg-sky-500/15 py-2 text-sky-400 hover:bg-sky-500/25 transition"
-                        >
-                          کانفیگ‌ها
-                        </button>
-                        <button
-                          onClick={() => {
-                            setPresetPackages(loadPresetPackages());
-                            setRenewUser(u);
-                            setRenewDays('30');
-                            setRenewResetTraffic(true);
-                            setRenewAddGB('0');
-                            setRenewStartFromNow(false);
-                          }}
-                          className="flex items-center justify-center gap-1 rounded-xl border border-emerald-500/25 bg-emerald-500/15 py-2 text-emerald-400 hover:bg-emerald-500/25 transition"
-                        >
-                          تمدید
-                        </button>
-                        <button
-                          onClick={() => openEditUser(u)}
-                          className="flex items-center justify-center gap-1 rounded-xl border border-slate-700 bg-slate-800/60 py-2 text-slate-300 hover:bg-slate-800 transition"
-                        >
-                          ویرایش
-                        </button>
-                      </div>
-                    </div>
-                  );
-                  })}
+                      );
+                    })}
+                  </div>
                   {filteredUsers.length > visibleUsersLimit && (
                     <button
                       type="button"

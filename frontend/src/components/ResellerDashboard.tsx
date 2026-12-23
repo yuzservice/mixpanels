@@ -345,7 +345,7 @@ export default function ResellerDashboard({
         >
           <div className="flex items-center justify-between">
             <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-50 to-teal-100/70 border border-emerald-200/70 flex items-center justify-center text-emerald-600">
-              <Users className="h-4 w-4" />
+              <Users className="h-4 w-4 mp-float" />
             </div>
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
@@ -365,7 +365,7 @@ export default function ResellerDashboard({
         <div className="soft-card rounded-2xl p-3.5 space-y-2 hover:border-indigo-300/60 hover:-translate-y-0.5">
           <div className="flex items-center justify-between">
             <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-50 to-sky-100/70 border border-indigo-200/70 flex items-center justify-center text-indigo-600">
-              <Cloud className="h-4 w-4" />
+              <Cloud className="h-4 w-4 mp-float" />
             </div>
             <svg className="w-6 h-6 -rotate-90" viewBox="0 0 28 28">
               <circle cx="14" cy="14" r="10" fill="none" stroke="currentColor" className="text-slate-200 dark:text-slate-700" strokeWidth="3" />

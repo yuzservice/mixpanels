@@ -54,8 +54,9 @@ export default function SupportView({ onNotify }: Props) {
         sectionKey="support"
       />
 
-      <div className="mp-wave-card rounded-[24px] p-5 text-white space-y-3">
-        <h3 className="text-sm font-bold">پشتیبانی تلگرام و تیکت</h3>
+      <div className="mp-wave-card mp-stagger relative overflow-hidden rounded-[24px] p-5 text-white space-y-3" style={{ animationDelay: '0.04s' }}>
+        <div className="mp-orb-float pointer-events-none absolute -top-8 -left-8 w-28 h-28 rounded-full bg-cyan-300/20 blur-xl" />
+        <h3 className="relative z-10 text-sm font-bold">پشتیبانی تلگرام و تیکت</h3>
         {supportURL ? (
           <a
             href={supportURL}
