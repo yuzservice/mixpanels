@@ -575,9 +575,13 @@ export default function App() {
       notify('err', 'کاربر باید حداقل به یک پنل متصل باشد');
       return;
     }
+    const matchedEditPg = panelGroups.find(
+      (pg) => pg.panel_ids.length > 0 && pg.panel_ids.length === editPanelIds.length && pg.panel_ids.every((id) => editPanelIds.includes(id))
+    );
     try {
       await api.updateUser(editingUser.id, {
         group_id: editGroupId || null,
+        panel_group_id: matchedEditPg?.id || null,
         data_limit_bytes: Math.round(Number(editLimitGB) * 1024 * 1024 * 1024),
         expire_at: editingUser.expire_at || null,
         ip_limit: editingUser.ip_limit || 0,

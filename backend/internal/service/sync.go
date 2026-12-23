@@ -302,6 +302,7 @@ func (s *SyncService) upsertPanelAccount(ctx context.Context, acc *models.UserPa
 
 type UpdateMultiPanelUserInput struct {
 	GroupID          *string        `json:"group_id,omitempty"`
+	PanelGroupID     *string        `json:"panel_group_id,omitempty"`
 	DataLimitBytes   int64          `json:"data_limit_bytes"`
 	ExpireAt         *time.Time     `json:"expire_at"`
 	IPLimit          int            `json:"ip_limit"`
@@ -319,6 +320,9 @@ func (s *SyncService) UpdateMultiPanelUser(ctx context.Context, userID string, i
 	var groupID *string
 	if in.GroupID != nil && *in.GroupID != "" {
 		groupID = in.GroupID
+	}
+	if in.PanelGroupID != nil && *in.PanelGroupID != "" {
+		_, _ = s.pool.Exec(ctx, `UPDATE sub_users SET panel_group_id = $1 WHERE id = $2`, *in.PanelGroupID, userID)
 	}
 	var subToken string
 	err := s.pool.QueryRow(ctx, `
@@ -1293,6 +1297,9 @@ func (s *SyncService) SyncPanelGroupUsers(ctx context.Context, panelGroupID stri
 }
 
 func (s *SyncService) DisableUserEverywhere(ctx context.Context, userID, newStatus string) error {
+	if in.PanelGroupID != nil && *in.PanelGroupID != "" {
+		_, _ = s.pool.Exec(ctx, `UPDATE sub_users SET panel_group_id = $1 WHERE id = $2`, *in.PanelGroupID, userID)
+	}
 	var subToken string
 	err := s.pool.QueryRow(ctx, `UPDATE sub_users SET status = $1, updated_at = NOW() WHERE id = $2 RETURNING sub_token`, newStatus, userID).Scan(&subToken)
 	if err != nil {
@@ -1405,6 +1412,9 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 							targetAcc = existing
 						} else {
 							targetAcc = s.createOnSinglePanel(pCtx, *user, panelID, 0, nil)
+							if targetAcc.SyncStatus == "error" {
+								log.Printf("[sub-lazy] createOnSinglePanel failed user=%s panel=%s err=%s", user.Username, panelID, targetAcc.SyncError)
+							}
 						}
 						if targetAcc.RemoteUserID == "" {
 							return
