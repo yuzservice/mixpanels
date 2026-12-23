@@ -49,6 +49,8 @@ services:
       ALLOW_PRIVATE_PANEL_URLS: ${ALLOW_PRIVATE_PANEL_URLS:-true}
     ports:
       - "${API_PORT:-8080}:8080"
+    volumes:
+      - ./backups:/app/backups
 
   frontend:
     build:

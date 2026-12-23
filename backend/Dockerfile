@@ -15,7 +15,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 
 FROM alpine:3.21
 WORKDIR /app
-RUN apk add --no-cache ca-certificates tzdata curl unzip && \
+RUN apk add --no-cache ca-certificates tzdata curl unzip postgresql16-client && \
     ARCH=$(uname -m) && \
     if [ "$ARCH" = "aarch64" ]; then XRAY_ARCH="arm64-v8a"; else XRAY_ARCH="64"; fi && \
     curl -fsSL -o /tmp/xray.zip "https://github.com/XTLS/Xray-core/releases/latest/download/Xray-linux-${XRAY_ARCH}.zip" && \

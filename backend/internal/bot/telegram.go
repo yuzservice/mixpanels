@@ -23,9 +23,11 @@ type TelegramBot struct {
 	pool      *pgxpool.Pool
 	syncSvc   *service.SyncService
 	walletSvc *service.WalletService
+	backupSvc *service.BackupService
 	client    *http.Client
 	offset    int64
 	lastMenu  string
+	lastToken string
 
 	mu     sync.Mutex
 	states map[int64]*botSession
@@ -50,11 +52,12 @@ type botAccount struct {
 	GraceLimit float64
 }
 
-func NewTelegramBot(pool *pgxpool.Pool, syncSvc *service.SyncService, walletSvc *service.WalletService) *TelegramBot {
+func NewTelegramBot(pool *pgxpool.Pool, syncSvc *service.SyncService, walletSvc *service.WalletService, backupSvc *service.BackupService) *TelegramBot {
 	return &TelegramBot{
 		pool:      pool,
 		syncSvc:   syncSvc,
 		walletSvc: walletSvc,
+		backupSvc: backupSvc,
 		client:    &http.Client{Timeout: 35 * time.Second},
 		states:    make(map[int64]*botSession),
 	}
@@ -94,7 +97,16 @@ func (b *TelegramBot) Start(ctx context.Context) {
 				continue
 			}
 
-			if miniAppURL != "" && miniAppURL != b.lastMenu {
+			if token != b.lastToken {
+				if err := b.callMethod(ctx, token, "deleteWebhook", map[string]any{"drop_pending_updates": false}, nil); err != nil {
+					log.Printf("[bot] deleteWebhook warning: %v", err)
+				} else {
+					log.Println("[bot] webhook cleared; long-polling active")
+				}
+				b.lastToken = token
+			}
+
+			if strings.HasPrefix(miniAppURL, "https://") && miniAppURL != b.lastMenu {
 				if err := b.setMenuButton(ctx, token, miniAppURL); err == nil {
 					b.lastMenu = miniAppURL
 				}
@@ -189,6 +201,7 @@ func (b *TelegramBot) pollOnce(ctx context.Context, token, miniAppURL string) er
 		if u.Message != nil {
 			txt := strings.TrimSpace(u.Message.Text)
 			if strings.HasPrefix(txt, "/start") || strings.HasPrefix(txt, "/menu") {
+				log.Printf("[bot] command %q from tg_id=%d chat_id=%d", txt, u.Message.From.ID, u.Message.Chat.ID)
 				b.clearSession(u.Message.Chat.ID)
 				b.sendStartMenu(ctx, token, miniAppURL, u.Message.Chat.ID, u.Message.From.ID, u.Message.From.FirstName)
 			} else if strings.HasPrefix(txt, "/cancel") {
@@ -226,7 +239,7 @@ func (b *TelegramBot) sendUnregisteredMessage(ctx context.Context, token, miniAp
 		html.EscapeString(firstName),
 	)
 	var rows [][]map[string]any
-	if miniAppURL != "" {
+	if strings.HasPrefix(miniAppURL, "https://") {
 		rows = append(rows, []map[string]any{
 			{"text": "🚀 ورود / درخواست نمایندگی در مینی‌اپ", "web_app": map[string]string{"url": miniAppURL}},
 		})
@@ -278,9 +291,10 @@ func (b *TelegramBot) sendStartMenu(ctx context.Context, token, miniAppURL strin
 		}
 		rows = append(rows, []map[string]any{
 			{"text": label, "callback_data": "admin_topups"},
+			{"text": "📦 بکاپ فوری", "callback_data": "admin_backup"},
 		})
 	}
-	if miniAppURL != "" {
+	if strings.HasPrefix(miniAppURL, "https://") {
 		rows = append(rows, []map[string]any{
 			{"text": "🚀 باز کردن مینی‌اپ", "web_app": map[string]string{"url": miniAppURL}},
 		})
@@ -598,6 +612,18 @@ func (b *TelegramBot) handleCallback(ctx context.Context, token, miniAppURL, cbI
 			{{"text": "👥 لیست کاربران", "callback_data": "users_page:0"}},
 			{{"text": "🏠 منوی اصلی", "callback_data": "menu"}},
 		})
+
+	case data == "admin_backup":
+		if acc.Role != "superadmin" || b.backupSvc == nil {
+			return
+		}
+		b.sendHTML(ctx, token, chatID, "⏳ در حال تهیه بکاپ کامل دیتابیس و ارسال فایل...", nil)
+		info, err := b.backupSvc.RunBackup(ctx, true)
+		if err != nil {
+			b.sendHTML(ctx, token, chatID, "❌ خطا در بکاپ‌گیری: "+html.EscapeString(err.Error()), backToMenuRow())
+			return
+		}
+		b.sendHTML(ctx, token, chatID, fmt.Sprintf("✅ بکاپ <code>%s</code> (%.2f KB) با موفقیت تهیه و ارسال شد.", html.EscapeString(info.Name), float64(info.SizeBytes)/1024.0), backToMenuRow())
 
 	case data == "suppliers_menu":
 		b.sendSuppliersMenu(ctx, token, chatID)
@@ -1201,7 +1227,15 @@ func (b *TelegramBot) sendHTML(ctx context.Context, token string, chatID int64, 
 			"inline_keyboard": keyboard,
 		}
 	}
-	_ = b.callMethod(ctx, token, "sendMessage", payload, nil)
+	if err := b.callMethod(ctx, token, "sendMessage", payload, nil); err != nil {
+		log.Printf("[bot] sendMessage failed (chat=%d): %v", chatID, err)
+		if len(keyboard) > 0 {
+			delete(payload, "reply_markup")
+			if err2 := b.callMethod(ctx, token, "sendMessage", payload, nil); err2 != nil {
+				log.Printf("[bot] sendMessage fallback failed (chat=%d): %v", chatID, err2)
+			}
+		}
+	}
 }
 
 func (b *TelegramBot) answerCallback(ctx context.Context, token, cbID string) {
@@ -1222,8 +1256,18 @@ func (b *TelegramBot) callMethod(ctx context.Context, token, method string, payl
 	}
 	defer resp.Body.Close()
 	raw, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode >= 400 {
+		return fmt.Errorf("telegram %s http %d: %s", method, resp.StatusCode, string(raw))
+	}
 	if out != nil {
 		return json.Unmarshal(raw, out)
+	}
+	var tgResp struct {
+		OK          bool   `json:"ok"`
+		Description string `json:"description"`
+	}
+	if json.Unmarshal(raw, &tgResp) == nil && !tgResp.OK {
+		return fmt.Errorf("telegram %s error: %s", method, tgResp.Description)
 	}
 	return nil
 }

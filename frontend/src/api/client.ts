@@ -431,6 +431,52 @@ export const api = {
   adminGetTelegramSettings: () => req<TelegramSettings>('/api/admin/settings/telegram'),
   adminSaveTelegramSettings: (payload: { bot_token?: string; api_base: string; support_url: string; miniapp_url?: string }) =>
     req<{ saved: boolean }>('/api/admin/settings/telegram', { method: 'PUT', body: JSON.stringify(payload) }),
+  adminGetBackups: () =>
+    req<{
+      settings: {
+        enabled: boolean;
+        interval_hours: number;
+        keep_count: number;
+        send_to_telegram: boolean;
+        telegram_chat_id: string;
+        last_run_at?: string;
+        last_status?: string;
+        last_file?: string;
+        last_size_bytes?: number;
+        last_error?: string;
+      };
+      files: { name: string; size_bytes: number; created_at: string }[];
+    }>('/api/admin/backup'),
+  adminSaveBackupSettings: (payload: {
+    enabled: boolean;
+    interval_hours: number;
+    keep_count: number;
+    send_to_telegram: boolean;
+    telegram_chat_id: string;
+  }) => req('/api/admin/backup/settings', { method: 'PUT', body: JSON.stringify(payload) }),
+  adminRunBackup: (send_to_telegram?: boolean) =>
+    req<{ name: string; size_bytes: number; created_at: string }>('/api/admin/backup/run', {
+      method: 'POST',
+      body: JSON.stringify({ send_to_telegram }),
+    }),
+  adminDeleteBackup: (filename: string) =>
+    req('/api/admin/backup/' + encodeURIComponent(filename), { method: 'DELETE' }),
+  adminDownloadBackup: async (filename: string) => {
+    const token = getStoredToken();
+    const res = await fetch(`/api/admin/backup/download/${encodeURIComponent(filename)}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) throw new Error('خطا در دانلود بکاپ');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
   getUsernameRule: (scope: 'global' | 'personal' = 'personal') =>
     req<UsernameRule>('/api/settings/username-rule?scope=' + scope),
   saveUsernameRule: (payload: UsernameRule & { scope: 'global' | 'personal' }) =>

@@ -27,6 +27,7 @@ type Handler struct {
 	syncSvc               *service.SyncService
 	walletSvc             *service.WalletService
 	marketplaceSvc        *service.MarketplaceService
+	backupSvc             *service.BackupService
 	jwtSecret             string
 	allowPrivatePanelURLs bool
 }
@@ -37,6 +38,7 @@ func NewRouter(
 	syncSvc *service.SyncService,
 	walletSvc *service.WalletService,
 	marketplaceSvc *service.MarketplaceService,
+	backupSvc *service.BackupService,
 	jwtSecret string,
 	allowPrivate bool,
 ) http.Handler {
@@ -46,6 +48,7 @@ func NewRouter(
 		syncSvc:               syncSvc,
 		walletSvc:             walletSvc,
 		marketplaceSvc:        marketplaceSvc,
+		backupSvc:             backupSvc,
 		jwtSecret:             jwtSecret,
 		allowPrivatePanelURLs: allowPrivate,
 	}
@@ -163,6 +166,11 @@ func NewRouter(
 			r.Put("/admin/accounts/{id}", h.AdminUpdateAccount)
 			r.Get("/admin/sync-errors", h.AdminListSyncErrors)
 			r.Post("/admin/sync-errors/{id}/retry", h.AdminRetryUserSync)
+			r.Get("/admin/backup", h.AdminGetBackups)
+			r.Put("/admin/backup/settings", h.AdminSaveBackupSettings)
+			r.Post("/admin/backup/run", h.AdminRunBackup)
+			r.Get("/admin/backup/download/{filename}", h.AdminDownloadBackup)
+			r.Delete("/admin/backup/{filename}", h.AdminDeleteBackup)
 			r.Put("/admin/accounts/{id}/reseller-group", h.AdminAssignResellerGroup)
 			r.Get("/admin/reseller-groups", h.AdminListResellerGroups)
 			r.Post("/admin/reseller-groups", h.AdminCreateResellerGroup)

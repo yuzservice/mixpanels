@@ -62,15 +62,17 @@ func main() {
 
 	walletSvc := service.NewWalletService(pool)
 	marketplaceSvc := service.NewMarketplaceService(pool)
+	backupSvc := service.NewBackupService(pool, cfg.DatabaseURL, cfg.AESEncryptionKey)
 	syncSvc := service.NewSyncService(pool, rdb, cipher, walletSvc, marketplaceSvc, cfg.PublicBaseURL, cfg.AllowPrivatePanelURLs)
 
 	syncWorker := worker.NewSyncWorker(pool, syncSvc, cfg.SyncInterval)
 	go syncWorker.Start(ctx)
+	go backupSvc.Start(ctx)
 
-	tgBot := bot.NewTelegramBot(pool, syncSvc, walletSvc)
+	tgBot := bot.NewTelegramBot(pool, syncSvc, walletSvc, backupSvc)
 	go tgBot.Start(ctx)
 
-	router := api.NewRouter(pool, cipher, syncSvc, walletSvc, marketplaceSvc, cfg.JWTSecret, cfg.AllowPrivatePanelURLs)
+	router := api.NewRouter(pool, cipher, syncSvc, walletSvc, marketplaceSvc, backupSvc, cfg.JWTSecret, cfg.AllowPrivatePanelURLs)
 	srv := &http.Server{
 		Addr:         ":" + cfg.Port,
 		Handler:      router,
