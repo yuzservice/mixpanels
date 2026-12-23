@@ -795,7 +795,7 @@ func (h *Handler) UpdatePanelGroup(w http.ResponseWriter, r *http.Request) {
 			INSERT INTO panel_group_members (group_id, panel_id) VALUES ($1, $2) ON CONFLICT DO NOTHING
 		`, id, pid)
 	}
-	if len(oldPanelIDs) > 0 {
+	if len(req.PanelIDs) > 0 {
 		_, _ = h.pool.Exec(r.Context(), `
 			UPDATE sub_users su
 			SET panel_group_id = $1
@@ -804,15 +804,12 @@ func (h *Handler) UpdatePanelGroup(w http.ResponseWriter, r *http.Request) {
 			    SELECT 1 FROM user_panel_accounts upa
 			    WHERE upa.sub_user_id = su.id AND upa.is_active = TRUE
 			  )
-			  AND (
-			    SELECT COALESCE(array_agg(upa.panel_id::text ORDER BY upa.panel_id), '{}')
-			    FROM user_panel_accounts upa
+			  AND NOT EXISTS (
+			    SELECT 1 FROM user_panel_accounts upa
 			    WHERE upa.sub_user_id = su.id AND upa.is_active = TRUE
-			  ) = (
-			    SELECT COALESCE(array_agg(x::text ORDER BY x::text), '{}')
-			    FROM unnest($2::text[]) AS x
+			      AND NOT (upa.panel_id = ANY($2::uuid[]))
 			  )
-		`, id, oldPanelIDs)
+		`, id, req.PanelIDs)
 	}
 
 	h.syncSvc.InvalidateGroupSubCache(r.Context(), id)
