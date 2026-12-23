@@ -195,65 +195,32 @@
           </div>
         </section>
 
-        <!-- Usage Report Card -->
-        <section class="soft-card rounded-[24px] p-4 space-y-3.5">
-          <div class="flex items-center justify-between gap-2">
-            <h2 class="text-sm font-extrabold text-slate-900">گزارش مصرف</h2>
-            <div class="inline-flex items-center rounded-xl bg-slate-100 p-1">
-              <button type="button" onclick="this.className='rounded-lg px-3 py-1 text-[11px] font-bold bg-white text-emerald-600 shadow-xs'; this.nextElementSibling.className='rounded-lg px-3 py-1 text-[11px] font-bold text-slate-500'" class="rounded-lg px-3 py-1 text-[11px] font-bold bg-white text-emerald-600 shadow-xs">۷ روزه</button>
-              <button type="button" onclick="this.className='rounded-lg px-3 py-1 text-[11px] font-bold bg-white text-emerald-600 shadow-xs'; this.previousElementSibling.className='rounded-lg px-3 py-1 text-[11px] font-bold text-slate-500'" class="rounded-lg px-3 py-1 text-[11px] font-bold text-slate-500">۳۰ روزه</button>
+        <!-- 2. Active Users & Remaining Traffic KPI Cards -->
+        <section class="grid grid-cols-2 gap-3">
+          <div class="soft-card rounded-2xl p-4 space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] font-medium text-slate-500">
+              <span>کاربران فعال</span>
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
             </div>
+            <p class="text-2xl font-extrabold text-slate-900 tabular-nums">۲۴</p>
+            <p class="text-[10.5px] text-slate-400 tabular-nums">
+              کل کاربران: <strong class="text-slate-600">۲۸</strong> • آنلاین: <strong class="text-emerald-600">۹</strong>
+            </p>
           </div>
 
-          <div class="grid grid-cols-2 gap-3 tabular-nums">
-            <div class="space-y-0.5 text-right">
-              <div class="text-[11px] text-slate-400">حجم مصرفی</div>
-              <div class="text-sm font-extrabold text-slate-900">۰ گیگابایت</div>
+          <div class="soft-card rounded-2xl p-4 space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] font-medium text-slate-500">
+              <span>ترافیک مانده</span>
+              <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
             </div>
-            <div class="space-y-0.5 text-left">
-              <div class="text-[11px] text-slate-400">هزینه مصرف</div>
-              <div class="text-sm font-extrabold text-slate-900">۰ تومان</div>
-            </div>
-          </div>
-
-          <div class="space-y-1.5 pt-1">
-            <div class="relative h-16 w-full">
-              <svg viewBox="0 0 320 64" class="h-full w-full overflow-visible" preserveAspectRatio="none">
-                <line x1="0" y1="10" x2="320" y2="10" stroke="#e2e8f0" stroke-dasharray="3 4" stroke-width="1" />
-                <line x1="0" y1="32" x2="320" y2="32" stroke="#e2e8f0" stroke-dasharray="3 4" stroke-width="1" />
-                <line x1="0" y1="54" x2="320" y2="54" stroke="#e2e8f0" stroke-dasharray="3 4" stroke-width="1" />
-                <line x1="8" y1="54" x2="312" y2="54" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" />
-                <circle cx="312" cy="54" r="7" fill="#10b981" opacity="0.2" />
-                <circle cx="312" cy="54" r="3.5" fill="#10b981" />
-              </svg>
-            </div>
-            <div class="flex items-center justify-between text-[10px] text-slate-400">
-              <span>سه‌شنبه</span><span>دوشنبه</span><span>یکشنبه</span><span>شنبه</span><span>جمعه</span><span>پنج‌شنبه</span><span>چهارشنبه</span>
-            </div>
-          </div>
-
-          <div class="flex items-center justify-between border-t border-slate-100 pt-2.5 text-[11px] tabular-nums">
-            <span class="text-slate-400">تعرفه هر گیگابایت</span>
-            <strong class="text-slate-800">۱۵,۰۰۰ تومان</strong>
+            <p class="text-2xl font-extrabold text-indigo-700 tabular-nums">۳۷۵.۵ <span class="text-xs font-semibold">گیگ</span></p>
+            <p class="text-[10.5px] text-slate-400 tabular-nums">
+              کل ترافیک: <strong class="text-slate-600">۵۰۰ گیگ</strong>
+            </p>
           </div>
         </section>
 
-        <!-- Recent Transactions Card -->
-        <section class="soft-card rounded-[24px] p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-extrabold text-slate-900">تراکنش‌های اخیر</h2>
-            <button type="button" onclick="goPage('wallet')" class="inline-flex items-center gap-0.5 text-xs font-bold text-emerald-600 hover:text-emerald-700 transition">
-              <span>مشاهده همه</span>
-              <span>‹</span>
-            </button>
-          </div>
-          <div class="py-5 flex flex-col items-center justify-center gap-2 text-center">
-            <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">🧾</div>
-            <p class="text-xs font-semibold text-slate-600">تراکنشی در این بخش ندارید</p>
-          </div>
-        </section>
-
-        <!-- Quick Sale (15 Seconds) Card — Simple for Mobile Shop Owners -->
+        <!-- 3. Quick Create User Card -->
         <section id="quickSaleCard" class="soft-card rounded-[24px] p-4 space-y-3 border-indigo-100">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
@@ -299,28 +266,78 @@
           </div>
         </section>
 
-        <!-- 2 Updated KPI Cards (Users Active + Remaining Traffic) -->
-        <section class="grid grid-cols-2 gap-3">
-          <div class="soft-card rounded-2xl p-4 space-y-1.5">
-            <div class="flex items-center justify-between text-[11px] font-medium text-slate-500">
-              <span>کاربران فعال</span>
-              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        <!-- 4. Usage Report Card -->
+        <section class="soft-card rounded-[24px] p-4 space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-extrabold text-slate-900">گزارش مصرف</h2>
+            <div class="inline-flex items-center rounded-xl bg-slate-100 p-1">
+              <button type="button" onclick="this.className='rounded-lg px-3 py-1 text-[11px] font-bold bg-white text-emerald-600 shadow-xs'; this.nextElementSibling.className='rounded-lg px-3 py-1 text-[11px] font-bold text-slate-500'" class="rounded-lg px-3 py-1 text-[11px] font-bold bg-white text-emerald-600 shadow-xs">۷ روزه</button>
+              <button type="button" onclick="this.className='rounded-lg px-3 py-1 text-[11px] font-bold bg-white text-emerald-600 shadow-xs'; this.previousElementSibling.className='rounded-lg px-3 py-1 text-[11px] font-bold text-slate-500'" class="rounded-lg px-3 py-1 text-[11px] font-bold text-slate-500">۳۰ روزه</button>
             </div>
-            <p class="text-2xl font-extrabold text-slate-900 tabular-nums">۲۴</p>
-            <p class="text-[10.5px] text-slate-400 tabular-nums">
-              کل کاربران: <strong class="text-slate-600">۲۸</strong> • آنلاین: <strong class="text-emerald-600">۹</strong>
-            </p>
           </div>
 
-          <div class="soft-card rounded-2xl p-4 space-y-1.5">
-            <div class="flex items-center justify-between text-[11px] font-medium text-slate-500">
-              <span>ترافیک مانده</span>
-              <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+          <div class="grid grid-cols-2 gap-3 tabular-nums">
+            <div class="space-y-0.5 text-right">
+              <div class="text-[11px] text-slate-400">حجم مصرفی</div>
+              <div class="text-sm font-extrabold text-slate-900">۰ گیگابایت</div>
             </div>
-            <p class="text-2xl font-extrabold text-indigo-700 tabular-nums">۳۷۵.۵ <span class="text-xs font-semibold">گیگ</span></p>
-            <p class="text-[10.5px] text-slate-400 tabular-nums">
-              کل ترافیک: <strong class="text-slate-600">۵۰۰ گیگ</strong>
-            </p>
+            <div class="space-y-0.5 text-left">
+              <div class="text-[11px] text-slate-400">هزینه مصرف</div>
+              <div class="text-sm font-extrabold text-slate-900">۰ تومان</div>
+            </div>
+          </div>
+
+          <div class="space-y-1.5 pt-1">
+            <div class="relative h-16 w-full">
+              <svg viewBox="0 0 320 64" class="h-full w-full overflow-visible" preserveAspectRatio="none">
+                <line x1="0" y1="10" x2="320" y2="10" stroke="#e2e8f0" stroke-dasharray="3 4" stroke-width="1" />
+                <line x1="0" y1="32" x2="320" y2="32" stroke="#e2e8f0" stroke-dasharray="3 4" stroke-width="1" />
+                <line x1="0" y1="54" x2="320" y2="54" stroke="#e2e8f0" stroke-dasharray="3 4" stroke-width="1" />
+                <line x1="8" y1="54" x2="312" y2="54" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" />
+                <circle cx="312" cy="54" r="7" fill="#10b981" opacity="0.2" />
+                <circle cx="312" cy="54" r="3.5" fill="#10b981" />
+              </svg>
+            </div>
+            <div class="flex items-center justify-between text-[10px] text-slate-400">
+              <span>سه‌شنبه</span><span>دوشنبه</span><span>یکشنبه</span><span>شنبه</span><span>جمعه</span><span>پنج‌شنبه</span><span>چهارشنبه</span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between border-t border-slate-100 pt-2.5 text-[11px] tabular-nums">
+            <span class="text-slate-400">تعرفه هر گیگابایت</span>
+            <strong class="text-slate-800">۱۵,۰۰۰ تومان</strong>
+          </div>
+        </section>
+
+        <!-- 5. Recent Transactions + Topup Requests Split Card -->
+        <section class="soft-card rounded-[24px] p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="inline-flex items-center rounded-xl bg-slate-100 p-1 text-[11px]">
+              <button type="button" onclick="document.getElementById('homeTxBody').classList.remove('hidden'); document.getElementById('homeTopupBody').classList.add('hidden'); this.className='rounded-lg px-3 py-1 font-bold bg-white text-indigo-700 shadow-xs'; this.nextElementSibling.className='rounded-lg px-3 py-1 font-semibold text-slate-500'" class="rounded-lg px-3 py-1 font-bold bg-white text-indigo-700 shadow-xs">تراکنش‌های اخیر</button>
+              <button type="button" onclick="document.getElementById('homeTopupBody').classList.remove('hidden'); document.getElementById('homeTxBody').classList.add('hidden'); this.className='rounded-lg px-3 py-1 font-bold bg-white text-indigo-700 shadow-xs'; this.previousElementSibling.className='rounded-lg px-3 py-1 font-semibold text-slate-500'" class="rounded-lg px-3 py-1 font-semibold text-slate-500">درخواست‌های شارژ</button>
+            </div>
+            <button type="button" onclick="goPage('wallet')" class="inline-flex items-center gap-0.5 text-[11px] font-bold text-emerald-600 hover:text-emerald-700 transition">
+              <span>مشاهده همه</span>
+              <span>‹</span>
+            </button>
+          </div>
+
+          <div id="homeTxBody" class="py-4 flex flex-col items-center justify-center gap-2 text-center">
+            <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-base">🧾</div>
+            <p class="text-xs font-semibold text-slate-600">تراکنشی در این بخش ندارید</p>
+          </div>
+
+          <div id="homeTopupBody" class="hidden space-y-2">
+            <div class="flex items-center justify-between rounded-xl bg-[#F8FAFC] border border-slate-100 px-3 py-2.5 text-xs">
+              <div>
+                <p class="font-bold text-slate-800">کارت به کارت</p>
+                <p class="text-[10px] text-slate-400">امروز • پیگیری ۴۸۲۱</p>
+              </div>
+              <div class="text-left tabular-nums">
+                <div class="font-extrabold text-slate-900">۵۰۰,۰۰۰ ت</div>
+                <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[9.5px] font-bold text-emerald-700">تایید شده</span>
+              </div>
+            </div>
           </div>
         </section>
 
