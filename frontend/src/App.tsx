@@ -1713,13 +1713,13 @@ export default function App() {
                   <RefreshCw className={`h-3.5 w-3.5 ${refreshingUsers ? 'animate-spin' : ''}`} />
                 </button>
               </div>
-              <div className="grid grid-cols-5 gap-1">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {[
                   { k: 'all', l: 'همه', dot: 'bg-slate-400', c: users.length },
                   { k: 'active', l: 'فعال', dot: 'bg-emerald-500', c: users.filter((u) => u.status === 'active').length },
-                  { k: 'limited', l: 'بی‌حجم', dot: 'bg-rose-500', c: users.filter((u) => u.status === 'limited').length },
+                  { k: 'limited', l: 'اتمام حجم', dot: 'bg-rose-500', c: users.filter((u) => u.status === 'limited').length },
                   { k: 'expired', l: 'منقضی', dot: 'bg-amber-500', c: users.filter((u) => u.status === 'expired').length },
-                  { k: 'disabled', l: 'خاموش', dot: 'bg-slate-500', c: users.filter((u) => u.status === 'disabled').length },
+                  { k: 'disabled', l: 'غیرفعال', dot: 'bg-slate-500', c: users.filter((u) => u.status === 'disabled').length },
                 ].map((st) => {
                   const active = userStatusFilter === st.k;
                   return (
@@ -1727,15 +1727,15 @@ export default function App() {
                       key={st.k}
                       type="button"
                       onClick={() => setUserStatusFilter(st.k as typeof userStatusFilter)}
-                      className={`flex items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[9.5px] font-bold transition active:scale-95 tabular-nums ${
+                      className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[10.5px] font-bold transition active:scale-95 tabular-nums ${
                         active
                           ? 'mp-btn-primary text-white shadow-xs'
                           : 'bg-[#F8FAFC] dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100'
                       }`}
                     >
                       <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${active ? 'bg-white' : st.dot}`} />
-                      <span className="truncate">{st.l}</span>
-                      <span className={`rounded px-1 text-[8.5px] shrink-0 ${active ? 'bg-white/20 text-white' : 'bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}>
+                      <span>{st.l}</span>
+                      <span className={`rounded px-1 text-[9px] shrink-0 ${active ? 'bg-white/20 text-white' : 'bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}>
                         {toFaDigits(st.c)}
                       </span>
                     </button>
