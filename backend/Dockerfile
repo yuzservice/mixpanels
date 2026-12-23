@@ -4,11 +4,14 @@ WORKDIR /app
 ENV GOPROXY=https://proxy.golang.org,https://goproxy.io,direct
 RUN apk add --no-cache git ca-certificates
 
-COPY go.mod ./
-RUN go mod download || true
+COPY go.mod go.sum* ./
+RUN --mount=type=cache,target=/go/pkg/mod \
+    go mod download || true
 
 COPY . .
-RUN go mod tidy && CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /mixpanels-server ./cmd/server
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    go mod tidy && CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /mixpanels-server ./cmd/server
 
 FROM alpine:3.21
 WORKDIR /app

@@ -38,20 +38,28 @@ case "${1:-help}" in
     fi
 
     SERVICES=()
-    if [[ -z "$OLD_HEAD" ]] || echo "$CHANGED" | grep -qE '^backend/'; then
-      SERVICES+=(backend)
-    fi
-    if [[ -z "$OLD_HEAD" ]] || echo "$CHANGED" | grep -qE '^frontend/'; then
-      SERVICES+=(frontend)
+    if [[ -n "${2:-}" ]]; then
+      SERVICES=("${@:2}")
+    else
+      if [[ -z "$OLD_HEAD" ]] || echo "$CHANGED" | grep -qE '^backend/'; then
+        SERVICES+=(backend)
+      fi
+      if [[ -z "$OLD_HEAD" ]] || echo "$CHANGED" | grep -qE '^frontend/'; then
+        SERVICES+=(frontend)
+      fi
     fi
 
     export DOCKER_BUILDKIT=1
+    export COMPOSE_DOCKER_CLI_BUILD=1
     if [[ ${#SERVICES[@]} -gt 0 ]]; then
       echo "==> Incrementally rebuilding changed services: ${SERVICES[*]}..."
-      docker compose "${COMPOSE_ARGS[@]}" up -d --build "${SERVICES[@]}"
-    else
-      echo "==> No backend/frontend code changes detected; skipping image rebuild."
+      docker compose "${COMPOSE_ARGS[@]}" build "${SERVICES[@]}"
+      docker compose "${COMPOSE_ARGS[@]}" up -d --no-deps "${SERVICES[@]}"
+    elif echo "$CHANGED" | grep -qE '^(docker-compose\.yml|Caddyfile|\.env)'; then
+      echo "==> Compose/Caddy config changed; syncing containers..."
       docker compose "${COMPOSE_ARGS[@]}" up -d --remove-orphans
+    else
+      echo "==> No backend/frontend/config changes detected; skipping Docker rebuild."
     fi
     echo "==> MixPanels updated!"
     ;;
