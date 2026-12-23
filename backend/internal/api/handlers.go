@@ -336,7 +336,7 @@ func (h *Handler) UpdatePanel(w http.ResponseWriter, r *http.Request) {
 		_, err = h.pool.Exec(r.Context(), `
 			UPDATE panels
 			SET name = $1, panel_type = $2, base_url = $3, auth_type = $4, encrypted_credentials = $5,
-			    price_per_gb = $6, is_active = $7, panel_options = $8, updated_at = NOW()
+			    price_per_gb = $6, is_active = $7, panel_options = COALESCE(panel_options, '{}'::jsonb) || $8::jsonb, updated_at = NOW()
 			WHERE id = $9
 		`, req.Name, req.PanelType, strings.TrimRight(req.BaseURL, "/"), req.AuthType, encCreds, req.PricePerGB, req.IsActive, optsJSON, id)
 		if err != nil {
@@ -347,7 +347,7 @@ func (h *Handler) UpdatePanel(w http.ResponseWriter, r *http.Request) {
 		_, err := h.pool.Exec(r.Context(), `
 			UPDATE panels
 			SET name = $1, panel_type = $2, base_url = $3, auth_type = $4,
-			    price_per_gb = $5, is_active = $6, panel_options = $7, updated_at = NOW()
+			    price_per_gb = $5, is_active = $6, panel_options = COALESCE(panel_options, '{}'::jsonb) || $7::jsonb, updated_at = NOW()
 			WHERE id = $8
 		`, req.Name, req.PanelType, strings.TrimRight(req.BaseURL, "/"), req.AuthType, req.PricePerGB, req.IsActive, optsJSON, id)
 		if err != nil {

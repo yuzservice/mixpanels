@@ -314,6 +314,7 @@ sudo docker exec mixpanels-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRE
   - **Auto-Bind `telegram_id` on Mini App Login & Registration (`auth_marketplace_handlers.go`, `App.tsx`, `client.ts`):** When logging in or registering from inside Telegram Mini App (`init_data`), `Login` and `Register` verify `init_data` and automatically bind `telegram_id` (and `telegram_username`) to the account, so subsequent `OPEN` taps log in seamlessly while still blocking unknown unregistered Telegram users.
   - **Delete User Button & Confirmation Modal (`App.tsx`):** Added a compact `Trash2` delete icon button to mobile and desktop Users rows (`setDeletingUser`), opening a confirmation sheet (`بله، حذف شود` / `انصراف`) before calling `api.deleteUser`.
   - **Read-Only Recommended Groups for Resellers (`SupplierMarketplace.tsx`):** Hid Edit and Delete buttons on `is_recommended` SuperAdmin groups for non-superadmin users and added a `پیشنهادی` badge (matching backend `owner_id` enforcement).
+  - **Preserve & Enforce `hidden_configs` (`handlers.go`, `hosts_handlers.go`):** Merged `panel_options` JSONB on `UpdatePanel` (`COALESCE(panel_options, '{}'::jsonb) || $n::jsonb`) so editing a panel no longer wipes `hidden_configs`, and filtered `hidden_configs` in `ListResellerHosts` so SuperAdmin-hidden configs stay hidden on the Reseller Configs page too.
 
 ---
 

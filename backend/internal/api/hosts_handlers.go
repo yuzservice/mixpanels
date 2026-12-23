@@ -61,7 +61,7 @@ func (h *Handler) ListResellerHosts(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rows, err := h.pool.Query(r.Context(), `
-		SELECT p.id::text, p.name, a.name, p.cached_configs
+		SELECT p.id::text, p.name, a.name, p.cached_configs, COALESCE(p.panel_options, '{}'::jsonb)
 		FROM panels p
 		JOIN accounts a ON a.id = p.supplier_id
 		WHERE p.is_active = TRUE
@@ -77,13 +77,26 @@ func (h *Handler) ListResellerHosts(w http.ResponseWriter, r *http.Request) {
 	idx := 0
 	for rows.Next() {
 		var pid, pname, sname string
-		var raw json.RawMessage
-		if rows.Scan(&pid, &pname, &sname, &raw) != nil {
+		var raw, optsRaw json.RawMessage
+		if rows.Scan(&pid, &pname, &sname, &raw, &optsRaw) != nil {
 			continue
+		}
+		var opts struct {
+			HiddenConfigs []string `json:"hidden_configs"`
+		}
+		_ = json.Unmarshal(optsRaw, &opts)
+		hiddenSet := make(map[string]bool, len(opts.HiddenConfigs))
+		for _, hc := range opts.HiddenConfigs {
+			if t := strings.TrimSpace(hc); t != "" {
+				hiddenSet[t] = true
+			}
 		}
 		var cfgs []service.CachedConfig
 		_ = json.Unmarshal(raw, &cfgs)
 		for _, c := range cfgs {
+			if hiddenSet[strings.TrimSpace(c.Remark)] {
+				continue
+			}
 			key := pid + "|" + c.Remark
 			item := ResellerHostItem{
 				PanelID:        pid,
