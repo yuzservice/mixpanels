@@ -7,7 +7,7 @@ interface Props {
   me: WalletAccount;
   panels: Panel[];
   panelGroups: PanelGroup[];
-  onNotify: (type: 'ok' | 'err', msg: string) => void;
+  onNotify: (type: 'ok' | 'err' | 'warn', msg: string) => void;
   onRefresh: () => void;
 }
 
@@ -57,6 +57,7 @@ export default function SupplierMarketplace({ panels, panelGroups, onNotify, onR
   const [editingGroup, setEditingGroup] = useState<PanelGroup | null>(null);
   const [editGroupName, setEditGroupName] = useState('');
   const [editGroupPanelIds, setEditGroupPanelIds] = useState<string[]>([]);
+  const [groupSyncCooldownUntil, setGroupSyncCooldownUntil] = useState<number>(0);
 
   const panelMap = useMemo(() => {
     const m = new Map<string, Panel>();
@@ -130,18 +131,24 @@ export default function SupplierMarketplace({ panels, panelGroups, onNotify, onR
   const handleSaveEditGroup = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingGroup) return;
+    if (Date.now() < groupSyncCooldownUntil) {
+      const waitSec = Math.ceil((groupSyncCooldownUntil - Date.now()) / 1000);
+      onNotify('warn', `همگام‌سازی قبلی گروه در حال انجام است؛ لطفاً ${toFaDigits(waitSec)} ثانیه صبر کنید.`);
+      return;
+    }
     if (!editGroupName.trim() || editGroupPanelIds.length === 0) {
       onNotify('err', 'نام گروه و حداقل یک تامین‌کننده الزامی است');
       return;
     }
     try {
+      setGroupSyncCooldownUntil(Date.now() + 20000);
       await api.updatePanelGroup(editingGroup.id, {
         name: editGroupName.trim(),
         color: editingGroup.color || '#4f46e5',
         panel_ids: editGroupPanelIds,
       });
       setEditingGroup(null);
-      onNotify('ok', 'تغییرات گروه ذخیره شد.');
+      onNotify('ok', 'تغییرات گروه ذخیره شد و در پس‌زمینه روی کاربران اعمال می‌شود.');
       onRefresh();
     } catch (err: unknown) {
       onNotify('err', err instanceof Error ? err.message : 'خطا در ویرایش گروه');

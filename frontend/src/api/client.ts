@@ -381,6 +381,12 @@ export const api = {
   adminListAccounts: () => req<WalletAccount[]>('/api/admin/accounts').then((d) => d || []),
   adminUpdateAccount: (id: string, payload: { negative_grace_limit: number; is_active: boolean }) =>
     req('/api/admin/accounts/' + id, { method: 'PUT', body: JSON.stringify(payload) }),
+  adminListSyncErrors: () =>
+    req<{
+      sync_errors: Array<{ id: string; sub_user_id: string; username: string; panel_name: string; panel_type: string; sync_error: string; updated_at: string }>;
+      bulk_jobs: Array<{ id: string; action: string; status: string; total_count: number; done_count: number; error_count: number; created_at: string }>;
+    }>('/api/admin/sync-errors'),
+  adminRetryUserSync: (userId: string) => req('/api/admin/sync-errors/' + userId + '/retry', { method: 'POST' }),
   adminCreateTier: (payload: unknown) => req('/api/admin/tiers', { method: 'POST', body: JSON.stringify(payload) }),
   adminDeleteTier: (id: string) => req('/api/admin/tiers/' + id, { method: 'DELETE' }),
   adminCreateCampaign: (payload: unknown) => req('/api/admin/campaigns', { method: 'POST', body: JSON.stringify(payload) }),

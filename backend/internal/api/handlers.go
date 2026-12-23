@@ -160,6 +160,8 @@ func NewRouter(
 
 			r.Get("/admin/accounts", h.AdminListAccounts)
 			r.Put("/admin/accounts/{id}", h.AdminUpdateAccount)
+			r.Get("/admin/sync-errors", h.AdminListSyncErrors)
+			r.Post("/admin/sync-errors/{id}/retry", h.AdminRetryUserSync)
 			r.Put("/admin/accounts/{id}/reseller-group", h.AdminAssignResellerGroup)
 			r.Get("/admin/reseller-groups", h.AdminListResellerGroups)
 			r.Post("/admin/reseller-groups", h.AdminCreateResellerGroup)
@@ -796,6 +798,84 @@ func (h *Handler) DeletePanelGroup(w http.ResponseWriter, r *http.Request) {
 		_, _ = h.pool.Exec(r.Context(), `DELETE FROM panel_groups WHERE id = $1`, id)
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"deleted": id})
+}
+
+func (h *Handler) AdminListSyncErrors(w http.ResponseWriter, r *http.Request) {
+	if !auth.HasRole(r.Context(), "superadmin") {
+		writeError(w, http.StatusForbidden, "superadmin only")
+		return
+	}
+	type syncErrItem struct {
+		ID        string    `json:"id"`
+		SubUserID string    `json:"sub_user_id"`
+		Username  string    `json:"username"`
+		PanelName string    `json:"panel_name"`
+		PanelType string    `json:"panel_type"`
+		SyncError string    `json:"sync_error"`
+		UpdatedAt time.Time `json:"updated_at"`
+	}
+	type bulkJobItem struct {
+		ID         string    `json:"id"`
+		Action     string    `json:"action"`
+		Status     string    `json:"status"`
+		TotalCount int       `json:"total_count"`
+		DoneCount  int       `json:"done_count"`
+		ErrorCount int       `json:"error_count"`
+		CreatedAt  time.Time `json:"created_at"`
+	}
+	var syncErrors []syncErrItem
+	rows, err := h.pool.Query(r.Context(), `
+		SELECT upa.id::text, upa.sub_user_id::text, su.username, p.name, p.panel_type, COALESCE(upa.sync_error, ''), upa.updated_at
+		FROM user_panel_accounts upa
+		JOIN sub_users su ON su.id = upa.sub_user_id
+		JOIN panels p ON p.id = upa.panel_id
+		WHERE upa.sync_status = 'error' AND upa.is_active = TRUE
+		ORDER BY upa.updated_at DESC
+		LIMIT 30
+	`)
+	if err == nil {
+		for rows.Next() {
+			var it syncErrItem
+			if rows.Scan(&it.ID, &it.SubUserID, &it.Username, &it.PanelName, &it.PanelType, &it.SyncError, &it.UpdatedAt) == nil {
+				syncErrors = append(syncErrors, it)
+			}
+		}
+		rows.Close()
+	}
+	var bulkJobs []bulkJobItem
+	bRows, berr := h.pool.Query(r.Context(), `
+		SELECT id::text, action, status, total_count, done_count, error_count, created_at
+		FROM bulk_jobs
+		ORDER BY created_at DESC
+		LIMIT 15
+	`)
+	if berr == nil {
+		for bRows.Next() {
+			var bj bulkJobItem
+			if bRows.Scan(&bj.ID, &bj.Action, &bj.Status, &bj.TotalCount, &bj.DoneCount, &bj.ErrorCount, &bj.CreatedAt) == nil {
+				bulkJobs = append(bulkJobs, bj)
+			}
+		}
+		bRows.Close()
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"sync_errors": syncErrors,
+		"bulk_jobs":   bulkJobs,
+	})
+}
+
+func (h *Handler) AdminRetryUserSync(w http.ResponseWriter, r *http.Request) {
+	if !auth.HasRole(r.Context(), "superadmin") {
+		writeError(w, http.StatusForbidden, "superadmin only")
+		return
+	}
+	userID := chi.URLParam(r, "id")
+	user, err := h.syncSvc.SyncUserTraffic(r.Context(), userID)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, user)
 }
 
 func (h *Handler) BulkUsers(w http.ResponseWriter, r *http.Request) {

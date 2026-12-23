@@ -37,6 +37,9 @@ type SyncService struct {
 
 	provMu    sync.RWMutex
 	provCache map[string]cachedProviderEntry
+
+	groupSyncMu  sync.Mutex
+	groupSyncing map[string]bool
 }
 
 func NewSyncService(
@@ -1093,8 +1096,24 @@ func (s *SyncService) SyncPanelGroupUsers(ctx context.Context, panelGroupID stri
 	if len(newPanelIDs) == 0 {
 		return
 	}
-	userIDs := make(map[string]bool)
 
+	s.groupSyncMu.Lock()
+	if s.groupSyncing == nil {
+		s.groupSyncing = make(map[string]bool)
+	}
+	if s.groupSyncing[panelGroupID] {
+		s.groupSyncMu.Unlock()
+		return
+	}
+	s.groupSyncing[panelGroupID] = true
+	s.groupSyncMu.Unlock()
+	defer func() {
+		s.groupSyncMu.Lock()
+		delete(s.groupSyncing, panelGroupID)
+		s.groupSyncMu.Unlock()
+	}()
+
+	userIDs := make(map[string]bool)
 	rows, err := s.pool.Query(ctx, `SELECT id::text FROM sub_users WHERE panel_group_id = $1`, panelGroupID)
 	if err == nil {
 		for rows.Next() {
@@ -1107,7 +1126,6 @@ func (s *SyncService) SyncPanelGroupUsers(ctx context.Context, panelGroupID stri
 	}
 
 	// Fallback for legacy users created before panel_group_id column existed:
-	// match users of the same reseller whose active panels match oldPanelIDs
 	if ownerID != "" && len(oldPanelIDs) > 0 {
 		oldSet := make(map[string]bool, len(oldPanelIDs))
 		for _, pid := range oldPanelIDs {
@@ -1142,22 +1160,85 @@ func (s *SyncService) SyncPanelGroupUsers(ctx context.Context, panelGroupID stri
 		}
 	}
 
-	for uid := range userIDs {
-		u, uerr := s.GetSubUser(ctx, uid)
-		if uerr != nil {
-			continue
-		}
-		_, _ = s.UpdateMultiPanelUser(ctx, uid, UpdateMultiPanelUserInput{
-			GroupID:        u.GroupID,
-			DataLimitBytes: u.DataLimitBytes,
-			ExpireAt:       u.ExpireAt,
-			IPLimit:        u.IPLimit,
-			Status:         u.Status,
-			Note:           u.Note,
-			SyncPanels:     true,
-			PanelIDs:       newPanelIDs,
-		})
+	if len(userIDs) == 0 {
+		return
 	}
+
+	uidList := make([]string, 0, len(userIDs))
+	for uid := range userIDs {
+		uidList = append(uidList, uid)
+	}
+	newSet := make(map[string]bool, len(newPanelIDs))
+	for _, pid := range newPanelIDs {
+		newSet[pid] = true
+	}
+
+	// 1. Instant DB + Sub-Cache update: deactivate any active panel_account NOT in newPanelIDs
+	tokRows, terr := s.pool.Query(ctx, `
+		UPDATE user_panel_accounts upa
+		SET is_active = FALSE, updated_at = NOW()
+		FROM sub_users su
+		WHERE upa.sub_user_id = su.id
+		  AND su.id = ANY($1::uuid[])
+		  AND upa.is_active = TRUE
+		  AND NOT (upa.panel_id = ANY($2::uuid[]))
+		RETURNING su.sub_token
+	`, uidList, newPanelIDs)
+	if terr == nil {
+		for tokRows.Next() {
+			var tok string
+			if tokRows.Scan(&tok) == nil && tok != "" {
+				s.invalidateSubCache(ctx, tok)
+			}
+		}
+		tokRows.Close()
+	}
+
+	// 2. Throttled remote sync (max 3 concurrent workers + 100ms pacing to prevent 429/DDoS)
+	sem := make(chan struct{}, 3)
+	var wg sync.WaitGroup
+	for _, uid := range uidList {
+		wg.Add(1)
+		go func(userID string) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() {
+				time.Sleep(100 * time.Millisecond)
+				<-sem
+			}()
+
+			u, uerr := s.GetSubUser(ctx, userID)
+			if uerr != nil {
+				return
+			}
+			existing := make(map[string]models.UserPanelAccount)
+			for _, a := range u.PanelAccounts {
+				existing[a.PanelID] = a
+				// Soft-disable removed panels on remote (no immediate hard delete so re-enabling is instant)
+				if !newSet[a.PanelID] && a.RemoteUserID != "" {
+					if prov, _, perr := s.LoadProvider(ctx, a.PanelID); perr == nil {
+						_ = prov.SetUserEnabled(ctx, a.RemoteUserID, a.InboundID, false)
+					}
+				}
+			}
+			// Enable existing or create new panel accounts for newPanelIDs
+			for _, pid := range newPanelIDs {
+				acc, has := existing[pid]
+				if has && acc.RemoteUserID != "" {
+					if !acc.IsActive {
+						_, _ = s.pool.Exec(ctx, `UPDATE user_panel_accounts SET is_active = TRUE, updated_at = NOW() WHERE id = $1`, acc.ID)
+						if prov, _, perr := s.LoadProvider(ctx, pid); perr == nil {
+							_ = prov.SetUserEnabled(ctx, acc.RemoteUserID, acc.InboundID, u.Status == "active")
+						}
+					}
+				} else {
+					_ = s.createOnSinglePanel(ctx, *u, pid, 0, nil)
+				}
+			}
+			s.invalidateSubCache(ctx, u.SubToken)
+		}(uid)
+	}
+	wg.Wait()
 }
 
 func (s *SyncService) DisableUserEverywhere(ctx context.Context, userID, newStatus string) error {

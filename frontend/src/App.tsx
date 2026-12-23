@@ -238,7 +238,9 @@ export default function App() {
   const [showManualPanels, setShowManualPanels] = useState(false);
   const [showEditManualPanels, setShowEditManualPanels] = useState(false);
   const [pgIsRecommended, setPgIsRecommended] = useState(false);
-  const [banner, setBanner] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
+  const [banner, setBanner] = useState<{ type: 'ok' | 'err' | 'warn'; msg: string } | null>(null);
+  const [adminSyncErrors, setAdminSyncErrors] = useState<Array<{ id: string; sub_user_id: string; username: string; panel_name: string; panel_type: string; sync_error: string; updated_at: string }>>([]);
+  const [adminBulkJobs, setAdminBulkJobs] = useState<Array<{ id: string; action: string; status: string; total_count: number; done_count: number; error_count: number; created_at: string }>>([]);
 
   // Admin forms
   const [tRole, setTRole] = useState<'reseller' | 'supplier'>('reseller');
@@ -293,6 +295,7 @@ export default function App() {
   const [bulkGroupId, setBulkGroupId] = useState('');
   const [bulkDays, setBulkDays] = useState('30');
   const [bulkGB, setBulkGB] = useState('10');
+  const [bulkCooldownUntil, setBulkCooldownUntil] = useState<number>(0);
 
   // Wallet topup
   const [topupAmount, setTopupAmount] = useState('500000');
@@ -329,7 +332,7 @@ export default function App() {
   const [renewOnHold, setRenewOnHold] = useState(false);
   const [renewReserve, setRenewReserve] = useState(false);
 
-  const notify = (type: 'ok' | 'err', msg: string) => {
+  const notify = (type: 'ok' | 'err' | 'warn', msg: string) => {
     setBanner({ type, msg });
     setTimeout(() => setBanner(null), 5000);
   };
@@ -378,6 +381,10 @@ export default function App() {
           setTgSupportUrl(tgSet?.support_url || '');
           setTgMiniAppUrl(tgSet?.miniapp_url || '');
           setTgTokenMask(tgSet?.token_mask || '');
+        }).catch(() => {});
+        api.adminListSyncErrors().then((se) => {
+          setAdminSyncErrors(se?.sync_errors || []);
+          setAdminBulkJobs(se?.bulk_jobs || []);
         }).catch(() => {});
       }
     }, 50);
@@ -603,7 +610,13 @@ export default function App() {
 
   const handleBulkRun = async () => {
     if (selectedUserIds.length === 0) return;
+    if (Date.now() < bulkCooldownUntil) {
+      const waitSec = Math.ceil((bulkCooldownUntil - Date.now()) / 1000);
+      notify('warn', `عملیات دسته‌جمعی قبلی در حال پردازش است؛ لطفاً ${toFaDigits(waitSec)} ثانیه صبر کنید.`);
+      return;
+    }
     try {
+      setBulkCooldownUntil(Date.now() + 20000);
       const res = await api.bulkUsers({
         user_ids: selectedUserIds,
         action: bulkAction,
@@ -1282,6 +1295,8 @@ export default function App() {
             className={`fixed top-4 inset-x-4 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 z-[120] flex max-w-lg items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs sm:text-sm font-semibold shadow-2xl backdrop-blur ${
               banner.type === 'ok'
                 ? 'border-emerald-500/40 bg-emerald-950/95 text-emerald-200'
+                : banner.type === 'warn'
+                ? 'border-amber-500/45 bg-amber-950/95 text-amber-200'
                 : 'border-rose-500/40 bg-rose-950/95 text-rose-200'
             }`}
           >
@@ -2965,6 +2980,79 @@ export default function App() {
                   </div>
                 ))}
               </div>
+            </div>
+
+            {/* Lightweight Sync Errors & Bulk Jobs Monitor */}
+            <div className="rounded-2xl border border-amber-500/25 bg-slate-900/60 p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-base font-bold text-white">گزارش خطاهای سینک API و عملیات دسته‌جمعی</h3>
+                  <p className="text-xs font-light text-slate-400">نمایش ۳۰ خطای اخیر همگام‌سازی و ۱۵ عملیات دسته‌جمعی اخیر (بدون فشار روی دیتابیس)</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    api.adminListSyncErrors().then((se) => {
+                      setAdminSyncErrors(se?.sync_errors || []);
+                      setAdminBulkJobs(se?.bulk_jobs || []);
+                      notify('ok', 'لیست خطاها بروزرسانی شد.');
+                    }).catch(() => {})
+                  }
+                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-semibold hover:bg-slate-800"
+                >
+                  بروزرسانی
+                </button>
+              </div>
+
+              {adminSyncErrors.length === 0 ? (
+                <div className="rounded-xl bg-slate-950 p-3 text-xs text-emerald-400">
+                  در حال حاضر هیچ خطای سینکی ثبت نشده است.
+                </div>
+              ) : (
+                <div className="space-y-2 max-h-64 overflow-y-auto">
+                  {adminSyncErrors.map((se) => (
+                    <div key={se.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-500/25 bg-slate-950 px-3 py-2 text-xs">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span dir="ltr" className="font-bold text-white">{se.username}</span>
+                          <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-sky-300">{se.panel_name} ({se.panel_type})</span>
+                        </div>
+                        <div dir="ltr" className="text-[11px] text-rose-400 truncate mt-0.5 text-right">{se.sync_error || 'sync error'}</div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          api.adminRetryUserSync(se.sub_user_id)
+                            .then(() => {
+                              notify('ok', `سینک مجدد ${se.username} انجام شد.`);
+                              api.adminListSyncErrors().then((r) => setAdminSyncErrors(r?.sync_errors || [])).catch(() => {});
+                            })
+                            .catch((err) => notify('err', err instanceof Error ? err.message : 'خطا در سینک مجدد'))
+                        }
+                        className="rounded-lg bg-amber-600/25 text-amber-200 hover:bg-amber-600/40 px-2.5 py-1 text-[11px] font-bold shrink-0"
+                      >
+                        تلاش مجدد
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {adminBulkJobs.length > 0 && (
+                <div className="pt-2 border-t border-slate-800 space-y-1.5">
+                  <div className="text-xs font-bold text-slate-300">عملیات‌های دسته‌جمعی اخیر</div>
+                  <div className="grid gap-1.5 sm:grid-cols-2">
+                    {adminBulkJobs.map((bj) => (
+                      <div key={bj.id} className="flex items-center justify-between rounded-lg bg-slate-950 px-3 py-1.5 text-[11px] tabular-nums">
+                        <span className="font-semibold text-slate-200">{bj.action}</span>
+                        <span className="text-slate-400">
+                          انجام: {bj.done_count}/{bj.total_count} • خطا: <strong className={bj.error_count > 0 ? 'text-rose-400' : 'text-emerald-400'}>{bj.error_count}</strong>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}
