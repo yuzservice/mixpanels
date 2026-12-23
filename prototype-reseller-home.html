@@ -115,6 +115,11 @@
           </button>
         </div>
 
+        <!-- Page Intro Strip -->
+        <div class="rounded-xl bg-indigo-50/70 border border-indigo-100 px-3 py-2 text-[11px] text-indigo-900 truncate">
+          نمای کلی فروش، موجودی کیف پول و ساخت سریع اشتراک در یک نگاه.
+        </div>
+
         <!-- Unified Hero Card: Wallet + Important Announcement -->
         <section id="heroMultiCard" class="mp-wave-card relative rounded-[26px] p-5 text-white overflow-hidden">
           <svg class="absolute inset-0 w-full h-full opacity-20 pointer-events-none" viewBox="0 0 400 180" preserveAspectRatio="none">
@@ -254,8 +259,7 @@
             <div class="flex items-center gap-2">
               <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm font-black">⚡</span>
               <div>
-                <h2 class="text-xs font-extrabold text-slate-900">فروش سریع (۱۵ ثانیه‌ای)</h2>
-                <p class="text-[10.5px] text-slate-400">بدون نیاز به تنظیمات — لینک آماده با چند سرور</p>
+                <h2 class="text-xs font-extrabold text-slate-900">ساخت سریع کاربر</h2>
               </div>
             </div>
             <button type="button" onclick="openQuickStart()" class="rounded-lg bg-indigo-50 border border-indigo-100 px-2 py-1 text-[10px] font-bold text-indigo-700 hover:bg-indigo-100 transition shrink-0">
@@ -363,6 +367,17 @@
 
       <!-- ==================== PAGE 2: USERS ==================== -->
       <div id="page-users" class="page-view hidden space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base font-extrabold text-slate-900">مدیریت کاربران</h2>
+          <button type="button" onclick="openSectionTutorial('users')" class="shrink-0 inline-flex items-center gap-1.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-1.5 text-[11px] font-extrabold text-indigo-700 transition active:scale-95">
+            <span>▶</span>
+            <span>آموزش این بخش</span>
+          </button>
+        </div>
+        <div class="rounded-xl bg-indigo-50/70 border border-indigo-100 px-3 py-2 text-[11px] text-indigo-900 truncate">
+          مدیریت کاربران، مشاهده مصرف و تمدید یا ویرایش گروهی اشتراک‌ها.
+        </div>
+
         <!-- 1. Spacious & Polished 3-Card KPI Grid -->
         <div class="grid grid-cols-3 gap-2.5 tabular-nums">
           <div class="soft-card rounded-2xl p-3.5 flex flex-col justify-between space-y-2.5">
@@ -468,13 +483,16 @@
       </div>
 
       <!-- ==================== PAGE 3: SUPPLIERS MARKETPLACE ==================== -->
-      <div id="page-marketplace" class="page-view hidden space-y-4">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-base font-extrabold text-slate-900">تامین‌کننده‌ها و گروه‌بندی</h2>
-            <p class="text-[11px] text-slate-400">ساخت پکیج ضدقطعی با ترکیب پنل‌ها</p>
-          </div>
-          <button onclick="goPage('configs')" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">کانفینگ‌های من ←</button>
+      <div id="page-marketplace" class="page-view hidden space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base font-extrabold text-slate-900">تامین‌کننده‌ها و گروه‌بندی</h2>
+          <button type="button" onclick="openSectionTutorial('marketplace')" class="shrink-0 inline-flex items-center gap-1.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-1.5 text-[11px] font-extrabold text-indigo-700 transition active:scale-95">
+            <span>▶</span>
+            <span>آموزش این بخش</span>
+          </button>
+        </div>
+        <div class="rounded-xl bg-indigo-50/70 border border-indigo-100 px-3 py-2 text-[11px] text-indigo-900 truncate">
+          انتخاب پنل‌های تامین‌کننده و ساخت گروه‌های اختصاصی برای فروش.
         </div>
 
         <!-- Sub-tabs: Suppliers vs Created Groups -->
@@ -490,30 +508,6 @@
 
         <!-- SUB-VIEW 1: QUICK-START STYLE SUPPLIERS GROUP BUILDER -->
         <div id="mpViewSuppliers" class="soft-card rounded-[24px] p-4 space-y-3.5">
-          <!-- Always-Visible Tinted Intro Box -->
-          <div class="rounded-2xl bg-gradient-to-l from-indigo-50 via-sky-50/70 to-indigo-50/40 border border-indigo-100 p-3.5 space-y-2.5">
-            <div class="flex items-center gap-2">
-              <span class="w-6 h-6 rounded-lg bg-white border border-indigo-100 flex items-center justify-center text-xs shrink-0">✨</span>
-              <h3 class="text-xs font-extrabold text-indigo-950">انتخاب تامین‌کننده‌ها و ساخت گروه</h3>
-            </div>
-            <p id="mpAdminBannerText" class="text-[11px] font-medium text-indigo-900/90 leading-relaxed">
-              با تحلیل هوش مصنوعی، پنل‌ها و حتی لینک‌ها رو از بین تامین‌کننده‌ها گلچین کن و یه اشتراک اختصاصی تحویل کاربر بده.
-            </p>
-            <div class="space-y-1.5">
-              <div class="flex items-start gap-2 rounded-xl bg-white/85 border border-indigo-100/80 px-2.5 py-2">
-                <span class="text-xs leading-none mt-0.5 shrink-0">⚡</span>
-                <p class="text-[10.5px] text-slate-700 leading-relaxed">
-                  <strong class="text-indigo-800">کنترل لحظه‌ای:</strong> با هر لینک حال نکردی، یک‌کلیکه غیرفعالش کن.
-                </p>
-              </div>
-              <div class="flex items-start gap-2 rounded-xl bg-white/85 border border-indigo-100/80 px-2.5 py-2">
-                <span class="text-xs leading-none mt-0.5 shrink-0">🤖</span>
-                <p class="text-[10.5px] text-slate-700 leading-relaxed">
-                  <strong class="text-indigo-800">پایش ۲۴ ساعته با هوش مصنوعی:</strong> رتبه‌بندی خودکار قیمت، کیفیت و پینگ واقعی — تو فقط بهترین رو انتخاب کن!
-                </p>
-              </div>
-            </div>
-          </div>
 
           <div class="space-y-1.5">
             <label class="text-[11px] font-bold text-slate-700">نام گروه / پکیج شما</label>
@@ -552,10 +546,6 @@
 
         <!-- SUB-VIEW 2: CREATED GROUPS + EDIT -->
         <div id="mpViewGroups" class="hidden space-y-3">
-          <div class="rounded-xl bg-indigo-50/80 border border-indigo-100 px-3 py-2.5 flex items-start gap-2 text-[10.5px] text-indigo-900 leading-relaxed">
-            <span class="text-xs shrink-0 mt-0.5">🔓</span>
-            <p><strong>دیگه گیر هیچ پنل‌فروشی نیستی!</strong> با یک کلیک تامین‌کننده رو حذف کن؛ بدون اینکه مشتری متوجه بشه از ساب همه پاک می‌شه.</p>
-          </div>
           <div class="flex items-center justify-between">
             <p class="text-[11px] text-slate-500">هنگام ساخت کاربر جدید فقط این گروه‌ها نمایش داده می‌شوند</p>
             <button onclick="switchMpTab('suppliers')" class="text-xs font-bold text-indigo-600">+ گروه جدید</button>
@@ -565,12 +555,20 @@
       </div>
 
       <!-- ==================== PAGE 4: SUPPORT ==================== -->
-      <div id="page-support" class="page-view hidden space-y-4">
-        <h2 class="text-base font-extrabold text-slate-900">پشتیبانی و راهنما</h2>
+      <div id="page-support" class="page-view hidden space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base font-extrabold text-slate-900">پشتیبانی و راهنما</h2>
+          <button type="button" onclick="openSectionTutorial('support')" class="shrink-0 inline-flex items-center gap-1.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-1.5 text-[11px] font-extrabold text-indigo-700 transition active:scale-95">
+            <span>▶</span>
+            <span>آموزش این بخش</span>
+          </button>
+        </div>
+        <div class="rounded-xl bg-indigo-50/70 border border-indigo-100 px-3 py-2 text-[11px] text-indigo-900 truncate">
+          ارتباط سریع با پشتیبانی، ارسال تیکت و دسترسی به آموزش‌های پنل.
+        </div>
 
         <div class="mp-wave-card rounded-[24px] p-5 text-white space-y-3">
-          <h3 class="text-sm font-bold">ربات اختصاصی فروش + مینی‌اپ تلگرام</h3>
-          <p class="text-xs text-sky-100 font-light leading-relaxed">ربات فروش اختصاصی برای مشتری‌ها و همکارات داشته باش و از داخل مینی‌اپ تلگرام سریع کاربر بساز یا تمدید کن.</p>
+          <h3 class="text-sm font-bold">پشتیبانی تلگرام و تیکت</h3>
           <button onclick="showMpToast('در حال انتقال به پشتیبانی تلگرام...')" class="rounded-xl bg-white px-4 py-2 text-xs font-bold text-indigo-700 hover:bg-sky-50 transition">شروع گفتگوی تلگرام</button>
         </div>
 
@@ -598,10 +596,19 @@
       </div>
 
       <!-- ==================== PAGE 5: WALLET ==================== -->
-      <div id="page-wallet" class="page-view hidden space-y-4">
-        <div class="flex items-center justify-between">
+      <div id="page-wallet" class="page-view hidden space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
           <h2 class="text-base font-extrabold text-slate-900">کیف پول و تراکنش‌ها</h2>
-          <button onclick="goPage('home')" class="text-xs font-semibold text-indigo-600">بازگشت ←</button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="openSectionTutorial('wallet')" class="shrink-0 inline-flex items-center gap-1.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-1.5 text-[11px] font-extrabold text-indigo-700 transition active:scale-95">
+              <span>▶</span>
+              <span>آموزش این بخش</span>
+            </button>
+            <button onclick="goPage('home')" class="text-xs font-semibold text-indigo-600">بازگشت ←</button>
+          </div>
+        </div>
+        <div class="rounded-xl bg-indigo-50/70 border border-indigo-100 px-3 py-2 text-[11px] text-indigo-900 truncate">
+          مشاهده موجودی، ثبت افزایش اعتبار و پیگیری ریزتراکنش‌های ساعتی.
         </div>
 
         <section class="mp-wave-card relative rounded-[26px] p-5 text-white space-y-4">
@@ -630,10 +637,6 @@
         </div>
 
         <div class="soft-card rounded-[24px] p-5 space-y-3">
-          <div class="rounded-xl bg-gradient-to-l from-emerald-50 via-sky-50/60 to-white border border-emerald-100 px-3 py-2 flex items-start gap-2 text-[10.5px] text-emerald-900 leading-relaxed">
-            <span class="text-xs shrink-0 mt-0.5">📊</span>
-            <p><strong>حسابداری شفاف و خودکار:</strong> موجودی لحظه‌ای محاسبه می‌شه و ریزتراکنش‌ها مرتب و ساعتی ثبت می‌شن.</p>
-          </div>
           <h3 class="text-sm font-bold text-slate-900">تراکنش‌های اخیر (تجمیع ساعتی)</h3>
           <div class="flex items-center justify-between rounded-xl bg-[#F8FAFC] px-3 py-2.5 text-xs">
             <div>
@@ -653,18 +656,29 @@
       </div>
 
       <!-- ==================== PAGE 6: EDIT LINKS (DRAG & DROP) ==================== -->
-      <div id="page-configs" class="page-view hidden space-y-4">
+      <div id="page-configs" class="page-view hidden space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base font-extrabold text-slate-900">ویرایش لینک‌ها</h2>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="openSectionTutorial('configs')" class="shrink-0 inline-flex items-center gap-1.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-1.5 text-[11px] font-extrabold text-indigo-700 transition active:scale-95">
+              <span>▶</span>
+              <span>آموزش این بخش</span>
+            </button>
+            <button onclick="saveLinkEdits()" class="mp-btn-primary rounded-xl px-3 py-1.5 text-xs font-bold text-white shrink-0">ذخیره</button>
+          </div>
+        </div>
+        <div class="rounded-xl bg-indigo-50/70 border border-indigo-100 px-3 py-2 text-[11px] text-indigo-900 truncate">
+          تنظیم عنوان ساب، ترتیب نمایش و نام کانفیگ‌های داخل اشتراک مشتریان.
+        </div>
+
+        <!-- Sub Title Field -->
+        <div class="soft-card rounded-2xl p-3.5 space-y-1.5">
           <div class="flex items-center justify-between">
-            <div>
-              <h2 class="text-base font-extrabold text-slate-900">ویرایش لینک‌ها</h2>
-              <p class="text-[11px] text-slate-400">کشیدن و رها کردن (Drag) برای ترتیب نمایش در لینک ساب</p>
-            </div>
-            <button onclick="saveLinkEdits()" class="mp-btn-primary rounded-xl px-3.5 py-2 text-xs font-bold text-white shrink-0">ذخیره ترتیب</button>
+            <label class="text-[11px] font-bold text-slate-700">عنوان ساب (نام نمایشی در اپلیکیشن مشتری)</label>
+            <span class="text-[10px] text-slate-400">Profile Title</span>
           </div>
-          <div class="rounded-xl bg-gradient-to-l from-indigo-50 via-sky-50/70 to-indigo-50/40 border border-indigo-100 px-3 py-2 flex items-start gap-2 text-[10.5px] text-indigo-900 leading-relaxed">
-            <span class="text-xs shrink-0 mt-0.5">🏷️</span>
-            <p><strong>برند اختصاصی خودت:</strong> اسم، ترتیب و صفر تا صد ساب (حجم، روز، نام کاربر) رو با برند فروشگاه خودت بچین.</p>
-          </div>
+          <input id="cfgSubTitleInput" type="text" value="MixShop VIP" placeholder="مثلاً: فروشگاه من • اشتراک اختصاصی" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500" />
+        </div>
 
         <div id="linkGroupPills" class="flex gap-2 overflow-x-auto pb-1"></div>
 
@@ -723,21 +737,128 @@
         </div>
       </div>
 
-      <!-- ==================== PAGE 8.5: SETTINGS & PRESET PACKAGES ==================== -->
-      <div id="page-settings" class="page-view hidden space-y-4">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-base font-extrabold text-slate-900">تنظیمات پنل</h2>
-            <p class="text-[11px] text-slate-400">مدیریت بسته‌های آماده، برند و حساب کاربری</p>
-          </div>
-          <button onclick="goPage('account')" class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50 transition">
-            حساب کاربری ›
+      <!-- ==================== PAGE 8.5: SETTINGS (3 TABS: BRAND | ACCOUNT | PACKAGES) ==================== -->
+      <div id="page-settings" class="page-view hidden space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base font-extrabold text-slate-900">تنظیمات پنل</h2>
+          <button type="button" onclick="openSectionTutorial('settings')" class="shrink-0 inline-flex items-center gap-1.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-1.5 text-[11px] font-extrabold text-indigo-700 transition active:scale-95">
+            <span>▶</span>
+            <span>آموزش این بخش</span>
+          </button>
+        </div>
+        <div class="rounded-xl bg-indigo-50/70 border border-indigo-100 px-3 py-2 text-[11px] text-indigo-900 truncate">
+          تنظیمات برند و پیشوند پنل، اطلاعات حساب کاربری و بسته‌های آماده.
+        </div>
+
+        <!-- 3 Settings Tabs -->
+        <div class="grid grid-cols-3 gap-1 rounded-2xl bg-slate-200/70 p-1 text-[11px]">
+          <button id="setTabBrand" onclick="switchSettingsTab('brand')" class="rounded-xl bg-white py-2 font-bold text-indigo-700 shadow-xs transition">
+            تنظیمات برند
+          </button>
+          <button id="setTabAccount" onclick="switchSettingsTab('account')" class="rounded-xl py-2 font-semibold text-slate-600 hover:text-slate-900 transition">
+            اطلاعات حساب
+          </button>
+          <button id="setTabPackages" onclick="switchSettingsTab('packages')" class="rounded-xl py-2 font-semibold text-slate-600 hover:text-slate-900 transition">
+            تنظیمات بسته‌ها
           </button>
         </div>
 
-        <!-- Add New Preset Package Card -->
-        <div class="soft-card rounded-[24px] p-4 space-y-3">
-          <div class="flex items-center justify-between">
+        <!-- TAB 1: BRAND & PANEL SETTINGS -->
+        <div id="setViewBrand" class="space-y-3.5">
+          <div class="soft-card rounded-[24px] p-4 space-y-3">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm font-bold">🏷️</div>
+              <div>
+                <h3 class="text-xs font-extrabold text-slate-900">تنظیمات برند و پنل‌ها</h3>
+                <p class="text-[10px] text-slate-400">تنظیمات عمومی نمایش اشتراک و ساخت کاربر</p>
+              </div>
+            </div>
+
+            <div class="space-y-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">نام نمایشی فروشگاه در عنوان ساب</label>
+                <input id="setBrandName" type="text" value="MixShop" placeholder="مثلاً: فروشگاه وی‌پی‌ان من" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-semibold focus:outline-none focus:border-indigo-500" />
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">پیشوند نام کاربری (انگلیسی)</label>
+                <div class="flex items-center rounded-xl border border-slate-200 bg-[#F8FAFC] overflow-hidden focus-within:border-indigo-500" dir="ltr">
+                  <input id="setUserPrefix" type="text" value="reza" oninput="this.value=this.value.replace(/[^a-zA-Z0-9]/g,'').toLowerCase(); updateSettingsPrefixPreview()" placeholder="reza" class="flex-1 bg-transparent px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none" />
+                  <span class="px-2.5 py-2 bg-slate-100 text-[11px] font-mono font-bold text-slate-500 border-l border-slate-200">_username</span>
+                </div>
+                <p class="text-[10px] text-slate-400 mt-1">
+                  نیازی به تایپ <span class="font-mono font-bold text-slate-600">_</span> نیست؛ نمونه خروجی:
+                  <span id="setPrefixPreview" dir="ltr" class="font-mono font-bold text-indigo-600">reza_ali01</span>
+                </p>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">حجم پیش‌فرض ساخت سریع (گیگ)</label>
+                  <input id="setDefaultGb" type="number" dir="ltr" value="50" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-left font-bold tabular-nums focus:outline-none focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">مدت پیش‌فرض ساخت سریع (روز)</label>
+                  <input id="setDefaultDays" type="number" dir="ltr" value="30" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-left font-bold tabular-nums focus:outline-none focus:border-indigo-500" />
+                </div>
+              </div>
+
+              <button type="button" onclick="saveBrandSettings()" class="mp-btn-primary w-full rounded-xl py-2.5 text-xs font-bold text-white">
+                ذخیره تنظیمات برند و پنل
+              </button>
+            </div>
+          </div>
+
+          <div class="soft-card rounded-[24px] p-3 space-y-1">
+            <button onclick="goPage('configs')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-slate-50 text-xs font-bold text-slate-700 transition">
+              <span>عنوان ساب و ترتیب نمایش لینک‌ها</span>
+              <span class="text-slate-400">‹</span>
+            </button>
+            <button onclick="openQuickStart()" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-indigo-50 text-xs font-bold text-indigo-700 transition">
+              <span>آموزش و راه‌اندازی سریع پنل</span>
+              <span class="text-indigo-400">‹</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB 2: ACCOUNT INFO -->
+        <div id="setViewAccount" class="hidden space-y-3.5">
+          <div class="soft-card rounded-[24px] p-4 space-y-3">
+            <div class="flex items-center gap-3 pb-2 border-b border-slate-100">
+              <div class="w-12 h-12 rounded-full bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-700 font-extrabold text-lg shrink-0">R</div>
+              <div class="min-w-0">
+                <h3 class="text-xs font-extrabold text-slate-900">Reza Reseller</h3>
+                <p dir="ltr" class="text-[11px] text-slate-400 text-right truncate">yuz@mixpanel.ir</p>
+                <p dir="ltr" class="text-[11px] text-indigo-600 font-bold text-right tabular-nums">09123456789</p>
+              </div>
+            </div>
+
+            <div class="space-y-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">نام نمایشی</label>
+                <input id="setAccName" type="text" value="Reza Reseller" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">شماره موبایل <span class="text-rose-500">*</span></label>
+                <input id="setAccMobile" type="tel" dir="ltr" value="09123456789" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-left tabular-nums focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">ایمیل</label>
+                <input id="setAccEmail" type="email" dir="ltr" value="yuz@mixpanel.ir" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-left focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">رمز عبور جدید (اختیاری)</label>
+                <input id="setAccPass" type="password" dir="ltr" placeholder="••••••••" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-left focus:outline-none focus:border-indigo-500" />
+              </div>
+              <button type="button" onclick="showMpToast('اطلاعات حساب کاربری ذخیره شد')" class="mp-btn-primary w-full rounded-xl py-2.5 text-xs font-bold text-white">ذخیره اطلاعات حساب</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: PACKAGES SETTINGS -->
+        <div id="setViewPackages" class="hidden space-y-3.5">
+          <!-- Add New Preset Package Card -->
+          <div class="soft-card rounded-[24px] p-4 space-y-3">
             <div class="flex items-center gap-2">
               <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -749,58 +870,46 @@
                 <p class="text-[10px] text-slate-400">برای انتخاب سریع هنگام ساخت یا تمدید کاربر</p>
               </div>
             </div>
-          </div>
 
-          <div class="space-y-2.5">
-            <div>
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">عنوان بسته</label>
-              <input id="pkgTitleInput" type="text" placeholder="مثلاً: بسته ویژه ماهانه" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs focus:outline-none focus:border-indigo-500" />
-            </div>
-            <div class="grid grid-cols-2 gap-2">
+            <div class="space-y-2.5">
               <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">حجم (گیگ)</label>
-                <input id="pkgGbInput" type="number" dir="ltr" value="50" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-left font-bold tabular-nums focus:outline-none focus:border-indigo-500" />
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">عنوان بسته</label>
+                <input id="pkgTitleInput" type="text" placeholder="مثلاً: بسته ویژه ماهانه" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs focus:outline-none focus:border-indigo-500" />
               </div>
-              <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">مدت (روز)</label>
-                <input id="pkgDaysInput" type="number" dir="ltr" value="30" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-left font-bold tabular-nums focus:outline-none focus:border-indigo-500" />
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">حجم (گیگ)</label>
+                  <input id="pkgGbInput" type="number" dir="ltr" value="50" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-left font-bold tabular-nums focus:outline-none focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">مدت (روز)</label>
+                  <input id="pkgDaysInput" type="number" dir="ltr" value="30" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-left font-bold tabular-nums focus:outline-none focus:border-indigo-500" />
+                </div>
               </div>
+              <div class="grid grid-cols-2 gap-2 text-[11px]">
+                <label class="flex items-center justify-between rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 cursor-pointer">
+                  <span class="font-semibold text-slate-700">در ساخت کاربر</span>
+                  <input id="pkgForCreate" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded" />
+                </label>
+                <label class="flex items-center justify-between rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 cursor-pointer">
+                  <span class="font-semibold text-slate-700">در تمدید کاربر</span>
+                  <input id="pkgForRenew" type="checkbox" checked class="w-4 h-4 accent-emerald-600 rounded" />
+                </label>
+              </div>
+              <button type="button" onclick="addPresetPackage()" class="mp-btn-primary w-full rounded-xl py-2.5 text-xs font-bold text-white">
+                + افزودن بسته آماده
+              </button>
             </div>
-            <div class="grid grid-cols-2 gap-2 text-[11px]">
-              <label class="flex items-center justify-between rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 cursor-pointer">
-                <span class="font-semibold text-slate-700">در ساخت کاربر</span>
-                <input id="pkgForCreate" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded" />
-              </label>
-              <label class="flex items-center justify-between rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 cursor-pointer">
-                <span class="font-semibold text-slate-700">در تمدید کاربر</span>
-                <input id="pkgForRenew" type="checkbox" checked class="w-4 h-4 accent-emerald-600 rounded" />
-              </label>
+          </div>
+
+          <!-- Saved Preset Packages List -->
+          <div class="soft-card rounded-[24px] p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-extrabold text-slate-900">بسته‌های تعریف‌شده شما</h3>
+              <span id="pkgCountBadge" class="rounded-lg bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700 tabular-nums">۵ بسته</span>
             </div>
-            <button type="button" onclick="addPresetPackage()" class="mp-btn-primary w-full rounded-xl py-2.5 text-xs font-bold text-white">
-              + افزودن بسته آماده
-            </button>
+            <div id="pkgListContainer" class="space-y-2"></div>
           </div>
-        </div>
-
-        <!-- Saved Preset Packages List -->
-        <div class="soft-card rounded-[24px] p-4 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <h3 class="text-xs font-extrabold text-slate-900">بسته‌های تعریف‌شده شما</h3>
-            <span id="pkgCountBadge" class="rounded-lg bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700 tabular-nums">۴ بسته</span>
-          </div>
-          <div id="pkgListContainer" class="space-y-2"></div>
-        </div>
-
-        <!-- Quick Settings Shortcuts -->
-        <div class="soft-card rounded-[24px] p-3 space-y-1">
-          <button onclick="goPage('configs')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-slate-50 text-xs font-bold text-slate-700 transition">
-            <span>برند فروشگاه و ترتیب لینک‌های ساب</span>
-            <span class="text-slate-400">‹</span>
-          </button>
-          <button onclick="openQuickStart()" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-indigo-50 text-xs font-bold text-indigo-700 transition">
-            <span>آموزش و راه‌اندازی سریع پنل</span>
-            <span class="text-indigo-400">‹</span>
-          </button>
         </div>
       </div>
 
@@ -1399,11 +1508,18 @@
             <input id="cuUsername" type="text" dir="ltr" placeholder="e.g. sara_vip_02" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs text-left font-medium focus:outline-none focus:border-indigo-500" />
           </div>
 
-          <!-- Group Select + Compact Connected Panels Preview -->
+          <!-- Group Select + Compact Connected Panels Preview + Summary Rate Details -->
           <div class="space-y-1.5">
-            <label class="block text-[11px] font-bold text-slate-600">گروه تامین‌کننده</label>
+            <div class="flex items-center justify-between">
+              <label class="text-[11px] font-bold text-slate-600">گروه تامین‌کننده</label>
+              <button type="button" onclick="toggleCuRateDetails()" class="text-[10.5px] font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1">
+                <span>مشاهده جزئیات نرخ‌های این گروه</span>
+                <span id="cuRateArrow">▾</span>
+              </button>
+            </div>
             <select id="cuGroupSelect" onchange="updateCreateUserEstimate()" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500"></select>
             <div id="cuGroupPanelsPreview" class="flex flex-wrap gap-1.5 pt-0.5"></div>
+            <div id="cuRateDetails" class="hidden rounded-xl border border-indigo-100 bg-indigo-50/50 p-2.5 space-y-1 text-[10.5px] tabular-nums"></div>
           </div>
 
           <!-- 1-Tap Plan Presets -->
@@ -1667,6 +1783,31 @@
             <span id="annModalCounter" class="text-[10.5px] font-bold text-slate-400 px-1 tabular-nums">۱/۲</span>
           </div>
           <button type="button" onclick="closeSheet('announcementModal')" class="mp-btn-primary rounded-xl px-5 py-2 text-xs font-bold text-white">متوجه شدم</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section Tutorial Modal (Text + Media) -->
+    <div id="sectionTutorialModal" onclick="if(event.target===this) closeSheet('sectionTutorialModal')" class="hidden absolute inset-0 bg-slate-900/50 backdrop-blur-xs z-40 flex items-center justify-center p-4">
+      <div class="w-full max-w-[390px] bg-white rounded-[26px] shadow-2xl overflow-hidden max-h-[86%] flex flex-col">
+        <div class="mp-wave-card px-4 py-3.5 text-white flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-7 h-7 rounded-xl bg-white/20 flex items-center justify-center text-xs shrink-0">▶</span>
+            <h3 id="tutModalTitle" class="text-xs font-extrabold truncate">آموزش این بخش</h3>
+          </div>
+          <button type="button" onclick="closeSheet('sectionTutorialModal')" class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs flex items-center justify-center shrink-0">✕</button>
+        </div>
+
+        <div class="p-4 space-y-3.5 overflow-y-auto flex-1">
+          <div id="tutModalMedia" class="rounded-2xl border border-slate-200 bg-slate-900 aspect-video flex flex-col items-center justify-center text-white relative overflow-hidden">
+            <div class="w-11 h-11 rounded-full bg-white/20 backdrop-blur flex items-center justify-center text-base">▶</div>
+            <span class="text-[11px] font-semibold text-slate-200 mt-2">ویدیو یا تصویر آموزشی این بخش</span>
+          </div>
+          <div id="tutModalBody" class="text-xs text-slate-700 leading-relaxed space-y-2"></div>
+        </div>
+
+        <div class="p-3 border-t border-slate-100 bg-slate-50/70 flex justify-end shrink-0">
+          <button type="button" onclick="closeSheet('sectionTutorialModal')" class="mp-btn-primary rounded-xl px-5 py-2 text-xs font-bold text-white">متوجه شدم</button>
         </div>
       </div>
     </div>
@@ -2187,6 +2328,97 @@
           </span>
         `).join('');
       }
+      const detailsEl = document.getElementById('cuRateDetails');
+      if (detailsEl) {
+        detailsEl.innerHTML = members.map((m) => {
+          const pFmt = toFaDigits(Number(m.price).toLocaleString('en-US')).replace(/,/g, '/');
+          return `
+            <div class="flex items-center justify-between rounded-lg bg-white border border-indigo-100/80 px-2.5 py-1.5">
+              <span class="font-semibold text-slate-700">${m.name} (${m.panelFa})</span>
+              <span class="font-extrabold text-indigo-700">هر گیگ ${pFmt} ت</span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function toggleCuRateDetails() {
+      const box = document.getElementById('cuRateDetails');
+      if (!box) return;
+      const hidden = box.classList.toggle('hidden');
+      const arrow = document.getElementById('cuRateArrow');
+      if (arrow) arrow.textContent = hidden ? '▾' : '▴';
+    }
+
+    function switchSettingsTab(tab) {
+      const tabs = { brand: 'setTabBrand', account: 'setTabAccount', packages: 'setTabPackages' };
+      const views = { brand: 'setViewBrand', account: 'setViewAccount', packages: 'setViewPackages' };
+      Object.keys(tabs).forEach((k) => {
+        const active = k === tab;
+        const btn = document.getElementById(tabs[k]);
+        const view = document.getElementById(views[k]);
+        if (btn) {
+          btn.classList.toggle('bg-white', active);
+          btn.classList.toggle('text-indigo-700', active);
+          btn.classList.toggle('font-bold', active);
+          btn.classList.toggle('shadow-xs', active);
+          btn.classList.toggle('text-slate-600', !active);
+          btn.classList.toggle('font-semibold', !active);
+        }
+        if (view) view.classList.toggle('hidden', !active);
+      });
+    }
+
+    function updateSettingsPrefixPreview() {
+      const p = (document.getElementById('setUserPrefix')?.value || '').trim();
+      const el = document.getElementById('setPrefixPreview');
+      if (el) el.textContent = p ? `${p}_ali01` : 'ali01';
+    }
+
+    function saveBrandSettings() {
+      const brand = (document.getElementById('setBrandName')?.value || '').trim();
+      if (!brand) {
+        showMpToast('نام نمایشی فروشگاه را وارد کنید');
+        return;
+      }
+      showMpToast('تنظیمات برند و پنل ذخیره شد');
+    }
+
+    const sectionTutorials = {
+      users: {
+        title: 'آموزش مدیریت کاربران',
+        body: '<p>در این بخش می‌توانید کاربران جدید ایجاد کنید، مصرف و روزهای باقیمانده را ببینید و با دکمه <strong>ویرایش گروهی</strong> چند کاربر را همزمان تمدید یا ویرایش کنید.</p>'
+      },
+      marketplace: {
+        title: 'آموزش تامین‌کننده‌ها و گروه‌بندی',
+        body: '<p>پنل‌های مورد نظر خود را بر اساس پینگ، قیمت و امتیاز کیفیت انتخاب کنید و در قالب یک گروه ذخیره نمایید تا هنگام ساخت کاربر، اشتراک همزمان روی همه آن‌ها ساخته شود.</p>'
+      },
+      configs: {
+        title: 'آموزش ویرایش لینک‌ها و عنوان ساب',
+        body: '<p>عنوان ساب، نام کانفیگ‌ها و ترتیب نمایش آن‌ها در اپ مشتری را تغییر دهید یا کانفیگ‌های دلخواه را موقتاً غیرفعال کنید.</p>'
+      },
+      wallet: {
+        title: 'آموزش کیف پول و تراکنش‌ها',
+        body: '<p>موجودی شما بر اساس مصرف واقعی کاربران به‌صورت لحظه‌ای محاسبه می‌شود. از اینجا می‌توانید درخواست شارژ ثبت کنید و ریزتراکنش‌ها را ببینید.</p>'
+      },
+      support: {
+        title: 'آموزش پشتیبانی و ثبت تیکت',
+        body: '<p>برای ارتباط مستقیم با پشتیبانی تلگرام یا پیگیری تیکت‌های فنی می‌توانید از این صفحه استفاده کنید.</p>'
+      },
+      settings: {
+        title: 'آموزش تنظیمات برند و بسته‌ها',
+        body: '<p>در تب <strong>تنظیمات برند</strong> نام فروشگاه و پیشوند پنل‌ها را مشخص کنید و در تب <strong>تنظیمات بسته‌ها</strong> پکیج‌های آماده ساخت و تمدید بسازید.</p>'
+      }
+    };
+
+    function openSectionTutorial(key) {
+      const data = sectionTutorials[key] || {
+        title: 'آموزش این بخش',
+        body: '<p>توضیحات متنی و مدیای آموزشی این بخش در اینجا نمایش داده می‌شود.</p>'
+      };
+      document.getElementById('tutModalTitle').textContent = data.title;
+      document.getElementById('tutModalBody').innerHTML = data.body;
+      document.getElementById('sectionTutorialModal').classList.remove('hidden');
     }
 
     let mpPackages = [
