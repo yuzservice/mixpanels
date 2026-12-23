@@ -50,6 +50,13 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
 
   useEffect(() => {
     loadHosts();
+    api.getResellerSettings()
+      .then((rs) => {
+        if (rs && typeof rs.sub_title === 'string' && rs.sub_title.trim()) {
+          setSubTitle(rs.sub_title);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const handleRefreshConfigs = async () => {
@@ -176,9 +183,13 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
           <button
             type="button"
             disabled={saving}
-            onClick={() => {
+            onClick={async () => {
               try {
                 localStorage.setItem('mixpanels_sub_title', subTitle.trim());
+                const cur = await api.getResellerSettings().catch(() => null);
+                if (cur) {
+                  await api.saveResellerSettings({ ...cur, sub_title: subTitle.trim() }).catch(() => {});
+                }
               } catch {
                 // ignore
               }

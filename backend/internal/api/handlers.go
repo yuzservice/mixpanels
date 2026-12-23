@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -100,6 +101,8 @@ func NewRouter(
 			r.Delete("/panel-groups/{id}", h.DeletePanelGroup)
 
 			r.Get("/reseller/stats", h.ResellerStats)
+			r.Get("/reseller/settings", h.GetResellerSettings)
+			r.Put("/reseller/settings", h.SaveResellerSettings)
 			r.Get("/reseller/topups", h.ListResellerTopups)
 			r.Post("/reseller/topups", h.CreateResellerTopup)
 			r.Get("/reseller/hosts", h.ListResellerHosts)
@@ -943,14 +946,16 @@ func (h *Handler) ServeUnifiedSub(w http.ResponseWriter, r *http.Request) {
 	if user.ExpireAt != nil {
 		expireSec = user.ExpireAt.Unix()
 	}
-	w.Header().Set("Profile-Title", "MixPanels - "+user.Username)
+	subTitle := getResellerSubTitle(r.Context(), h.pool, user.ResellerID)
+	profileTitle := subTitle + " - " + user.Username
+	w.Header().Set("Profile-Title", "base64:"+base64.StdEncoding.EncodeToString([]byte(profileTitle)))
 	w.Header().Set("Profile-Update-Interval", "1")
 	w.Header().Set("Subscription-Userinfo", fmt.Sprintf(
 		"upload=0; download=%d; total=%d; expire=%d",
 		user.UsedBytes, user.DataLimitBytes, expireSec,
 	))
 	if r.URL.Query().Get("raw") != "1" && strings.Contains(r.Header.Get("Accept"), "text/html") {
-		renderSubHTML(w, r, user, encoded)
+		renderSubHTML(w, r, user, encoded, subTitle)
 		return
 	}
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")

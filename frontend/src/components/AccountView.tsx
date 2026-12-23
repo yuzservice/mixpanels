@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Package, Trash2 } from 'lucide-react';
-import { WalletAccount, PanelGroup } from '../api/client';
+import { api, WalletAccount, PanelGroup } from '../api/client';
 import UsernameRuleCard from './UsernameRuleCard';
 import { SectionHeaderWithTutorial } from './SectionTutorialModal';
 import { loadPresetPackages, PresetPackage, savePresetPackages } from '../lib/presets';
@@ -46,6 +46,7 @@ export default function AccountView({ me, panelGroups, onNotify, onOpenConfigs, 
 
   // Brand & Panel Settings state
   const [brandName, setBrandName] = useState<string>(savedBrand.brandName || 'MixShop');
+  const [subTitle, setSubTitle] = useState<string>(() => localStorage.getItem('mixpanels_sub_title') || '');
   const [defaultGb, setDefaultGb] = useState<string>(String(savedBrand.defaultGb || 50));
   const [defaultDays, setDefaultDays] = useState<string>(String(savedBrand.defaultDays || 30));
 
@@ -57,7 +58,45 @@ export default function AccountView({ me, panelGroups, onNotify, onOpenConfigs, 
   const [pkgForCreate, setPkgForCreate] = useState(true);
   const [pkgForRenew, setPkgForRenew] = useState(true);
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  useEffect(() => {
+    api.getResellerSettings()
+      .then((rs) => {
+        if (!rs) return;
+        if (rs.brand_name) setBrandName(rs.brand_name);
+        if (typeof rs.sub_title === 'string') setSubTitle(rs.sub_title);
+        if (rs.default_gb > 0) setDefaultGb(String(rs.default_gb));
+        if (rs.default_days > 0) setDefaultDays(String(rs.default_days));
+        if (rs.mobile) setMobile(rs.mobile);
+        if (rs.display_name) setDisplayName(rs.display_name);
+        if (Array.isArray(rs.preset_packages) && rs.preset_packages.length > 0) {
+          setPackages(rs.preset_packages);
+          savePresetPackages(rs.preset_packages);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const persistAllToServer = async (overrides?: Partial<{
+    brand_name: string;
+    sub_title: string;
+    default_gb: number;
+    default_days: number;
+    preset_packages: PresetPackage[];
+    mobile: string;
+    display_name: string;
+  }>) => {
+    await api.saveResellerSettings({
+      brand_name: overrides?.brand_name ?? brandName.trim(),
+      sub_title: overrides?.sub_title ?? subTitle.trim(),
+      default_gb: overrides?.default_gb ?? (Number(defaultGb) || 50),
+      default_days: overrides?.default_days ?? (Number(defaultDays) || 30),
+      preset_packages: overrides?.preset_packages ?? packages,
+      mobile: overrides?.mobile ?? mobile.trim(),
+      display_name: overrides?.display_name ?? (displayName.trim() || me.name),
+    });
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanMobile = mobile.trim();
     if (!/^09\d{9}$/.test(cleanMobile)) {
@@ -71,8 +110,9 @@ export default function AccountView({ me, panelGroups, onNotify, onOpenConfigs, 
         storageKey,
         JSON.stringify({ name: displayName.trim() || me.name, mobile: cleanMobile, email: email.trim() || me.email }),
       );
+      await persistAllToServer({ mobile: cleanMobile, display_name: displayName.trim() || me.name });
     } catch {
-      // ignore storage quota errors
+      // ignore storage/network fallback errors
     }
     setNewPassword('');
     const okMsg = 'اطلاعات حساب کاربری ذخیره شد';
@@ -80,7 +120,7 @@ export default function AccountView({ me, panelGroups, onNotify, onOpenConfigs, 
     onNotify?.('ok', okMsg);
   };
 
-  const handleSaveBrand = (e: React.FormEvent) => {
+  const handleSaveBrand = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!brandName.trim()) {
       onNotify?.('err', 'نام نمایشی فروشگاه را وارد کنید');
@@ -95,13 +135,14 @@ export default function AccountView({ me, panelGroups, onNotify, onOpenConfigs, 
           defaultDays: Number(defaultDays) || 30,
         }),
       );
+      await persistAllToServer();
     } catch {
       // ignore
     }
     onNotify?.('ok', 'تنظیمات برند و پنل ذخیره شد');
   };
 
-  const handleAddPackage = (e: React.FormEvent) => {
+  const handleAddPackage = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanTitle = pkgTitle.trim();
     const gb = Math.max(0, Number(pkgGb) || 0);
@@ -121,13 +162,15 @@ export default function AccountView({ me, panelGroups, onNotify, onOpenConfigs, 
     setPackages(next);
     savePresetPackages(next);
     setPkgTitle('');
+    await persistAllToServer({ preset_packages: next }).catch(() => {});
     onNotify?.('ok', `بسته «${cleanTitle}» اضافه شد`);
   };
 
-  const handleDeletePackage = (id: string) => {
+  const handleDeletePackage = async (id: string) => {
     const next = packages.filter((p) => p.id !== id);
     setPackages(next);
     savePresetPackages(next);
+    await persistAllToServer({ preset_packages: next }).catch(() => {});
     onNotify?.('ok', 'بسته حذف شد');
   };
 

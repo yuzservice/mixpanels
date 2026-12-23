@@ -465,4 +465,25 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify({ reseller_group_id }),
     }),
+
+  getResellerSettings: () =>
+    req<{
+      brand_name: string;
+      sub_title: string;
+      default_gb: number;
+      default_days: number;
+      preset_packages: { id: string; title: string; gb: number; days: number; forCreate: boolean; forRenew: boolean }[];
+      mobile: string;
+      display_name: string;
+    }>('/api/reseller/settings'),
+
+  saveResellerSettings: (payload: {
+    brand_name: string;
+    sub_title: string;
+    default_gb: number;
+    default_days: number;
+    preset_packages: { id: string; title: string; gb: number; days: number; forCreate: boolean; forRenew: boolean }[];
+    mobile: string;
+    display_name: string;
+  }) => req('/api/reseller/settings', { method: 'PUT', body: JSON.stringify(payload) }),
 };

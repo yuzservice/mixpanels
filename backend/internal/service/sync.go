@@ -987,11 +987,13 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 		wg.Add(1)
 		go func(a models.UserPanelAccount) {
 			defer wg.Done()
-			prov, _, err := s.LoadProvider(ctx, a.PanelID)
+			pCtx, cancel := context.WithTimeout(ctx, 6*time.Second)
+			defer cancel()
+			prov, _, err := s.LoadProvider(pCtx, a.PanelID)
 			if err != nil {
 				return
 			}
-			links, err := prov.GetSubscriptionConfigs(ctx, a.RemoteSubURL, a.RemoteUserID)
+			links, err := prov.GetSubscriptionConfigs(pCtx, a.RemoteSubURL, a.RemoteUserID)
 			if err != nil {
 				log.Printf("[sub] panel %s (%s) GetSubscriptionConfigs error: %v", a.PanelName, a.PanelType, err)
 				return

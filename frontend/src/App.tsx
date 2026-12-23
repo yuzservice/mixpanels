@@ -164,6 +164,7 @@ export default function App() {
   const [showCreateUserModal, setShowCreateUserModal] = useState(false);
   const [showCreateRateDetails, setShowCreateRateDetails] = useState(false);
   const [subPreviewSearch, setSubPreviewSearch] = useState('');
+  const [visibleUsersLimit, setVisibleUsersLimit] = useState(30);
   const [presetPackages, setPresetPackages] = useState<PresetPackage[]>(() => loadPresetPackages());
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -295,6 +296,12 @@ export default function App() {
     setTimeout(() => setBanner(null), 5000);
   };
 
+  const refreshUsersAndWallet = async () => {
+    if (!me) return;
+    api.listUsers().then(setUsers).catch(() => {});
+    api.getWallet(me.id).then(setWallet).catch(() => {});
+  };
+
   const loadAll = async (currentAcc?: WalletAccount) => {
     const activeAcc = currentAcc || me;
     if (!activeAcc) return;
@@ -313,6 +320,15 @@ export default function App() {
       api.listAPIKeys().then(setApiKeys).catch(() => {});
       api.listTiers().then(setTiers).catch(() => {});
       api.listCampaigns().then(setCampaigns).catch(() => {});
+      if (activeAcc.role === 'reseller') {
+        api.getResellerSettings().then((rs) => {
+          if (rs?.preset_packages?.length) {
+            setPresetPackages(rs.preset_packages);
+          }
+          if (rs?.default_gb > 0) setULimitGB(String(rs.default_gb));
+          if (rs?.default_days > 0) setUDays(String(rs.default_days));
+        }).catch(() => {});
+      }
       if (activeAcc.role === 'superadmin') {
         api.adminListAccounts().then(setAdminAccounts).catch(() => {});
         api.adminListPayouts().then(setAdminPayouts).catch(() => {});
@@ -482,7 +498,7 @@ export default function App() {
       setUNote('');
       setShowCreateUserModal(false);
       notify('ok', 'کاربر ساخته شد و هم‌زمان روی پنل‌های انتخابی سینک گردید.');
-      loadAll();
+      refreshUsersAndWallet();
     } catch (e: unknown) {
       notify('err', e instanceof Error ? e.message : 'خطا در ساخت کاربر');
     }
@@ -525,7 +541,7 @@ export default function App() {
       });
       setEditingUser(null);
       notify('ok', 'تغییرات کاربر و دسترسی پنل‌ها ذخیره و سینک شد.');
-      loadAll();
+      refreshUsersAndWallet();
     } catch (e: unknown) {
       notify('err', e instanceof Error ? e.message : 'خطا در ویرایش کاربر');
     }
@@ -557,7 +573,7 @@ export default function App() {
       });
       notify('ok', `عملیات دسته‌جمعی روی ${res.processed} کاربر انجام شد.`);
       setSelectedUserIds([]);
-      loadAll();
+      refreshUsersAndWallet();
     } catch (e: unknown) {
       notify('err', e instanceof Error ? e.message : 'خطا در عملیات دسته‌جمعی');
     }
@@ -641,7 +657,7 @@ export default function App() {
       });
       setRenewUser(null);
       notify('ok', 'اشتراک کاربر تمدید و روی همه پنل‌ها سینک شد.');
-      loadAll();
+      refreshUsersAndWallet();
     } catch (e: unknown) {
       notify('err', e instanceof Error ? e.message : 'خطا در تمدید کاربر');
     }
@@ -1591,7 +1607,8 @@ export default function App() {
                   کاربری یافت نشد.
                 </div>
               ) : (
-                filteredUsers.map((u) => {
+                <>
+                  {filteredUsers.slice(0, visibleUsersLimit).map((u) => {
                   const pct = u.data_limit_bytes > 0 ? Math.min(100, (u.used_bytes / u.data_limit_bytes) * 100) : 0;
                   const remainBytes = u.data_limit_bytes > 0 ? Math.max(0, u.data_limit_bytes - u.used_bytes) : 0;
                   const daysLeft = u.expire_at
@@ -1693,7 +1710,17 @@ export default function App() {
                       </div>
                     </div>
                   );
-                })
+                  })}
+                  {filteredUsers.length > visibleUsersLimit && (
+                    <button
+                      type="button"
+                      onClick={() => setVisibleUsersLimit((n) => n + 30)}
+                      className="w-full rounded-2xl border border-indigo-500/30 bg-indigo-500/10 py-2.5 text-xs font-bold text-indigo-400 hover:bg-indigo-500/20 transition"
+                    >
+                      نمایش بیشتر ({toFaDigits(filteredUsers.length - visibleUsersLimit)} کاربر باقی‌مانده)
+                    </button>
+                  )}
+                </>
               )}
             </div>
 

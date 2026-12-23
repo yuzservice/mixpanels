@@ -35,7 +35,10 @@ func formatBytesHuman(b int64) string {
 	return fmt.Sprintf("%s %s", toPersianDigits(fmt.Sprintf("%.2f", v)), units[i])
 }
 
-func renderSubHTML(w http.ResponseWriter, r *http.Request, user *models.SubUser, encodedBase64 string) {
+func renderSubHTML(w http.ResponseWriter, r *http.Request, user *models.SubUser, encodedBase64 string, subTitle string) {
+	if strings.TrimSpace(subTitle) == "" {
+		subTitle = "MixPanels"
+	}
 	rawDecoded := ""
 	if dec, err := base64.StdEncoding.DecodeString(encodedBase64); err == nil {
 		rawDecoded = string(dec)
@@ -228,7 +231,7 @@ func renderSubHTML(w http.ResponseWriter, r *http.Request, user *models.SubUser,
           <div class="logo">M</div>
           <div>
             <div class="uname">%s</div>
-            <div class="usub">اشتراک اختصاصی MixPanels</div>
+            <div class="usub">اشتراک اختصاصی %s</div>
           </div>
         </div>
         <span class="status-badge">%s</span>
@@ -320,6 +323,7 @@ func renderSubHTML(w http.ResponseWriter, r *http.Request, user *models.SubUser,
 		statusBg, statusBorder,
 		pct,
 		html.EscapeString(user.Username),
+		html.EscapeString(subTitle),
 		html.EscapeString(statusLabel),
 		remainStr,
 		formatBytesHuman(user.UsedBytes), limitStr,

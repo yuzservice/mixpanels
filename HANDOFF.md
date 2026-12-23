@@ -293,6 +293,7 @@ sudo docker exec mixpanels-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRE
   - Self-hosted variable `Vazirmatn-Variable.woff2` in `frontend/public/fonts/` with `immutable` 30-day Nginx caching and `<link rel="preload">` in `frontend/index.html`.
   - Optimized `scripts/mixpanels-cli.sh` (`--no-deps` per-service rebuilds) and added BuildKit `--mount=type=cache` in `backend/Dockerfile` & `frontend/Dockerfile` + `.dockerignore` files.
   - Full reseller UI/UX alignment with `prototype-reseller-home.html`: header Support button, bottom nav Settings tab, 3-tabbed `AccountView.tsx` (`تنظیمات برند`, `اطلاعات حساب`, `تنظیمات بسته‌ها` via `lib/presets.ts`), reordered `ResellerDashboard.tsx` (Wallet+Announcement → KPIs → Quick Create → Usage → Tx/Topups → Groups), redesigned Users KPI cards, `ویرایش گروهی`, Create/Renew/Configs modals, `SectionHeaderWithTutorial` on all reseller pages, Profile Title field in `MyHosts.tsx`, and redesigned `/sub/{token}` HTML in `sub_template.go`.
+  - **Per-Reseller Settings DB, 6s Sub Timeout & Selective Refresh (`019_reseller_settings.sql`, `reseller_settings_handlers.go`):** Persisted per-reseller `brand_name`, `sub_title` (used in `Profile-Title` Base64 header and `/sub/{token}` HTML), `default_gb`/`default_days`, `preset_packages` JSONB, `mobile`, and `display_name` in PostgreSQL via `/api/reseller/settings`. Added 6s per-panel timeout in `BuildUnifiedSubscription`, `refreshUsersAndWallet()` selective refresh, and 30-user incremental pagination in `App.tsx`.
 
 ---
 
