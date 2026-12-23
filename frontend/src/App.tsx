@@ -437,7 +437,7 @@ export default function App() {
     }
     try {
       const tgInitData = (window as unknown as { Telegram?: { WebApp?: { initData?: string } } }).Telegram?.WebApp?.initData || '';
-      const res =
+      const res: { token?: string; pending?: boolean; message?: string; account: WalletAccount } =
         authMode === 'login'
           ? await api.login(authIdentifier, authPass, tgInitData || undefined)
           : await api.register(authName, authMobile.trim(), authTelegram.trim(), authPass, authRole, tgInitData || undefined);
