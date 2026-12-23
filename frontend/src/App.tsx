@@ -34,6 +34,12 @@ import {
   Settings,
   ChevronDown,
   ChevronUp,
+  Mail,
+  Lock,
+  Phone,
+  Send,
+  ShoppingBag,
+  UserCheck,
 } from 'lucide-react';
 import { SectionHeaderWithTutorial } from './components/SectionTutorialModal';
 import { loadPresetPackages, PresetPackage } from './lib/presets';
@@ -760,154 +766,219 @@ export default function App() {
 
   if (!me) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4 text-slate-100">
-        <div className="w-full max-w-md space-y-5 rounded-2xl border border-slate-800 bg-slate-900/80 p-6 shadow-2xl">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <MixPanelsLogo className="h-11 w-11 shrink-0 shadow-lg shadow-indigo-600/25 rounded-xl" />
+      <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-slate-950 px-4 py-6 text-slate-100">
+        {/* Ambient Animated Orbs */}
+        <div className="pointer-events-none fixed inset-0 overflow-hidden">
+          <div className="mp-orb-float absolute -top-20 -right-20 h-72 w-72 rounded-full bg-indigo-500/20 blur-3xl" />
+          <div className="mp-orb-float absolute -bottom-24 -left-20 h-72 w-72 rounded-full bg-cyan-500/15 blur-3xl" style={{ animationDelay: '2s' }} />
+        </div>
+
+        <div className="relative w-full max-w-[410px] space-y-4">
+          {/* Top Brand Bar */}
+          <div className="mp-stagger flex items-center justify-between px-1">
+            <div className="flex items-center gap-2.5">
+              <MixPanelsLogo className="h-10 w-10 shrink-0 shadow-lg shadow-indigo-600/25 rounded-2xl mp-float" />
               <div>
-                <h1 className="text-xl font-bold tracking-tight">MixPanels</h1>
-                <p className="text-xs font-light text-slate-400">مارکت‌پلیس چندتامین‌کننده و موتور ساب تلفیقی VPN</p>
+                <h1 dir="ltr" className="text-base font-black tracking-tight text-slate-900 dark:text-white text-right">
+                  MixPanels
+                </h1>
+                <p className="text-[10.5px] font-medium text-slate-500 dark:text-slate-400">
+                  بهترین پنل‌های ایران در ساب کاربری شما
+                </p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
               title={theme === 'dark' ? 'تم روشن' : 'تم تیره'}
-              className="rounded-xl border border-slate-700 p-2 text-slate-300 hover:bg-slate-800"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xs hover:scale-105 transition"
             >
-              {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-indigo-400" />}
+              {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-indigo-600" />}
             </button>
           </div>
 
-          {banner && (
-            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-300">
-              {banner.msg}
+          {/* Auth Card */}
+          <div className="soft-card mp-stagger rounded-[28px] p-5 space-y-4 shadow-2xl">
+            <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 dark:bg-slate-950 p-1 text-xs">
+              <button
+                type="button"
+                onClick={() => setAuthMode('login')}
+                className={`flex items-center justify-center gap-1.5 rounded-xl py-2 transition ${
+                  authMode === 'login'
+                    ? 'bg-white dark:bg-indigo-600 text-indigo-700 dark:text-white font-extrabold shadow-xs'
+                    : 'text-slate-500 dark:text-slate-400 font-semibold hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                <span>ورود به پنل</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setAuthMode('register')}
+                className={`flex items-center justify-center gap-1.5 rounded-xl py-2 transition ${
+                  authMode === 'register'
+                    ? 'bg-white dark:bg-indigo-600 text-indigo-700 dark:text-white font-extrabold shadow-xs'
+                    : 'text-slate-500 dark:text-slate-400 font-semibold hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <UserCheck className="h-3.5 w-3.5" />
+                <span>درخواست نمایندگی</span>
+              </button>
             </div>
-          )}
 
-          <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-950 p-1 text-xs">
-            <button
-              type="button"
-              onClick={() => setAuthMode('login')}
-              className={`rounded-xl py-2.5 font-bold transition ${authMode === 'login' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'}`}
-            >
-              ورود به پنل
-            </button>
-            <button
-              type="button"
-              onClick={() => setAuthMode('register')}
-              className={`rounded-xl py-2.5 font-bold transition ${authMode === 'register' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'}`}
-            >
-              درخواست نمایندگی
-            </button>
-          </div>
+            {banner && (
+              <div
+                className={`rounded-2xl border px-3 py-2.5 text-[11px] font-bold ${
+                  banner.type === 'ok'
+                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300'
+                    : 'border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-300'
+                }`}
+              >
+                {banner.msg}
+              </div>
+            )}
 
-          <form onSubmit={handleAuthSubmit} className="space-y-3">
-            {authMode === 'register' ? (
-              <>
+            <form onSubmit={handleAuthSubmit} className="space-y-3">
+              {authMode === 'register' ? (
+                <>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setAuthRole('reseller')}
+                      className={`rounded-2xl border p-2.5 text-right transition ${
+                        authRole === 'reseller'
+                          ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-500/15 text-indigo-700 dark:text-white ring-1 ring-indigo-500/30'
+                          : 'border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-slate-600 dark:text-slate-400'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-extrabold">همکار فروش</span>
+                        <ShoppingBag className={`h-4 w-4 ${authRole === 'reseller' ? 'text-indigo-500 mp-float' : 'text-slate-400'}`} />
+                      </div>
+                      <div className="text-[10px] opacity-75 mt-0.5">ساخت و فروش اشتراک</div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAuthRole('supplier')}
+                      className={`rounded-2xl border p-2.5 text-right transition ${
+                        authRole === 'supplier'
+                          ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-500/15 text-indigo-700 dark:text-white ring-1 ring-indigo-500/30'
+                          : 'border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-slate-600 dark:text-slate-400'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-extrabold">تامین‌کننده</span>
+                        <Server className={`h-4 w-4 ${authRole === 'supplier' ? 'text-indigo-500 mp-float' : 'text-slate-400'}`} />
+                      </div>
+                      <div className="text-[10px] opacity-75 mt-0.5">عرضه پنل و سرور</div>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="relative">
+                      <Sparkles className="pointer-events-none absolute right-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                      <input
+                        required
+                        placeholder="نام / برند *"
+                        value={authName}
+                        onChange={(e) => setAuthName(e.target.value)}
+                        className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 pr-8 pl-2.5 text-[11px] focus:border-indigo-500 focus:outline-none"
+                      />
+                    </div>
+                    <div className="relative">
+                      <Phone className="pointer-events-none absolute right-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                      <input
+                        required
+                        dir="ltr"
+                        type="tel"
+                        placeholder="0912xxxxxxx"
+                        value={authMobile}
+                        onChange={(e) => setAuthMobile(e.target.value)}
+                        className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 pr-8 pl-2.5 text-[11px] text-left tabular-nums focus:border-indigo-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="relative">
+                    <Send className="pointer-events-none absolute right-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                    <input
+                      dir="ltr"
+                      placeholder="آیدی تلگرام (@username)"
+                      value={authTelegram}
+                      onChange={(e) => setAuthTelegram(e.target.value)}
+                      className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 pr-8 pl-3 text-[11px] text-left focus:border-indigo-500 focus:outline-none"
+                    />
+                  </div>
+
+                  {authRole === 'supplier' && (
+                    <input
+                      placeholder="نوع پنل و ظرفیت آماده عرضه (مثلاً پاسارگارد / ۱۰ ترابایت)"
+                      value={authSupplierInfo}
+                      onChange={(e) => setAuthSupplierInfo(e.target.value)}
+                      className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-[11px] focus:border-indigo-500 focus:outline-none"
+                    />
+                  )}
+                </>
+              ) : (
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setAuthRole('reseller')}
-                    className={`rounded-xl border p-2.5 text-right transition ${
+                    className={`flex items-center justify-center gap-1.5 rounded-xl border py-2 text-[11px] font-bold transition ${
                       authRole === 'reseller'
-                        ? 'border-indigo-500 bg-indigo-500/15 text-white'
-                        : 'border-slate-700 bg-slate-950 text-slate-400'
+                        ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
+                        : 'border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-slate-500 dark:text-slate-400'
                     }`}
                   >
-                    <div className="text-xs font-extrabold">همکار فروش</div>
-                    <div className="text-[10px] opacity-75 mt-0.5">خرید ترافیک و فروش اشتراک</div>
+                    <ShoppingBag className="h-3.5 w-3.5" />
+                    <span>همکار فروش</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setAuthRole('supplier')}
-                    className={`rounded-xl border p-2.5 text-right transition ${
+                    className={`flex items-center justify-center gap-1.5 rounded-xl border py-2 text-[11px] font-bold transition ${
                       authRole === 'supplier'
-                        ? 'border-indigo-500 bg-indigo-500/15 text-white'
-                        : 'border-slate-700 bg-slate-950 text-slate-400'
+                        ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
+                        : 'border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-slate-500 dark:text-slate-400'
                     }`}
                   >
-                    <div className="text-xs font-extrabold">تامین‌کننده</div>
-                    <div className="text-[10px] opacity-75 mt-0.5">عرضه سرور و فروش ترافیک</div>
+                    <Server className="h-3.5 w-3.5" />
+                    <span>تامین‌کننده</span>
                   </button>
                 </div>
-                <input
-                  required
-                  placeholder="نام و نام خانوادگی / نام برند *"
-                  value={authName}
-                  onChange={(e) => setAuthName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs"
-                />
+              )}
+
+              <div className="relative">
+                <Mail className="pointer-events-none absolute right-3 top-3 h-3.5 w-3.5 text-slate-400" />
                 <input
                   required
                   dir="ltr"
-                  type="tel"
-                  placeholder="شماره موبایل اجباری (0912xxxxxxx)"
-                  value={authMobile}
-                  onChange={(e) => setAuthMobile(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-left tabular-nums"
+                  type="email"
+                  placeholder="Email"
+                  value={authEmail}
+                  onChange={(e) => setAuthEmail(e.target.value)}
+                  className="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 pr-9 pl-3 text-xs text-left focus:border-indigo-500 focus:outline-none"
                 />
-                <input
-                  dir="ltr"
-                  placeholder="آیدی تلگرام (@username)"
-                  value={authTelegram}
-                  onChange={(e) => setAuthTelegram(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-left"
-                />
-                {authRole === 'supplier' && (
-                  <input
-                    placeholder="نوع پنل و ظرفیت آماده عرضه (مثلاً پاسارگارد / ۱۰ ترابایت)"
-                    value={authSupplierInfo}
-                    onChange={(e) => setAuthSupplierInfo(e.target.value)}
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs"
-                  />
-                )}
-              </>
-            ) : (
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setAuthRole('reseller')}
-                  className={`rounded-xl border py-2 text-xs font-bold transition ${
-                    authRole === 'reseller' ? 'border-indigo-500 bg-indigo-500/15 text-indigo-300' : 'border-slate-700 bg-slate-950 text-slate-400'
-                  }`}
-                >
-                  همکار فروش
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAuthRole('supplier')}
-                  className={`rounded-xl border py-2 text-xs font-bold transition ${
-                    authRole === 'supplier' ? 'border-indigo-500 bg-indigo-500/15 text-indigo-300' : 'border-slate-700 bg-slate-950 text-slate-400'
-                  }`}
-                >
-                  تامین‌کننده
-                </button>
               </div>
-            )}
-            <input
-              required
-              dir="ltr"
-              type="email"
-              placeholder="Email"
-              value={authEmail}
-              onChange={(e) => setAuthEmail(e.target.value)}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-left"
-            />
-            <input
-              required
-              dir="ltr"
-              type="password"
-              placeholder="Password"
-              value={authPass}
-              onChange={(e) => setAuthPass(e.target.value)}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-left"
-            />
-            <button className="mp-btn-primary w-full rounded-xl py-2.5 text-xs font-bold text-white">
-              {authMode === 'login' ? 'ورود به حساب کاربری' : 'ثبت درخواست نمایندگی'}
-            </button>
-          </form>
+
+              <div className="relative">
+                <Lock className="pointer-events-none absolute right-3 top-3 h-3.5 w-3.5 text-slate-400" />
+                <input
+                  required
+                  dir="ltr"
+                  type="password"
+                  placeholder="Password"
+                  value={authPass}
+                  onChange={(e) => setAuthPass(e.target.value)}
+                  className="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 pr-9 pl-3 text-xs text-left focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+
+              <button className="mp-btn-primary w-full h-10 rounded-2xl text-xs font-extrabold text-white">
+                {authMode === 'login' ? 'ورود به حساب کاربری' : 'ثبت درخواست نمایندگی'}
+              </button>
+            </form>
+          </div>
         </div>
       </div>
     );

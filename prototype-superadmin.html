@@ -39,11 +39,13 @@
     @keyframes mpFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
   </style>
 </head>
-<body class="min-h-screen bg-[#F5F7FA] dark:bg-[#0B1120] text-slate-900 dark:text-slate-100 pb-24 transition-colors">
+<body class="min-h-screen bg-slate-200 dark:bg-slate-950 flex justify-center transition-colors">
+  <!-- Telegram Mini App Frame (430px) -->
+  <div class="w-full max-w-[430px] min-h-screen bg-[#F5F7FA] dark:bg-[#0B1120] text-slate-900 dark:text-slate-100 pb-24 shadow-2xl relative">
 
   <!-- Header -->
   <header class="sticky top-0 z-30 backdrop-blur-md bg-white/85 dark:bg-slate-900/85 border-b border-slate-200/70 dark:border-slate-800">
-    <div class="mx-auto max-w-2xl px-4 py-2.5 flex items-center justify-between">
+    <div class="px-4 py-2.5 flex items-center justify-between">
       <div class="flex items-center gap-2">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-cyan-500 text-white font-black flex items-center justify-center shadow-md shadow-indigo-500/25">M</div>
         <div>
@@ -193,15 +195,53 @@
         </div>
       </div>
 
-      <!-- Sub Domains Pool -->
+      <!-- Recommended Panel Groups -->
       <div class="soft-card mp-stagger rounded-[24px] p-4 space-y-2.5">
         <div class="flex items-center justify-between">
-          <h3 class="text-xs font-extrabold">استخر دامنه‌های ساب (چرخشی)</h3>
-          <span class="text-[10px] text-slate-400">۲ دامنه فعال</span>
+          <h3 class="text-xs font-extrabold">گروه‌های پیشنهادی (نمایش در خانه فروشنده)</h3>
+          <button onclick="toast('گروه پیشنهادی جدید')" class="text-[10.5px] font-bold text-indigo-600">+ جدید</button>
         </div>
-        <div class="flex gap-2">
-          <input dir="ltr" placeholder="sub2.mixpanels.site" class="flex-1 h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-[11px] text-left focus:outline-none" />
-          <button onclick="toast('دامنه ساب اضافه شد')" class="mp-btn-primary rounded-xl px-3 h-8 text-[11px] font-bold text-white">افزودن</button>
+        <div class="flex items-center justify-between rounded-xl bg-[#F8FAFC] dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 px-3 py-2">
+          <div>
+            <div class="text-xs font-extrabold">گروه پیشنهادی ضدقطعی ⭐</div>
+            <div class="text-[10px] text-slate-400">ZharPanel + AsanPanel</div>
+          </div>
+          <span class="rounded-full bg-indigo-50 dark:bg-indigo-500/20 px-2 py-0.5 text-[9.5px] font-bold text-indigo-600">پیشنهادی</span>
+        </div>
+      </div>
+
+      <!-- Panel Domain & Auto-SSL -->
+      <div class="soft-card mp-stagger rounded-[24px] p-4 space-y-2">
+        <h3 class="text-xs font-extrabold">دامنه اصلی پنل (Auto-SSL)</h3>
+        <div class="flex gap-1.5">
+          <input dir="ltr" value="https://dash.mixpanels.site" class="flex-1 h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2.5 text-[11px] text-left" />
+          <button onclick="toast('دامنه پنل ذخیره و SSL فعال شد')" class="mp-btn-primary rounded-xl px-3 h-8 text-[10.5px] font-bold text-white">ذخیره SSL</button>
+        </div>
+      </div>
+
+      <!-- Sub Domains Pool with Rotation -->
+      <div class="soft-card mp-stagger rounded-[24px] p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-extrabold">استخر ساب‌دامنه‌های اشتراک (ضد فیلتر)</h3>
+          <span class="text-[10px] text-slate-400">سقف چرخش: ۱۰۰ کاربر</span>
+        </div>
+        <div class="flex gap-1.5">
+          <input dir="ltr" placeholder="https://sub2.mixpanels.site" class="flex-1 h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2.5 text-[11px] text-left focus:outline-none" />
+          <input dir="ltr" type="number" value="100" class="w-16 h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2 text-[11px] text-center tabular-nums" />
+          <button onclick="toast('ساب‌دامنه به چرخش اضافه شد')" class="mp-btn-primary rounded-xl px-3 h-8 text-[10.5px] font-bold text-white">افزودن</button>
+        </div>
+        <div class="rounded-xl bg-[#F8FAFC] dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 p-2.5 space-y-1.5">
+          <div class="flex items-center justify-between text-[11px]">
+            <span dir="ltr" class="font-mono font-bold">sub1.mixpanels.site</span>
+            <span class="text-emerald-600 font-bold text-[10px]">۴۲ / ۱۰۰ کاربر</span>
+          </div>
+          <div class="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+            <div class="h-full bg-indigo-600 w-[42%]"></div>
+          </div>
+          <div class="flex items-center gap-1.5 pt-0.5">
+            <button onclick="toast('دامنه غیرفعال شد')" class="rounded-lg border border-slate-200 dark:border-slate-700 px-2 py-1 text-[10px] font-semibold">غیرفعال</button>
+            <button onclick="toast('کاربران به دامنه جدید منتقل شدند')" class="rounded-lg bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 px-2 py-1 text-[10px] font-bold">فیلتر شد ← انتقال کاربران</button>
+          </div>
         </div>
       </div>
     </section>
@@ -307,9 +347,9 @@
 
   </main>
 
-  <!-- Bottom 5-Tab Bar -->
-  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-t border-slate-200/80 dark:border-slate-800">
-    <div class="mx-auto max-w-2xl grid grid-cols-5 text-[10px]">
+  <!-- Bottom 5-Tab Bar (Mini App Frame) -->
+  <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-t border-slate-200/80 dark:border-slate-800">
+    <div class="grid grid-cols-5 text-[10px]">
       <button onclick="switchAdmTab('overview')" id="nav-overview" class="py-2 flex flex-col items-center gap-0.5 font-extrabold text-indigo-600">
         <span class="text-base">📊</span><span>داشبورد</span>
       </button>
@@ -327,6 +367,7 @@
       </button>
     </div>
   </nav>
+  </div>
 
   <script>
     const tabs = ['overview', 'panels', 'resellers', 'content', 'system'];
