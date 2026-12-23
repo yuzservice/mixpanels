@@ -1343,7 +1343,7 @@ export default function App() {
             walletLedger={wallet?.ledger}
             onNotify={notify}
             onOpenMarketplace={() => setTab('marketplace')}
-            onOpenUsers={() => setTab('users')}
+            onOpenUsers={() => { setTab('users'); refreshUsersAndWallet(); }}
             onOpenCreateUser={() => {
               setTab('users');
               setShowCreateUserModal(true);
