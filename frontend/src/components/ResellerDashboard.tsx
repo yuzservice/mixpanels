@@ -62,6 +62,44 @@ export default function ResellerDashboard({
   const [tAmount, setTAmount] = useState('500000');
   const [tMethod, setTMethod] = useState<'card_to_card' | 'usdt_trc20' | 'gateway'>('card_to_card');
   const [tRef, setTRef] = useState('');
+  const [qsGroupId, setQsGroupId] = useState<string>('');
+  const [qsGb, setQsGb] = useState<number>(50);
+  const [qsUsername, setQsUsername] = useState<string>('');
+  const [qsCreating, setQsCreating] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!qsGroupId && panelGroups.length > 0) {
+      setQsGroupId(panelGroups[0].id);
+    }
+  }, [panelGroups, qsGroupId]);
+
+  const handleQuickCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const grp = panelGroups.find((g) => g.id === qsGroupId) || panelGroups[0];
+    if (!grp || grp.panel_ids.length === 0) {
+      onNotify('err', 'ابتدا یک گروه تامین‌کننده بسازید');
+      onOpenMarketplace();
+      return;
+    }
+    const cleanName = qsUsername.trim() || `user_${Math.floor(1000 + Math.random() * 9000)}`;
+    setQsCreating(true);
+    try {
+      await api.createUser({
+        username: cleanName,
+        data_limit_bytes: qsGb * 1024 * 1024 * 1024,
+        expire_days: 30,
+        note: 'ساخت سریع کاربر',
+        panels: grp.panel_ids.map((panel_id) => ({ panel_id })),
+      });
+      setQsUsername('');
+      onNotify('ok', `کاربر ${cleanName} ساخته شد`);
+      onOpenUsers();
+    } catch (err: unknown) {
+      onNotify('err', err instanceof Error ? err.message : 'خطا در ساخت سریع کاربر');
+    } finally {
+      setQsCreating(false);
+    }
+  };
 
   const loadReseller = async () => {
     try {
@@ -172,7 +210,12 @@ export default function ResellerDashboard({
         )}
       </div>
 
-      {/* Unified Hero Card: Wallet + Embedded Important Announcement */}
+      {/* Page Intro Strip */}
+      <div className="rounded-xl border border-indigo-100 bg-indigo-50/70 px-3 py-2 text-[11px] text-indigo-900 truncate">
+        نمای کلی فروش، موجودی کیف پول و ساخت سریع اشتراک در یک نگاه.
+      </div>
+
+      {/* 1. Unified Hero Card: Wallet + Embedded Important Announcement */}
       <section className="mp-wave-card relative overflow-hidden rounded-[26px] p-5 sm:p-6">
         <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-20" viewBox="0 0 400 180" preserveAspectRatio="none">
           <path d="M-20,120 C70,40 160,170 250,90 C320,30 370,110 430,70" fill="none" stroke="white" strokeWidth="1.5" />
@@ -262,39 +305,129 @@ export default function ResellerDashboard({
         </div>
       </section>
 
-      {/* 2 KPI Cards (Active Users + Remaining Traffic) */}
+      {/* 2. KPI Cards (Active Users + Remaining Traffic) */}
       <section className="grid grid-cols-2 gap-3">
         <div
           onClick={onOpenUsers}
-          className="cursor-pointer rounded-2xl border border-slate-800 bg-slate-900/70 p-4 space-y-1.5 hover:border-indigo-500/40 transition"
+          className="soft-card cursor-pointer rounded-2xl p-4 space-y-1.5 hover:border-indigo-500/40 transition"
         >
-          <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
+          <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
             <span>کاربران فعال</span>
             <span className="h-2 w-2 rounded-full bg-emerald-500" />
           </div>
-          <p className="text-2xl font-extrabold text-white tabular-nums">{stats?.active_users ?? 0}</p>
+          <p className="text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums">{stats?.active_users ?? 0}</p>
           <p className="text-[10.5px] text-slate-400 tabular-nums">
-            کل کاربران: <strong className="text-slate-200">{stats?.total_users ?? users.length}</strong> • آنلاین:{' '}
-            <strong className="text-emerald-400">{stats?.active_users ?? 0}</strong>
+            کل کاربران: <strong className="text-slate-600 dark:text-slate-200">{stats?.total_users ?? users.length}</strong> • آنلاین:{' '}
+            <strong className="text-emerald-600 dark:text-emerald-400">{stats?.active_users ?? 0}</strong>
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 space-y-1.5">
-          <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
+        <div className="soft-card rounded-2xl p-4 space-y-1.5">
+          <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
             <span>ترافیک مانده</span>
             <span className="h-2 w-2 rounded-full bg-indigo-500" />
           </div>
-          <p className="text-2xl font-extrabold text-indigo-400 tabular-nums">
+          <p className="text-2xl font-extrabold text-indigo-700 dark:text-indigo-400 tabular-nums">
             {totalTrafficBytes > 0 ? formatGB(remainingTrafficBytes) : 'نامحدود'}{' '}
             {totalTrafficBytes > 0 && <span className="text-xs font-semibold">گیگ</span>}
           </p>
           <p className="text-[10.5px] text-slate-400 tabular-nums">
-            کل ترافیک: <strong className="text-slate-200">{totalTrafficBytes > 0 ? `${formatGB(totalTrafficBytes)} گیگ` : 'نامحدود'}</strong>
+            کل ترافیک: <strong className="text-slate-600 dark:text-slate-200">{totalTrafficBytes > 0 ? `${formatGB(totalTrafficBytes)} گیگ` : 'نامحدود'}</strong>
           </p>
         </div>
       </section>
 
-      {/* Usage Report Card (Above Supplier Groups) */}
+      {/* 3. Quick Create User Card */}
+      <section className="soft-card rounded-[24px] p-4 space-y-3 border-indigo-100">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm font-black">⚡</span>
+            <h2 className="text-xs font-extrabold text-slate-900 dark:text-white">ساخت سریع کاربر</h2>
+          </div>
+          {onOpenQuickStart && (
+            <button
+              type="button"
+              onClick={onOpenQuickStart}
+              className="rounded-lg bg-indigo-50 border border-indigo-100 px-2.5 py-1 text-[10px] font-bold text-indigo-700 hover:bg-indigo-100 transition shrink-0"
+            >
+              راه‌اندازی سریع
+            </button>
+          )}
+        </div>
+
+        {panelGroups.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-3.5 text-center space-y-2">
+            <p className="text-[11px] text-slate-500">ابتدا یک گروه تامین‌کننده بسازید تا ساخت سریع فعال شود.</p>
+            <button
+              type="button"
+              onClick={onOpenMarketplace}
+              className="rounded-xl bg-indigo-600 px-3.5 py-1.5 text-[11px] font-bold text-white"
+            >
+              + ساخت گروه تامین‌کننده
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={handleQuickCreate} className="space-y-2">
+            <div className="grid grid-cols-2 gap-1.5">
+              {panelGroups.slice(0, 2).map((pg) => {
+                const active = (qsGroupId || panelGroups[0]?.id) === pg.id;
+                return (
+                  <button
+                    key={pg.id}
+                    type="button"
+                    onClick={() => setQsGroupId(pg.id)}
+                    className={`rounded-xl border px-2.5 py-2 text-right transition ${
+                      active
+                        ? 'border-indigo-300 bg-indigo-50 text-indigo-900'
+                        : 'border-slate-200 bg-[#F8FAFC] text-slate-700'
+                    }`}
+                  >
+                    <div className="text-[11px] font-extrabold truncate">{pg.name}</div>
+                    <div className="text-[10px] opacity-75 tabular-nums">{pg.panel_ids.length} پنل متصل</div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="grid grid-cols-3 gap-1.5 tabular-nums">
+              {[30, 50, 100].map((gb) => (
+                <button
+                  key={gb}
+                  type="button"
+                  onClick={() => setQsGb(gb)}
+                  className={`rounded-xl border py-1.5 text-[11px] font-bold transition ${
+                    qsGb === gb
+                      ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
+                      : 'border-slate-200 bg-[#F8FAFC] text-slate-700'
+                  }`}
+                >
+                  {gb} گیگ
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                dir="ltr"
+                value={qsUsername}
+                onChange={(e) => setQsUsername(e.target.value)}
+                placeholder="نام کاربری (یا خالی = تصادفی)"
+                className="flex-1 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs focus:outline-none focus:border-indigo-500"
+              />
+              <button
+                type="submit"
+                disabled={qsCreating}
+                className="mp-btn-primary shrink-0 rounded-xl px-3.5 py-2 text-xs font-bold text-white disabled:opacity-60"
+              >
+                {qsCreating ? '...' : 'ایجاد کاربر'}
+              </button>
+            </div>
+          </form>
+        )}
+      </section>
+
+      {/* 4. Usage Report Card */}
       <section className="soft-card rounded-[24px] p-5 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-extrabold text-slate-900">گزارش مصرف</h2>
@@ -382,62 +515,7 @@ export default function ResellerDashboard({
         </div>
       </section>
 
-      {/* My Supplier Groups Card */}
-      <section className="rounded-[24px] border border-slate-800 bg-slate-900/70 p-5 space-y-3.5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-white">گروه‌های تامین‌کننده من ({panelGroups.length})</h2>
-          <button
-            type="button"
-            onClick={onOpenMarketplace}
-            className="flex items-center gap-0.5 text-xs font-semibold text-indigo-400 hover:text-indigo-300"
-          >
-            <span>مشاهده همه ({panelsCount})</span>
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-        </div>
-
-        {panelGroups.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-700 p-5 text-center space-y-2">
-            <p className="text-xs text-slate-400">هنوز گروه تامین‌کننده‌ای نساخته‌اید.</p>
-            <button
-              type="button"
-              onClick={onOpenMarketplace}
-              className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
-            >
-              + انتخاب از تامین‌کننده‌ها
-            </button>
-          </div>
-        ) : (
-          <div className="grid gap-2.5 sm:grid-cols-2">
-            {panelGroups.map((pg) => (
-              <div
-                key={pg.id}
-                className="flex items-center justify-between rounded-2xl border border-slate-800 bg-slate-950 px-3.5 py-3"
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: pg.color }} />
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-bold text-slate-100">{pg.name}</span>
-                      {pg.is_recommended && <Sparkles className="h-3 w-3 text-amber-400" />}
-                    </div>
-                    <p className="text-[11px] text-slate-400 tabular-nums">{pg.panel_ids.length} پنل متصل</p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={onOpenCreateUser}
-                  className="rounded-xl bg-indigo-600/20 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-300 hover:bg-indigo-600 hover:text-white transition"
-                >
-                  + کاربر
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Segmented Bottom Card: Recent Transactions | Topup Requests */}
+      {/* 5. Segmented Card: Recent Transactions | Topup Requests */}
       <section className="soft-card rounded-[24px] p-5 space-y-3.5">
         <div className="flex items-center justify-between gap-2">
           <div className="inline-flex items-center rounded-xl bg-slate-100 p-1">
@@ -545,6 +623,61 @@ export default function ResellerDashboard({
                 ) : (
                   <span className="flex items-center gap-1 text-rose-600 font-medium"><XCircle className="h-3.5 w-3.5" /> رد شد</span>
                 )}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* 6. My Supplier Groups Card */}
+      <section className="soft-card rounded-[24px] p-5 space-y-3.5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white">گروه‌های تامین‌کننده من ({panelGroups.length})</h2>
+          <button
+            type="button"
+            onClick={onOpenMarketplace}
+            className="flex items-center gap-0.5 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+          >
+            <span>مشاهده همه ({panelsCount})</span>
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+        </div>
+
+        {panelGroups.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-5 text-center space-y-2">
+            <p className="text-xs text-slate-400">هنوز گروه تامین‌کننده‌ای نساخته‌اید.</p>
+            <button
+              type="button"
+              onClick={onOpenMarketplace}
+              className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
+            >
+              + انتخاب از تامین‌کننده‌ها
+            </button>
+          </div>
+        ) : (
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {panelGroups.map((pg) => (
+              <div
+                key={pg.id}
+                className="flex items-center justify-between rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 px-3.5 py-3"
+              >
+                <div className="flex items-center gap-2.5">
+                  <span className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: pg.color }} />
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-bold text-slate-800 dark:text-slate-100">{pg.name}</span>
+                      {pg.is_recommended && <Sparkles className="h-3 w-3 text-amber-400" />}
+                    </div>
+                    <p className="text-[11px] text-slate-400 tabular-nums">{pg.panel_ids.length} پنل متصل</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={onOpenCreateUser}
+                  className="rounded-xl bg-indigo-50 dark:bg-indigo-600/20 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-600 hover:text-white transition"
+                >
+                  + کاربر
+                </button>
               </div>
             ))}
           </div>

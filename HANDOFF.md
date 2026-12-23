@@ -289,6 +289,10 @@ sudo docker exec mixpanels-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRE
   - Elevated Midnight Indigo-Slate dark mode parity in `index.css`.
   - **Reseller Groups & Profit Margin (`018_reseller_groups.sql`, `reseller_groups_handlers.go`, `AdminResellerGroupsCard.tsx`):** SuperAdmin creates/edits `reseller_groups` with `profit_rate` (added on top of supplier `baseCost` in `sync.go` billing, with `is_default` fallback) and assigns reseller accounts to groups. Renamed reseller role UI terminology across the entire app from `فروشنده` to **`همکار فروش`**.
   - **Bulk Panel Sync & Provider Cache (`ListAllUsers`, `SyncAllPanelsTraffic`, `LoadProvider` cache):** Replaced per-user `GetUser` polling loops with per-panel bulk user listing (`3x-ui` `/panel/api/inbounds/list`, `Marzban`/`PasarGuard` `/api/users?offset=...&limit=500`) across a 6-worker panel pool + `updated_at`-aware provider/token caching (reducing 80k–120k API requests down to ~40–70 requests per 5-minute sync tick).
+- **[2026-12-23] Self-Hosted Vazirmatn, Faster BuildKit Updates & Full Reseller UI/UX Parity:**
+  - Self-hosted variable `Vazirmatn-Variable.woff2` in `frontend/public/fonts/` with `immutable` 30-day Nginx caching and `<link rel="preload">` in `frontend/index.html`.
+  - Optimized `scripts/mixpanels-cli.sh` (`--no-deps` per-service rebuilds) and added BuildKit `--mount=type=cache` in `backend/Dockerfile` & `frontend/Dockerfile` + `.dockerignore` files.
+  - Full reseller UI/UX alignment with `prototype-reseller-home.html`: header Support button, bottom nav Settings tab, 3-tabbed `AccountView.tsx` (`تنظیمات برند`, `اطلاعات حساب`, `تنظیمات بسته‌ها` via `lib/presets.ts`), reordered `ResellerDashboard.tsx` (Wallet+Announcement → KPIs → Quick Create → Usage → Tx/Topups → Groups), redesigned Users KPI cards, `ویرایش گروهی`, Create/Renew/Configs modals, `SectionHeaderWithTutorial` on all reseller pages, Profile Title field in `MyHosts.tsx`, and redesigned `/sub/{token}` HTML in `sub_template.go`.
 
 ---
 

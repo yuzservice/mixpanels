@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Trash2, X } from 'lucide-react';
 import { api, Panel, PanelGroup, WalletAccount } from '../api/client';
+import { SectionHeaderWithTutorial } from './SectionTutorialModal';
 
 interface Props {
   me: WalletAccount;
@@ -141,14 +142,12 @@ export default function SupplierMarketplace({ panels, panelGroups, onNotify, onR
   };
 
   return (
-    <div className="space-y-4">
-      {/* Header matching Prototype */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-base font-extrabold text-white">تامین‌کننده‌ها و گروه‌بندی</h2>
-          <p className="text-[11px] text-slate-400">پینگ واقعی V2Ray از هسته Xray روی سرور ایران</p>
-        </div>
-      </div>
+    <div className="space-y-3.5">
+      <SectionHeaderWithTutorial
+        title="تامین‌کننده‌ها و گروه‌بندی"
+        intro="انتخاب پنل‌های تامین‌کننده و ساخت گروه‌های اختصاصی برای فروش."
+        sectionKey="marketplace"
+      />
 
       {/* Segmented Sub-tabs: Suppliers vs Created Groups */}
       <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-900/90 border border-slate-800 p-1">
@@ -181,47 +180,6 @@ export default function SupplierMarketplace({ panels, panelGroups, onNotify, onR
 
       {subTab === 'suppliers' ? (
         <form onSubmit={handleCreateGroup} className="soft-card rounded-[24px] p-4 space-y-3.5">
-          {/* Always-Visible Styled Intro Box (no admin badge, no accordion) */}
-          <div className="rounded-2xl bg-gradient-to-l from-indigo-50 via-sky-50/70 to-indigo-50/40 border border-indigo-100 p-3.5 space-y-2.5">
-            <div className="flex items-center gap-2">
-              <span className="w-6 h-6 rounded-lg bg-white border border-indigo-100 flex items-center justify-center text-xs shrink-0">✨</span>
-              <h3 className="text-xs font-extrabold text-indigo-900">انتخاب تامین‌کننده‌ها و ساخت گروه</h3>
-            </div>
-            {introText
-              .split('\n')
-              .map((line) => line.trim())
-              .filter(Boolean)
-              .map((line, idx) => {
-                const isBullet = line.startsWith('•') || line.startsWith('-');
-                const clean = line.replace(/^[•\-]\s*/, '');
-                if (!isBullet) {
-                  return (
-                    <p key={idx} className="text-[11px] font-medium text-indigo-900/90 leading-relaxed">
-                      {clean}
-                    </p>
-                  );
-                }
-                const [head, ...rest] = clean.split(':');
-                const icon = clean.includes('پایش') || clean.includes('هوش مصنوعی') ? '🤖' : '⚡';
-                return (
-                  <div
-                    key={idx}
-                    className="flex items-start gap-2 rounded-xl bg-white/85 border border-indigo-100/80 px-2.5 py-2"
-                  >
-                    <span className="text-xs leading-none mt-0.5 shrink-0">{icon}</span>
-                    <p className="text-[10.5px] text-slate-700 leading-relaxed">
-                      {rest.length > 0 ? (
-                        <>
-                          <strong className="text-indigo-800">{head}:</strong> {rest.join(':').trim()}
-                        </>
-                      ) : (
-                        clean
-                      )}
-                    </p>
-                  </div>
-                );
-              })}
-          </div>
 
           <div className="space-y-1.5">
             <label className="text-[11px] font-bold text-slate-700">نام گروه / پکیج شما</label>

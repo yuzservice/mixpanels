@@ -162,40 +162,53 @@ func renderSubHTML(w http.ResponseWriter, r *http.Request, user *models.SubUser,
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MixPanels — %s</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
+    @font-face {
+      font-family: 'Vazirmatn';
+      src: url('/fonts/Vazirmatn-Variable.woff2') format('woff2 supports variations'),
+           url('/fonts/Vazirmatn-Variable.woff2') format('woff2-variations'),
+           url('/fonts/Vazirmatn-Variable.woff2') format('woff2');
+      font-weight: 100 900;
+      font-style: normal;
+      font-display: swap;
+    }
     * { box-sizing: border-box; font-family: 'Vazirmatn', -apple-system, BlinkMacSystemFont, sans-serif; }
     body { margin: 0; background: #EEF2F7; color: #0f172a; padding: 18px 14px 40px; }
     .wrap { max-width: 460px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
     .hero { background: linear-gradient(135deg, #3730a3 0%%, #4f46e5 45%%, #0284c7 85%%, #06b6d4 100%%); color: #fff; border-radius: 26px; padding: 20px; box-shadow: 0 18px 36px -12px rgba(79,70,229,0.45); }
     .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .brand-row { display: flex; align-items: center; gap: 10px; }
-    .logo { width: 38px; height: 38px; border-radius: 12px; background: rgba(255,255,255,0.18); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; }
-    .uname { font-size: 15px; font-weight: 800; direction: ltr; text-align: right; }
-    .usub { font-size: 11px; color: #e0f2fe; }
-    .status-badge { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; background: %s; border: 1px solid %s; color: #fff; white-space: nowrap; }
-    .remain-row { display: flex; align-items: baseline; justify-content: space-between; margin-top: 16px; }
-    .remain-label { font-size: 12px; color: #e0f2fe; }
-    .remain-val { font-size: 22px; font-weight: 800; }
-    .bar-bg { height: 8px; background: rgba(255,255,255,0.22); border-radius: 999px; overflow: hidden; margin-top: 10px; }
+    .brand-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .logo { width: 40px; height: 40px; border-radius: 14px; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.22); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; shrink: 0; }
+    .uname { font-size: 15px; font-weight: 800; direction: ltr; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .usub { font-size: 10.5px; color: #e0f2fe; }
+    .status-badge { padding: 4px 10px; border-radius: 999px; font-size: 10.5px; font-weight: 700; background: %s; border: 1px solid %s; color: #fff; white-space: nowrap; }
+    .hero-box { margin-top: 16px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18); border-radius: 18px; padding: 14px; }
+    .remain-row { display: flex; align-items: baseline; justify-content: space-between; }
+    .remain-label { font-size: 11px; color: #e0f2fe; }
+    .remain-val { font-size: 20px; font-weight: 800; }
+    .bar-bg { height: 8px; background: rgba(255,255,255,0.22); border-radius: 999px; overflow: hidden; margin-top: 8px; }
     .bar-fill { height: 100%%; background: #fff; width: %.1f%%; border-radius: 999px; }
-    .usage-meta { display: flex; justify-content: space-between; font-size: 11px; color: #e0f2fe; margin-top: 8px; }
+    .usage-meta { display: flex; justify-content: space-between; font-size: 10.5px; color: #e0f2fe; margin-top: 8px; }
     .card { background: #fff; border: 1px solid #eef2f7; border-radius: 22px; padding: 16px; box-shadow: 0 2px 14px rgba(15,23,42,0.04); }
     .card-title { font-size: 13px; font-weight: 800; color: #0f172a; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; }
+    .badge-soft { background: #eef2ff; color: #4338ca; border-radius: 8px; padding: 2px 8px; font-size: 10.5px; font-weight: 700; }
     .panel-row { background: #f8fafc; border: 1px solid #f1f5f9; border-radius: 14px; padding: 10px 12px; margin-top: 8px; }
     .panel-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 6px; }
     .panel-val { color: #4338ca; }
     .mini-bar { height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
     .mini-fill { height: 100%%; background: #4f46e5; border-radius: 999px; }
     .apps-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
-    .app-btn { border-radius: 12px; padding: 10px; text-align: center; font-size: 11.5px; font-weight: 700; text-decoration: none; border: 1px solid #e0e7ff; background: #eef2ff; color: #4338ca; }
-    .qr-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .app-btn { border-radius: 14px; padding: 10px 12px; text-decoration: none; border: 1px solid #e0e7ff; background: #eef2ff; color: #312e81; display: flex; align-items: center; justify-content: space-between; }
+    .app-name { font-size: 11.5px; font-weight: 800; }
+    .app-os { font-size: 9.5px; color: #6366f1; margin-top: 1px; }
+    .qr-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
     .qr-frame { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 10px; }
-    .qr-frame img { display: block; width: 184px; height: 184px; }
-    .btn-primary { width: 100%%; border: none; border-radius: 14px; padding: 11px; font-size: 12.5px; font-weight: 700; color: #fff; cursor: pointer; background: linear-gradient(135deg, #4f46e5 0%%, #0284c7 100%%); }
-    .node { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #f8fafc; border: 1px solid #f1f5f9; border-radius: 14px; padding: 10px 12px; margin-top: 8px; }
+    .qr-frame img { display: block; width: 176px; height: 176px; }
+    .url-row { width: 100%%; display: flex; align-items: center; gap: 8px; }
+    .url-input { flex: 1; border: 1px solid #e2e8f0; background: #fff; border-radius: 12px; padding: 8px 10px; font-size: 11px; color: #475569; min-width: 0; }
+    .btn-primary { border: none; border-radius: 12px; padding: 9px 14px; font-size: 11.5px; font-weight: 700; color: #fff; cursor: pointer; background: linear-gradient(135deg, #4f46e5 0%%, #0284c7 100%%); white-space: nowrap; }
+    .search-input { width: 100%%; border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 12px; padding: 8px 12px; font-size: 11.5px; margin-bottom: 6px; outline: none; }
+    .node { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #f8fafc; border: 1px solid #f1f5f9; border-radius: 14px; padding: 10px 12px; margin-top: 6px; }
     .node-info { min-width: 0; flex: 1; }
     .node-title { font-size: 12px; font-weight: 700; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .node-uri { font-size: 10px; color: #64748b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: monospace; margin-top: 2px; }
@@ -215,42 +228,56 @@ func renderSubHTML(w http.ResponseWriter, r *http.Request, user *models.SubUser,
           <div class="logo">M</div>
           <div>
             <div class="uname">%s</div>
-            <div class="usub">اشتراک چندپنلی MixPanels</div>
+            <div class="usub">اشتراک اختصاصی MixPanels</div>
           </div>
         </div>
         <span class="status-badge">%s</span>
       </div>
-      <div class="remain-row">
-        <span class="remain-label">حجم باقیمانده</span>
-        <span class="remain-val">%s</span>
+      <div class="hero-box">
+        <div class="remain-row">
+          <span class="remain-label">حجم باقیمانده</span>
+          <span class="remain-val">%s</span>
+        </div>
+        <div class="bar-bg"><div class="bar-fill"></div></div>
+        <div class="usage-meta">
+          <span>مصرف‌شده: %s از %s</span>
+        </div>
       </div>
-      <div class="bar-bg"><div class="bar-fill"></div></div>
-      <div class="usage-meta">
-        <span>مصرف‌شده: %s از %s</span>
+    </section>
+
+    <section class="card">
+      <h3 class="card-title"><span>اتصال سریع به اپلیکیشن</span><span class="badge-soft">۱ کلیک</span></h3>
+      <div class="apps-grid">
+        <a class="app-btn" href="v2rayng://install-sub?url=%s">
+          <div><div class="app-name">V2rayNG</div><div class="app-os">اندروید</div></div><span>↗</span>
+        </a>
+        <a class="app-btn" href="hiddify://import/%s" style="background:#f0f9ff;border-color:#e0f2fe;color:#0c4a6e;">
+          <div><div class="app-name">Hiddify</div><div class="app-os" style="color:#0284c7;">اندروید / آیفون / ویندوز</div></div><span>↗</span>
+        </a>
+        <a class="app-btn" href="streisand://import/%s" style="background:#ecfdf5;border-color:#d1fae5;color:#064e3b;">
+          <div><div class="app-name">Streisand</div><div class="app-os" style="color:#059669;">آیفون / آیپد / مک</div></div><span>↗</span>
+        </a>
+        <a class="app-btn" href="shadowrocket://add/%s" style="background:#f5f3ff;border-color:#ede9fe;color:#4c1d95;">
+          <div><div class="app-name">Shadowrocket</div><div class="app-os" style="color:#7c3aed;">آیفون / آیپد</div></div><span>↗</span>
+        </a>
+      </div>
+      <div class="qr-box">
+        <div class="qr-frame">
+          <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=%s" alt="Sub QR" />
+        </div>
+        <div class="url-row">
+          <input class="url-input" readonly dir="ltr" value="%s" />
+          <button class="btn-primary" onclick="copyText('%s', this)">کپی لینک</button>
+        </div>
       </div>
     </section>
 
     %s
 
     <section class="card">
-      <h3 class="card-title">اتصال سریع و QR اشتراک</h3>
-      <div class="apps-grid">
-        <a class="app-btn" href="v2rayng://install-sub?url=%s">افزودن به V2rayNG</a>
-        <a class="app-btn" href="hiddify://import/%s">افزودن به Hiddify</a>
-        <a class="app-btn" href="streisand://import/%s">افزودن به Streisand</a>
-        <a class="app-btn" href="shadowrocket://add/%s">Shadowrocket</a>
-      </div>
-      <div class="qr-box">
-        <div class="qr-frame">
-          <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=%s" alt="Sub QR" />
-        </div>
-        <button class="btn-primary" onclick="copyText('%s', this)">کپی لینک اشتراک (ساب)</button>
-      </div>
-    </section>
-
-    <section class="card">
-      <h3 class="card-title"><span>کانفیگ‌های داخل اشتراک</span><span style="color:#4338ca;font-size:11.5px;">%s کانفیگ</span></h3>
-      %s
+      <h3 class="card-title"><span>کانفیگ‌های داخل اشتراک</span><span class="badge-soft">%s کانفیگ</span></h3>
+      <input id="nodeSearch" class="search-input" type="text" placeholder="فیلتر لوکیشن یا نام کانفیگ..." oninput="filterNodes()" />
+      <div id="nodesWrap">%s</div>
     </section>
   </div>
 
@@ -260,7 +287,7 @@ func renderSubHTML(w http.ResponseWriter, r *http.Request, user *models.SubUser,
       <div class="qr-frame" style="display:inline-block;margin-bottom:14px;">
         <img id="qrModalImg" src="" alt="Config QR" style="width:200px;height:200px;display:block;" />
       </div>
-      <button class="btn-primary" onclick="closeQrPopup()">بستن</button>
+      <button class="btn-primary" style="width:100%%;" onclick="closeQrPopup()">بستن</button>
     </div>
   </div>
 
@@ -279,6 +306,13 @@ func renderSubHTML(w http.ResponseWriter, r *http.Request, user *models.SubUser,
     function closeQrPopup() {
       document.getElementById('qrModal').classList.remove('open');
     }
+    function filterNodes() {
+      var q = (document.getElementById('nodeSearch').value || '').trim().toLowerCase();
+      var rows = document.querySelectorAll('#nodesWrap .node');
+      rows.forEach(function(el) {
+        el.style.display = (!q || el.innerText.toLowerCase().indexOf(q) !== -1) ? 'flex' : 'none';
+      });
+    }
   </script>
 </body>
 </html>`,
@@ -289,15 +323,16 @@ func renderSubHTML(w http.ResponseWriter, r *http.Request, user *models.SubUser,
 		html.EscapeString(statusLabel),
 		remainStr,
 		formatBytesHuman(user.UsedBytes), limitStr,
+		encodedParam, encodedParam, encodedParam, encodedParam,
+		encodedParam,
+		escapedURL,
+		escapedURL,
 		func() string {
 			if panelsHTML.Len() == 0 {
 				return ""
 			}
-			return `<section class="card"><h3 class="card-title">مصرف به تفکیک هر پنل</h3>` + panelsHTML.String() + `</section>`
+			return `<section class="card"><h3 class="card-title"><span>مصرف به تفکیک سرور</span><span style="font-size:10px;color:#94a3b8;font-weight:500;">به‌روزرسانی خودکار</span></h3>` + panelsHTML.String() + `</section>`
 		}(),
-		encodedParam, encodedParam, encodedParam, encodedParam,
-		encodedParam,
-		escapedURL,
 		toPersianDigits(fmt.Sprintf("%d", len(links))),
 		func() string {
 			if nodesHTML.Len() == 0 {

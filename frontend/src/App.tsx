@@ -31,7 +31,12 @@ import {
   QrCode,
   Headphones,
   Home,
+  Settings,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
+import { SectionHeaderWithTutorial } from './components/SectionTutorialModal';
+import { loadPresetPackages, PresetPackage } from './lib/presets';
 const SupplierDashboard = lazy(() => import('./components/SupplierDashboard'));
 const ResellerDashboard = lazy(() => import('./components/ResellerDashboard'));
 const SupplierMarketplace = lazy(() => import('./components/SupplierMarketplace'));
@@ -157,6 +162,9 @@ export default function App() {
   const [userSearch, setUserSearch] = useState('');
   const [userStatusFilter, setUserStatusFilter] = useState<'all' | 'active' | 'disabled' | 'limited' | 'expired'>('all');
   const [showCreateUserModal, setShowCreateUserModal] = useState(false);
+  const [showCreateRateDetails, setShowCreateRateDetails] = useState(false);
+  const [subPreviewSearch, setSubPreviewSearch] = useState('');
+  const [presetPackages, setPresetPackages] = useState<PresetPackage[]>(() => loadPresetPackages());
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
@@ -1000,8 +1008,23 @@ export default function App() {
             </button>
           </div>
 
-          {/* Mobile Controls (Exact Prototype Header: Theme Toggle + User Avatar Dropdown, No Hamburger) */}
+          {/* Mobile Controls (Exact Prototype Header: Support + Theme Toggle + User Avatar Dropdown) */}
           <div className="flex md:hidden items-center gap-2 relative shrink-0">
+            {me.role === 'reseller' && (
+              <button
+                onClick={() => setTab('support')}
+                title="پشتیبانی و راهنما"
+                className={`flex h-9 w-9 items-center justify-center rounded-full border transition ${
+                  tab === 'support'
+                    ? 'border-indigo-500 bg-indigo-600 text-white'
+                    : theme === 'light'
+                    ? 'border-slate-200 bg-white text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 shadow-xs'
+                    : 'border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-800'
+                }`}
+              >
+                <Headphones className="h-4 w-4" />
+              </button>
+            )}
             <button
               onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
               title={theme === 'dark' ? 'تم روشن' : 'تم تیره'}
@@ -1130,6 +1153,8 @@ export default function App() {
             me={me}
             panelGroups={panelGroups}
             onNotify={notify}
+            onOpenConfigs={() => setTab('hosts')}
+            onOpenQuickStart={() => setTab('quickstart')}
           />
         )}
 
@@ -1338,31 +1363,54 @@ export default function App() {
 
         {tab === 'users' && (
           <div className="space-y-3.5">
-            {/* 1. Sleek 3-Stat KPI Cards at the Very Top (Zero Empty Space) */}
+            <SectionHeaderWithTutorial
+              title="مدیریت کاربران"
+              intro="مدیریت کاربران، مشاهده مصرف و تمدید یا ویرایش گروهی اشتراک‌ها."
+              sectionKey="users"
+            />
+
+            {/* 1. Spacious & Polished 3-Card KPI Grid */}
             <div className="grid grid-cols-3 gap-2.5 tabular-nums">
-              <div className="rounded-2xl border border-slate-800 bg-slate-900/75 p-3 space-y-1">
+              <div className="soft-card rounded-2xl p-3.5 flex flex-col justify-between space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10.5px] font-semibold text-slate-400">کل کاربران</span>
-                  <span className="h-2 w-2 rounded-full bg-slate-400" />
+                  <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center">
+                    <Users className="h-4 w-4" />
+                  </div>
+                  <span className="text-[10px] font-bold text-slate-400">کل</span>
                 </div>
-                <div className="text-lg font-extrabold text-white">{toFaDigits(users.length)}</div>
+                <div>
+                  <div className="text-xl font-extrabold text-slate-900 dark:text-white leading-none">{toFaDigits(users.length)}</div>
+                  <div className="text-[10px] text-slate-400 mt-1">کل کاربران</div>
+                </div>
               </div>
-              <div className="rounded-2xl border border-slate-800 bg-slate-900/75 p-3 space-y-1">
+
+              <div className="rounded-2xl p-3.5 bg-gradient-to-br from-indigo-50/90 to-white dark:from-indigo-950/50 dark:to-slate-900 border border-indigo-100/90 dark:border-indigo-500/30 shadow-xs flex flex-col justify-between space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10.5px] font-semibold text-indigo-400">کاربران فعال</span>
+                  <div className="w-8 h-8 rounded-xl bg-indigo-100/80 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
+                    <CheckCircle2 className="h-4 w-4" />
+                  </div>
                   <span className="h-2 w-2 rounded-full bg-indigo-500" />
                 </div>
-                <div className="text-lg font-extrabold text-indigo-300">
-                  {toFaDigits(users.filter((u) => u.status === 'active').length)}
+                <div>
+                  <div className="text-xl font-extrabold text-indigo-700 dark:text-indigo-300 leading-none">
+                    {toFaDigits(users.filter((u) => u.status === 'active').length)}
+                  </div>
+                  <div className="text-[10px] font-semibold text-indigo-600/80 dark:text-indigo-300/80 mt-1">کاربران فعال</div>
                 </div>
               </div>
-              <div className="rounded-2xl border border-slate-800 bg-slate-900/75 p-3 space-y-1">
+
+              <div className="rounded-2xl p-3.5 bg-gradient-to-br from-emerald-50/90 to-white dark:from-emerald-950/50 dark:to-slate-900 border border-emerald-100/90 dark:border-emerald-500/30 shadow-xs flex flex-col justify-between space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10.5px] font-semibold text-emerald-400">مصرف دوره</span>
-                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                  <div className="w-8 h-8 rounded-xl bg-emerald-100/80 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 flex items-center justify-center">
+                    <Activity className="h-4 w-4" />
+                  </div>
+                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
                 </div>
-                <div className="text-sm font-extrabold text-emerald-300 truncate">
-                  {formatBytes(users.reduce((acc, u) => acc + (u.used_bytes || 0), 0))}
+                <div>
+                  <div className="text-sm font-extrabold text-emerald-700 dark:text-emerald-300 leading-tight truncate">
+                    {formatBytes(users.reduce((acc, u) => acc + (u.used_bytes || 0), 0))}
+                  </div>
+                  <div className="text-[10px] font-semibold text-emerald-600/80 dark:text-emerald-300/80 mt-1">مصرف دوره</div>
                 </div>
               </div>
             </div>
@@ -1371,11 +1419,15 @@ export default function App() {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setShowCreateUserModal(true)}
-                className="mp-btn-primary flex flex-1 items-center justify-center gap-1.5 rounded-2xl py-3 text-xs font-bold text-white"
+                onClick={() => {
+                  setPresetPackages(loadPresetPackages());
+                  setShowCreateRateDetails(false);
+                  setShowCreateUserModal(true);
+                }}
+                className="mp-btn-primary flex flex-1 items-center justify-center gap-1.5 rounded-2xl py-3 text-xs font-bold text-white shadow-sm"
               >
                 <Plus className="h-4 w-4" />
-                <span>ساخت کاربر جدید</span>
+                <span>ایجاد کاربر جدید</span>
               </button>
               <button
                 type="button"
@@ -1384,13 +1436,14 @@ export default function App() {
                     selectedUserIds.length === filteredUsers.length ? [] : filteredUsers.map((u) => u.id),
                   )
                 }
-                className={`shrink-0 rounded-2xl border px-3.5 py-3 text-xs font-bold transition ${
+                className={`shrink-0 rounded-2xl border px-3.5 py-3 text-xs font-bold transition flex items-center gap-1.5 ${
                   selectedUserIds.length > 0
                     ? 'border-indigo-500 bg-indigo-500/15 text-indigo-300'
                     : 'border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800'
                 }`}
               >
-                {selectedUserIds.length > 0 ? `لغو انتخاب (${toFaDigits(selectedUserIds.length)})` : 'عملیات دسته‌جمعی'}
+                <CheckSquare className="h-4 w-4" />
+                <span>{selectedUserIds.length > 0 ? `لغو انتخاب (${toFaDigits(selectedUserIds.length)})` : 'ویرایش گروهی'}</span>
               </button>
             </div>
 
@@ -1531,21 +1584,23 @@ export default function App() {
             )}
 
             {/* Mobile User Cards (< md) */}
-            <div className="space-y-3 md:hidden">
+            <div className="space-y-2.5 md:hidden">
               {filteredUsers.length === 0 ? (
-                <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 text-center text-xs text-slate-500">
+                <div className="soft-card rounded-2xl p-6 text-center text-xs text-slate-500">
                   کاربری یافت نشد.
                 </div>
               ) : (
                 filteredUsers.map((u) => {
                   const pct = u.data_limit_bytes > 0 ? Math.min(100, (u.used_bytes / u.data_limit_bytes) * 100) : 0;
+                  const remainBytes = u.data_limit_bytes > 0 ? Math.max(0, u.data_limit_bytes - u.used_bytes) : 0;
                   const daysLeft = u.expire_at
                     ? Math.max(0, Math.ceil((new Date(u.expire_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
                     : null;
+                  const activePanelsCount = u.panel_accounts?.filter((pa) => pa.is_active).length || 0;
                   return (
-                    <div key={`${u.id}-mob`} className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 text-xs">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
+                    <div key={`${u.id}-mob`} className="soft-card space-y-3 rounded-2xl p-3.5 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-2.5 min-w-0">
                           <input
                             type="checkbox"
                             checked={selectedUserIds.includes(u.id)}
@@ -1554,55 +1609,85 @@ export default function App() {
                                 prev.includes(u.id) ? prev.filter((x) => x !== u.id) : [...prev, u.id],
                               )
                             }
+                            className="mt-1 h-4 w-4 accent-indigo-600 rounded shrink-0"
                           />
-                          <span dir="ltr" className="text-sm font-bold text-slate-100">{u.username}</span>
-                          <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300 tabular-nums">
-                            {u.panel_accounts?.filter((pa) => pa.is_active).length || 0} پنل
-                          </span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className={`w-2 h-2 rounded-full shrink-0 ${u.status === 'active' ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+                              <span dir="ltr" className="text-[13.5px] font-extrabold text-slate-900 dark:text-slate-100 truncate">{u.username}</span>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-1 mt-1">
+                              <span className="rounded-md bg-indigo-500/15 px-1.5 py-0.5 text-[10px] font-bold text-indigo-400 tabular-nums">
+                                {toFaDigits(activePanelsCount)} پنل
+                              </span>
+                              {u.note && (
+                                <span className="text-[10px] text-slate-400 truncate max-w-[150px]">• {u.note}</span>
+                              )}
+                            </div>
+                          </div>
                         </div>
                         <span
-                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                            u.status === 'active' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'
+                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold shrink-0 tabular-nums ${
+                            u.status === 'active'
+                              ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                              : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
                           }`}
                         >
-                          {statusLabel(u.status)}
+                          {u.status === 'active' && daysLeft !== null ? `فعال • ${toFaDigits(daysLeft)} روز` : statusLabel(u.status)}
                         </span>
                       </div>
 
-                      <div className="space-y-1.5">
-                        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
-                          <div className={`h-full ${pct > 85 ? 'bg-rose-500' : 'bg-emerald-500'}`} style={{ width: `${pct}%` }} />
+                      <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950/70 p-2.5 space-y-1.5 tabular-nums">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="font-extrabold text-slate-900 dark:text-white">
+                            {u.data_limit_bytes > 0 ? formatBytes(remainBytes) : 'نامحدود'}{' '}
+                            <span className="font-medium text-slate-400 text-[10px]">باقیمانده</span>
+                          </span>
+                          <span className="text-slate-400 text-[10.5px]">
+                            {formatBytes(u.used_bytes)} از {u.data_limit_bytes ? formatBytes(u.data_limit_bytes) : 'نامحدود'}
+                          </span>
                         </div>
-                        <div className="flex flex-wrap justify-between gap-1 text-[11px] text-slate-400 tabular-nums">
-                          <span>{formatBytes(u.used_bytes)} / {u.data_limit_bytes ? formatBytes(u.data_limit_bytes) : 'نامحدود'}</span>
-                          <span>{daysLeft !== null ? `پایان در ${daysLeft} روز` : 'بدون محدودیت'}</span>
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                          <div
+                            className={`h-full rounded-full transition-all ${
+                              pct > 85 ? 'bg-rose-500' : pct > 70 ? 'bg-amber-500' : 'bg-gradient-to-l from-indigo-600 to-sky-500'
+                            }`}
+                            style={{ width: `${pct}%` }}
+                          />
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-4 gap-1.5 border-t border-slate-800 pt-2.5">
+                      <div className="grid grid-cols-4 gap-1.5 text-[10.5px] font-bold">
                         <button
                           onClick={() => setSubQrModal({ username: u.username, url: u.sub_url })}
-                          className="flex items-center justify-center gap-1 rounded-lg bg-indigo-600/20 py-2 text-[11px] font-medium text-indigo-300"
+                          className="flex items-center justify-center gap-1 rounded-xl border border-indigo-500/25 bg-indigo-500/15 py-2 text-indigo-400 hover:bg-indigo-500/25 transition"
                         >
-                          <QrCode className="h-3.5 w-3.5" /> کپی ساب
+                          کپی ساب
                         </button>
                         <button
                           onClick={() => handlePreviewSub(u)}
-                          className="flex items-center justify-center gap-1 rounded-lg bg-emerald-600/20 py-2 text-[11px] font-medium text-emerald-300"
+                          className="flex items-center justify-center gap-1 rounded-xl border border-sky-500/25 bg-sky-500/15 py-2 text-sky-400 hover:bg-sky-500/25 transition"
                         >
-                          <Eye className="h-3.5 w-3.5" /> کانفیگ
+                          کانفیگ‌ها
+                        </button>
+                        <button
+                          onClick={() => {
+                            setPresetPackages(loadPresetPackages());
+                            setRenewUser(u);
+                            setRenewDays('30');
+                            setRenewResetTraffic(true);
+                            setRenewAddGB('0');
+                            setRenewStartFromNow(false);
+                          }}
+                          className="flex items-center justify-center gap-1 rounded-xl border border-emerald-500/25 bg-emerald-500/15 py-2 text-emerald-400 hover:bg-emerald-500/25 transition"
+                        >
+                          تمدید
                         </button>
                         <button
                           onClick={() => openEditUser(u)}
-                          className="flex items-center justify-center gap-1 rounded-lg border border-slate-700 py-2 text-[11px] font-medium"
+                          className="flex items-center justify-center gap-1 rounded-xl border border-slate-700 bg-slate-800/60 py-2 text-slate-300 hover:bg-slate-800 transition"
                         >
-                          <Pencil className="h-3.5 w-3.5" /> ویرایش
-                        </button>
-                        <button
-                          onClick={() => { setRenewUser(u); setRenewDays('30'); setRenewResetTraffic(true); setRenewAddGB('0'); setRenewStartFromNow(false); }}
-                          className="flex items-center justify-center gap-1 rounded-lg border border-sky-500/30 py-2 text-[11px] font-medium text-sky-300"
-                        >
-                          <CalendarPlus className="h-3.5 w-3.5" /> تمدید
+                          ویرایش
                         </button>
                       </div>
                     </div>
@@ -1810,130 +1895,226 @@ export default function App() {
             {showCreateUserModal && (
               <div
                 onClick={() => setShowCreateUserModal(false)}
-                className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+                className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4 backdrop-blur-sm"
               >
                 <form
                   onClick={(e) => e.stopPropagation()}
                   onSubmit={handleCreateUser}
-                  className="w-full max-w-lg space-y-3 rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl"
+                  className="w-full max-w-lg space-y-3.5 rounded-t-[28px] sm:rounded-[26px] border border-slate-700 bg-slate-900 p-5 shadow-2xl max-h-[90vh] flex flex-col"
                 >
-                  <div className="flex items-center justify-between">
-                    <h3 className="flex items-center gap-2 text-base font-bold text-white">
-                      <Plus className="h-4 w-4 text-indigo-400" /> افزودن کاربر جدید
-                    </h3>
-                    <button type="button" onClick={() => setShowCreateUserModal(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-800">
+                  <div className="w-10 h-1 bg-slate-700 rounded-full mx-auto shrink-0 sm:hidden" />
+                  <div className="flex items-center justify-between shrink-0">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-9 h-9 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+                        <Plus className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <h3 className="text-sm font-extrabold text-white">ایجاد کاربر جدید</h3>
+                        <p className="text-[10.5px] text-slate-400">ساخت همزمان روی پنل‌های گروه انتخاب‌شده</p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowCreateUserModal(false)}
+                      className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-xs"
+                    >
                       <X className="h-4 w-4" />
                     </button>
                   </div>
-                  <input
-                    required
-                    dir="ltr"
-                    placeholder="Username (e.g. ali_vip_01)"
-                    value={uName}
-                    onChange={(e) => setUName(e.target.value)}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left"
-                  />
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="text-[11px] font-medium text-slate-400">حجم (گیگ)</label>
-                      <input
-                        dir="ltr"
-                        type="number"
-                        value={uLimitGB}
-                        onChange={(e) => setULimitGB(e.target.value)}
-                        className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm text-left tabular-nums"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-medium text-slate-400">مدت (روز)</label>
-                      <input
-                        dir="ltr"
-                        type="number"
-                        value={uDays}
-                        onChange={(e) => setUDays(e.target.value)}
-                        className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm text-left tabular-nums"
-                      />
-                    </div>
-                  </div>
-                  <input
-                    placeholder="توضیحات / تگ (اختیاری)"
-                    value={uNote}
-                    onChange={(e) => setUNote(e.target.value)}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
-                  />
 
-                  <div className="space-y-2.5 pt-1">
-                    <div className="flex items-center justify-between">
-                      <p className="text-xs font-semibold text-slate-300">انتخاب گروه تامین‌کننده:</p>
-                      <button
-                        type="button"
-                        onClick={() => setShowManualPanels((v) => !v)}
-                        className="text-[11px] font-medium text-indigo-400 hover:text-indigo-300"
+                  <div className="space-y-3.5 overflow-y-auto flex-1 pr-0.5">
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-[11px] font-bold text-slate-300">نام کاربری (انگلیسی)</label>
+                        <button
+                          type="button"
+                          onClick={() => setUName(`user_${Math.floor(1000 + Math.random() * 9000)}`)}
+                          className="rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 px-2 py-0.5 text-[10px] font-bold text-indigo-300 transition"
+                        >
+                          ساخت تصادفی ✨
+                        </button>
+                      </div>
+                      <input
+                        required
+                        dir="ltr"
+                        placeholder="e.g. ali_vip_01"
+                        value={uName}
+                        onChange={(e) => setUName(e.target.value)}
+                        className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-left font-medium text-white focus:border-indigo-500 focus:outline-none"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="text-[11px] font-bold text-slate-300">گروه تامین‌کننده</label>
+                        <div className="flex items-center gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => setShowCreateRateDetails((v) => !v)}
+                            className="text-[10.5px] font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-1"
+                          >
+                            <span>مشاهده جزئیات نرخ‌های این گروه</span>
+                            {showCreateRateDetails ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setShowManualPanels((v) => !v)}
+                            className="text-[10.5px] font-medium text-slate-400 hover:text-slate-200"
+                          >
+                            {showManualPanels ? 'بستن تکی' : 'انتخاب تکی'}
+                          </button>
+                        </div>
+                      </div>
+                      <select
+                        value={
+                          panelGroups.find(
+                            (pg) =>
+                              pg.panel_ids.length > 0 &&
+                              pg.panel_ids.length === selectedPanelIds.length &&
+                              pg.panel_ids.every((id) => selectedPanelIds.includes(id)),
+                          )?.id || ''
+                        }
+                        onChange={(e) => {
+                          const found = panelGroups.find((pg) => pg.id === e.target.value);
+                          if (found) setSelectedPanelIds(found.panel_ids);
+                        }}
+                        className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs font-semibold text-slate-100 focus:border-indigo-500 focus:outline-none"
                       >
-                        {showManualPanels ? 'بستن انتخاب تکی' : 'انتخاب دستی تکی'}
-                      </button>
-                    </div>
-                    <select
-                      value={
-                        panelGroups.find(
-                          (pg) =>
-                            pg.panel_ids.length > 0 &&
-                            pg.panel_ids.length === selectedPanelIds.length &&
-                            pg.panel_ids.every((id) => selectedPanelIds.includes(id)),
-                        )?.id || ''
-                      }
-                      onChange={(e) => {
-                        const found = panelGroups.find((pg) => pg.id === e.target.value);
-                        if (found) setSelectedPanelIds(found.panel_ids);
-                      }}
-                      className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs font-semibold text-slate-100 focus:border-indigo-500 focus:outline-none"
-                    >
-                      <option value="">-- انتخاب گروه --</option>
-                      {panelGroups.map((pg, idx) => (
-                        <option key={pg.id} value={pg.id}>
-                          {toFaDigits(idx + 1)}- {pg.name} ({toFaDigits(pg.panel_ids.length)} پنل)
-                        </option>
-                      ))}
-                    </select>
-
-                    {showManualPanels && (
-                      <div className="max-h-40 space-y-1.5 overflow-y-auto pt-1">
-                        {panels.map((p) => (
-                          <div key={p.id} className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-xs">
-                            <label className="flex items-center gap-2 font-medium">
-                              <input
-                                type="checkbox"
-                                checked={selectedPanelIds.includes(p.id)}
-                                onChange={() => togglePanelSelect(p.id)}
-                              />
-                              <span>{p.name}</span>
-                              <span className="font-light text-slate-500">({p.panel_type})</span>
-                            </label>
-                            {(p.panel_type === '3x-ui' || p.panel_type === 'pasarguard') && selectedPanelIds.includes(p.id) && (
-                              <input
-                                dir="ltr"
-                                type="number"
-                                placeholder={p.panel_type === 'pasarguard' ? 'Group ID' : 'Inb ID'}
-                                className="w-20 rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-xs text-left"
-                                onChange={(e) =>
-                                  setInboundOverrides((prev) => ({ ...prev, [p.id]: Number(e.target.value) || 0 }))
-                                }
-                              />
-                            )}
-                          </div>
+                        <option value="">-- انتخاب گروه --</option>
+                        {panelGroups.map((pg, idx) => (
+                          <option key={pg.id} value={pg.id}>
+                            {toFaDigits(idx + 1)}- {pg.name} ({toFaDigits(pg.panel_ids.length)} پنل)
+                          </option>
                         ))}
+                      </select>
+
+                      {selectedPanelIds.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-0.5">
+                          {panels
+                            .filter((p) => selectedPanelIds.includes(p.id))
+                            .map((p) => (
+                              <span
+                                key={p.id}
+                                className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-950 px-2 py-0.5 text-[10px] font-semibold text-slate-300"
+                              >
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                {p.name}
+                              </span>
+                            ))}
+                        </div>
+                      )}
+
+                      {showCreateRateDetails && selectedPanelIds.length > 0 && (
+                        <div className="rounded-xl border border-indigo-500/25 bg-indigo-950/30 p-2.5 space-y-1 text-[10.5px] tabular-nums">
+                          {panels
+                            .filter((p) => selectedPanelIds.includes(p.id))
+                            .map((p) => (
+                              <div key={p.id} className="flex items-center justify-between rounded-lg bg-slate-950/80 border border-slate-800 px-2.5 py-1.5">
+                                <span className="font-semibold text-slate-200">{p.name} ({p.panel_type})</span>
+                                <span className="font-extrabold text-indigo-300">
+                                  هر گیگ {toFaDigits(Math.round(p.price_per_gb).toLocaleString('en-US')).replace(/,/g, '/')} ت
+                                </span>
+                              </div>
+                            ))}
+                        </div>
+                      )}
+
+                      {showManualPanels && (
+                        <div className="max-h-36 space-y-1.5 overflow-y-auto pt-1">
+                          {panels.map((p) => (
+                            <div key={p.id} className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-xs">
+                              <label className="flex items-center gap-2 font-medium">
+                                <input
+                                  type="checkbox"
+                                  checked={selectedPanelIds.includes(p.id)}
+                                  onChange={() => togglePanelSelect(p.id)}
+                                />
+                                <span>{p.name}</span>
+                                <span className="font-light text-slate-500">({p.panel_type})</span>
+                              </label>
+                              {(p.panel_type === '3x-ui' || p.panel_type === 'pasarguard') && selectedPanelIds.includes(p.id) && (
+                                <input
+                                  dir="ltr"
+                                  type="number"
+                                  placeholder={p.panel_type === 'pasarguard' ? 'Group ID' : 'Inb ID'}
+                                  className="w-20 rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-xs text-left"
+                                  onChange={(e) =>
+                                    setInboundOverrides((prev) => ({ ...prev, [p.id]: Number(e.target.value) || 0 }))
+                                  }
+                                />
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 1-Tap Plan Presets */}
+                    {presetPackages.some((p) => p.forCreate && p.gb > 0 && p.days > 0) && (
+                      <div className="space-y-1.5">
+                        <label className="block text-[11px] font-bold text-slate-300">پکیج آماده (۱ کلیک)</label>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[10.5px] font-bold tabular-nums">
+                          {presetPackages
+                            .filter((p) => p.forCreate && p.gb > 0 && p.days > 0)
+                            .map((pkg) => (
+                              <button
+                                key={pkg.id}
+                                type="button"
+                                title={pkg.title}
+                                onClick={() => {
+                                  setULimitGB(String(pkg.gb));
+                                  setUDays(String(pkg.days));
+                                }}
+                                className={`rounded-xl border py-2 px-1.5 transition truncate ${
+                                  Number(uLimitGB) === pkg.gb && Number(uDays) === pkg.days
+                                    ? 'border-indigo-500 bg-indigo-500/20 text-indigo-300'
+                                    : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-indigo-500/50'
+                                }`}
+                              >
+                                {toFaDigits(pkg.gb)}G • {toFaDigits(pkg.days)}روز
+                              </button>
+                            ))}
+                        </div>
                       </div>
                     )}
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-300 mb-1">حجم کل (گیگ)</label>
+                        <input
+                          dir="ltr"
+                          type="number"
+                          value={uLimitGB}
+                          onChange={(e) => setULimitGB(e.target.value)}
+                          className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-left font-bold text-white tabular-nums focus:border-indigo-500 focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-300 mb-1">مدت اعتبار (روز)</label>
+                        <input
+                          dir="ltr"
+                          type="number"
+                          value={uDays}
+                          onChange={(e) => setUDays(e.target.value)}
+                          className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-left font-bold text-white tabular-nums focus:border-indigo-500 focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-300 mb-1">یادداشت (اختیاری)</label>
+                      <input
+                        placeholder="مثلاً: خریدار تلگرام - پلن ماهانه"
+                        value={uNote}
+                        onChange={(e) => setUNote(e.target.value)}
+                        className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none"
+                      />
+                    </div>
                   </div>
 
-                  <div className="flex gap-2 pt-2">
-                    <button type="submit" className="flex-1 rounded-xl bg-indigo-600 py-2.5 text-xs font-semibold text-white hover:bg-indigo-500">
-                      ایجاد کاربر
-                    </button>
-                    <button type="button" onClick={() => setShowCreateUserModal(false)} className="rounded-xl border border-slate-700 px-4 py-2.5 text-xs text-slate-300 hover:bg-slate-800">
-                      انصراف
-                    </button>
-                  </div>
+                  <button type="submit" className="mp-btn-primary w-full rounded-2xl py-3 text-xs font-bold text-white shrink-0">
+                    ایجاد کاربر
+                  </button>
                 </form>
               </div>
             )}
@@ -1941,7 +2122,13 @@ export default function App() {
         )}
 
         {tab === 'wallet' && wallet && (
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="space-y-4">
+            <SectionHeaderWithTutorial
+              title="کیف پول و تراکنش‌ها"
+              intro="مشاهده موجودی، ثبت افزایش اعتبار و پیگیری ریزتراکنش‌های ساعتی."
+              sectionKey="wallet"
+            />
+            <div className="grid gap-6 lg:grid-cols-3">
             <div className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
               {me.role === 'superadmin' && adminAccounts.length > 0 && (
                 <div>
@@ -2012,6 +2199,7 @@ export default function App() {
                 )}
               </div>
             </div>
+          </div>
           </div>
         )}
 
@@ -2578,42 +2766,106 @@ export default function App() {
         </div>
       )}
 
-      {renewUser && (
-        <div
-          onClick={() => setRenewUser(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-        >
-          <form onClick={(e) => e.stopPropagation()} onSubmit={handleRenewSubmit} className="w-full max-w-md space-y-3 rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="text-base font-bold">تمدید اشتراک — <span dir="ltr">{renewUser.username}</span></h3>
-              <button type="button" onClick={() => setRenewUser(null)} className="rounded-lg border border-slate-700 px-3 py-1 text-xs">
-                بستن
+      {renewUser && (() => {
+        const curRemainGB = renewUser.data_limit_bytes > 0
+          ? Math.max(0, (renewUser.data_limit_bytes - (renewResetTraffic ? 0 : renewUser.used_bytes)) / (1024 * 1024 * 1024))
+          : null;
+        const curDaysLeft = renewUser.expire_at
+          ? Math.max(0, Math.ceil((new Date(renewUser.expire_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
+          : 0;
+        const addGbNum = Math.max(0, Number(renewAddGB) || 0);
+        const addDaysNum = Math.max(0, Number(renewDays) || 0);
+        const nextDays = (renewStartFromNow ? 0 : curDaysLeft) + addDaysNum;
+        return (
+          <div
+            onClick={() => setRenewUser(null)}
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4 backdrop-blur-xs"
+          >
+            <form onClick={(e) => e.stopPropagation()} onSubmit={handleRenewSubmit} className="w-full max-w-md space-y-3.5 rounded-t-[28px] sm:rounded-[26px] border border-slate-700 bg-slate-900 p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+              <div className="w-10 h-1 bg-slate-700 rounded-full mx-auto sm:hidden" />
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                    <CalendarPlus className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-extrabold text-white">تمدید / افزایش حجم</h3>
+                    <p dir="ltr" className="text-[11px] font-bold text-indigo-400 text-right">{renewUser.username}</p>
+                  </div>
+                </div>
+                <button type="button" onClick={() => setRenewUser(null)} className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-xs">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Current vs After Summary */}
+              <div className="rounded-2xl border border-emerald-500/25 bg-emerald-950/25 p-3 grid grid-cols-2 gap-2 text-[11px] tabular-nums">
+                <div className="rounded-xl bg-slate-950/80 px-3 py-2">
+                  <div className="text-[10px] text-slate-400">وضعیت فعلی</div>
+                  <div className="font-bold text-slate-200 mt-0.5">
+                    {curRemainGB !== null ? `${toFaDigits(curRemainGB.toFixed(1))} گیگ` : 'نامحدود'} • {toFaDigits(curDaysLeft)} روز
+                  </div>
+                </div>
+                <div className="rounded-xl bg-slate-950 px-3 py-2 border border-emerald-500/40">
+                  <div className="text-[10px] text-emerald-400 font-semibold">پس از تمدید</div>
+                  <div className="font-extrabold text-emerald-300 mt-0.5">
+                    {curRemainGB !== null ? `${toFaDigits((curRemainGB + addGbNum).toFixed(1))} گیگ` : 'نامحدود'} • {toFaDigits(nextDays)} روز
+                  </div>
+                </div>
+              </div>
+
+              {/* Quick Presets */}
+              <div className="grid grid-cols-3 gap-1.5 text-[10.5px] font-bold tabular-nums">
+                {presetPackages
+                  .filter((p) => p.forRenew)
+                  .map((pkg) => {
+                    const label = pkg.days > 0 && pkg.gb > 0
+                      ? `+${toFaDigits(pkg.days)} روز / +${toFaDigits(pkg.gb)}G`
+                      : pkg.gb > 0
+                      ? `فقط +${toFaDigits(pkg.gb)} گیگ`
+                      : `فقط +${toFaDigits(pkg.days)} روز`;
+                    return (
+                      <button
+                        key={pkg.id}
+                        type="button"
+                        title={pkg.title}
+                        onClick={() => {
+                          setRenewDays(String(pkg.days));
+                          setRenewAddGB(String(pkg.gb));
+                        }}
+                        className="rounded-xl border border-indigo-500/30 bg-indigo-500/15 py-2 px-1 text-indigo-300 hover:bg-indigo-500/25 transition truncate"
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-300 mb-1">افزایش روز</label>
+                  <input dir="ltr" type="number" value={renewDays} onChange={(e) => setRenewDays(e.target.value)} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-left font-bold text-white tabular-nums focus:border-indigo-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-300 mb-1">افزایش حجم (گیگ)</label>
+                  <input dir="ltr" type="number" value={renewAddGB} onChange={(e) => setRenewAddGB(e.target.value)} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-left font-bold text-white tabular-nums focus:border-indigo-500 focus:outline-none" />
+                </div>
+              </div>
+              <label className="flex items-center gap-2 text-xs text-slate-300">
+                <input type="checkbox" checked={renewResetTraffic} onChange={(e) => setRenewResetTraffic(e.target.checked)} className="accent-indigo-600 rounded" />
+                ریست کردن مصرف دوره فعلی (کل تاریخچه حفظ می‌شود)
+              </label>
+              <label className="flex items-center gap-2 text-xs text-slate-300">
+                <input type="checkbox" checked={renewStartFromNow} onChange={(e) => setRenewStartFromNow(e.target.checked)} className="accent-indigo-600 rounded" />
+                محاسبه تاریخ انقضای جدید از همین لحظه
+              </label>
+              <button className="mp-btn-primary w-full rounded-2xl py-3 text-xs font-bold text-white">
+                تایید و اعمال تمدید
               </button>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="text-[11px] font-medium text-slate-400">افزودن روز</label>
-                <input dir="ltr" type="number" value={renewDays} onChange={(e) => setRenewDays(e.target.value)} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left tabular-nums" />
-              </div>
-              <div>
-                <label className="text-[11px] font-medium text-slate-400">افزودن حجم اضافه (GB)</label>
-                <input dir="ltr" type="number" value={renewAddGB} onChange={(e) => setRenewAddGB(e.target.value)} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left tabular-nums" />
-              </div>
-            </div>
-            <label className="flex items-center gap-2 text-xs text-slate-300">
-              <input type="checkbox" checked={renewResetTraffic} onChange={(e) => setRenewResetTraffic(e.target.checked)} />
-              ریست کردن مصرف دوره فعلی (کل تاریخچه حفظ می‌شود)
-            </label>
-            <label className="flex items-center gap-2 text-xs text-slate-300">
-              <input type="checkbox" checked={renewStartFromNow} onChange={(e) => setRenewStartFromNow(e.target.checked)} />
-              محاسبه تاریخ انقضای جدید از همین لحظه
-            </label>
-            <button className="w-full rounded-lg bg-sky-600 py-2 text-sm font-semibold text-white hover:bg-sky-500">
-              تایید تمدید و سینک هم‌زمان
-            </button>
-          </form>
-        </div>
-      )}
+            </form>
+          </div>
+        );
+      })()}
 
       {editingUser && (
         <div
@@ -2796,59 +3048,104 @@ export default function App() {
         </div>
       )}
 
-      {subPreview && (
-        <div
-          onClick={() => setSubPreview(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-        >
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-2xl rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div>
-                <h3 className="text-base font-bold">پیش‌نمایش ساب تلفیقی — <span dir="ltr">{subPreview.username}</span></h3>
-                <p className="text-xs font-light text-slate-400 tabular-nums">{subPreview.links.length} کانفیگ تلفیق شده</p>
-              </div>
-              <button
-                onClick={() => setSubPreview(null)}
-                className="rounded-lg border border-slate-700 px-3 py-1 text-xs hover:bg-slate-800"
-              >
-                بستن
-              </button>
-            </div>
-            <div dir="ltr" className="mt-3 max-h-80 space-y-2 overflow-y-auto">
-              {subPreview.links.length === 0 ? (
-                <p dir="rtl" className="rounded-lg bg-slate-950 p-4 text-xs text-amber-300">
-                  کانفیگی برنگشت. (بررسی کنید سرویس ساب پنل تامین‌کننده در دسترس باشد.)
-                </p>
-              ) : (
-                subPreview.links.map((lnk, idx) => (
-                  <div key={idx} className="flex items-center justify-between gap-2 rounded-lg bg-slate-950 p-2.5 text-xs">
-                    <code className="truncate text-emerald-300">{lnk}</code>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        title="نمایش QR"
-                        onClick={() => setConfigQrPopup({ label: `کانفیگ #${toFaDigits(idx + 1)}`, link: lnk })}
-                        className="rounded bg-slate-800 p-1.5 text-slate-300 hover:bg-indigo-600/30 hover:text-indigo-300"
-                      >
-                        <QrCode className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        onClick={() => {
-                          navigator.clipboard.writeText(lnk);
-                          notify('ok', 'کانفیگ کپی شد.');
-                        }}
-                        className="rounded bg-slate-800 px-2.5 py-1 text-[11px] font-medium hover:bg-slate-700"
-                      >
-                        کپی
-                      </button>
-                    </div>
+      {subPreview && (() => {
+        const q = subPreviewSearch.trim().toLowerCase();
+        const filteredLinks = subPreview.links.filter((lnk) => !q || lnk.toLowerCase().includes(q));
+        return (
+          <div
+            onClick={() => setSubPreview(null)}
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4 backdrop-blur-xs"
+          >
+            <div onClick={(e) => e.stopPropagation()} className="w-full max-w-2xl rounded-t-[28px] sm:rounded-[26px] border border-slate-700 bg-slate-900 p-5 shadow-2xl max-h-[88vh] flex flex-col space-y-3">
+              <div className="w-10 h-1 bg-slate-700 rounded-full mx-auto shrink-0 sm:hidden" />
+              <div className="flex items-center justify-between gap-2 shrink-0">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-extrabold text-white">کانفیگ‌های کاربر</h3>
+                    <span className="rounded-lg bg-indigo-500/20 px-2 py-0.5 text-[10px] font-bold text-indigo-300 tabular-nums">
+                      {toFaDigits(filteredLinks.length)} مورد
+                    </span>
                   </div>
-                ))
-              )}
+                  <p dir="ltr" className="text-[11px] font-bold text-indigo-400 text-right truncate">{subPreview.username}</p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {subPreview.links.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard.writeText(subPreview.links.join('\n'));
+                        notify('ok', `${toFaDigits(subPreview.links.length)} کانفیگ در کلیپ‌بورد کپی شد.`);
+                      }}
+                      className="rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 px-2.5 py-1.5 text-[10.5px] font-bold text-indigo-300 transition"
+                    >
+                      کپی همه
+                    </button>
+                  )}
+                  <button
+                    onClick={() => setSubPreview(null)}
+                    className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-xs"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="relative shrink-0">
+                <Search className="pointer-events-none absolute right-3 top-2.5 h-3.5 w-3.5 text-slate-500" />
+                <input
+                  type="text"
+                  value={subPreviewSearch}
+                  onChange={(e) => setSubPreviewSearch(e.target.value)}
+                  placeholder="جستجوی نام کانفیگ یا پروتکل..."
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 pr-8 pl-3 py-2 text-[11px] text-white focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+
+              <div dir="ltr" className="space-y-1.5 overflow-y-auto flex-1 pr-0.5">
+                {filteredLinks.length === 0 ? (
+                  <p dir="rtl" className="rounded-xl bg-slate-950 p-4 text-center text-xs text-amber-300">
+                    {subPreview.links.length === 0
+                      ? 'کانفیگی برنگشت. (بررسی کنید سرویس ساب پنل تامین‌کننده در دسترس باشد.)'
+                      : 'کانفیگی با این عبارت یافت نشد.'}
+                  </p>
+                ) : (
+                  filteredLinks.map((lnk, idx) => {
+                    const proto = (lnk.split('://')[0] || 'CFG').toUpperCase();
+                    const hashLabel = lnk.includes('#') ? decodeURIComponent(lnk.split('#').slice(1).join('#')) : lnk;
+                    return (
+                      <div key={idx} className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950 px-2.5 py-2 text-xs">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[9px] font-extrabold text-slate-300 shrink-0">{proto}</span>
+                          <span className="truncate font-semibold text-emerald-300">{hashLabel}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            title="نمایش QR"
+                            onClick={() => setConfigQrPopup({ label: `کانفیگ #${toFaDigits(idx + 1)}`, link: lnk })}
+                            className="rounded-lg bg-slate-800 p-1.5 text-slate-300 hover:bg-indigo-600/30 hover:text-indigo-300"
+                          >
+                            <QrCode className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            onClick={() => {
+                              navigator.clipboard.writeText(lnk);
+                              notify('ok', 'کانفیگ کپی شد.');
+                            }}
+                            className="rounded-lg bg-indigo-500/20 px-2.5 py-1 text-[10.5px] font-bold text-indigo-300 hover:bg-indigo-500/30"
+                          >
+                            کپی
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Dedicated Sub Link & Large QR Modal */}
       {subQrModal && (
@@ -3063,14 +3360,14 @@ export default function App() {
             <span className="text-[10.5px] font-semibold">کانفینگ‌ها</span>
           </button>
           <button
-            onClick={() => setTab('support')}
+            onClick={() => setTab('account')}
             className={`relative flex flex-col items-center gap-1 py-1 ${
-              tab === 'support' ? 'text-indigo-400' : 'text-slate-400'
+              tab === 'account' ? 'text-indigo-400' : 'text-slate-400'
             }`}
           >
-            {tab === 'support' && <span className="absolute -top-2 h-1 w-6 rounded-full bg-indigo-500" />}
-            <Headphones className="h-5 w-5" />
-            <span className="text-[10.5px] font-semibold">پشتیبانی</span>
+            {tab === 'account' && <span className="absolute -top-2 h-1 w-6 rounded-full bg-indigo-500" />}
+            <Settings className="h-5 w-5" />
+            <span className="text-[10.5px] font-semibold">تنظیمات</span>
           </button>
         </nav>
       )}

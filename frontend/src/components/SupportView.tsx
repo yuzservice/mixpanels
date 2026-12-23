@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, SupportTicket } from '../api/client';
+import { SectionHeaderWithTutorial } from './SectionTutorialModal';
 
 interface Props {
   onNotify: (type: 'ok' | 'err', msg: string) => void;
@@ -47,13 +48,14 @@ export default function SupportView({ onNotify }: Props) {
 
   return (
     <div className="space-y-4">
-      <h2 className="text-base font-extrabold text-white">پشتیبانی و راهنما</h2>
+      <SectionHeaderWithTutorial
+        title="پشتیبانی و راهنما"
+        intro="ارتباط سریع با پشتیبانی، ارسال تیکت و دسترسی به آموزش‌های پنل."
+        sectionKey="support"
+      />
 
       <div className="mp-wave-card rounded-[24px] p-5 text-white space-y-3">
-        <h3 className="text-sm font-bold">ارتباط مستقیم با پشتیبانی MixPanels</h3>
-        <p className="text-xs text-sky-100 font-light">
-          برای پیگیری شارژ کیف پول، گزارش اختلال تامین‌کنندگان یا راهنمایی اتصال ربات پیام دهید.
-        </p>
+        <h3 className="text-sm font-bold">پشتیبانی تلگرام و تیکت</h3>
         {supportURL ? (
           <a
             href={supportURL}

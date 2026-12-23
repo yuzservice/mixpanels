@@ -4,12 +4,12 @@ import {
   RotateCcw,
   Save,
   GripVertical,
-  Info,
   Sparkles,
   RefreshCw,
   FolderKanban,
 } from 'lucide-react';
 import { api, PanelGroup, ResellerHostItem } from '../api/client';
+import { SectionHeaderWithTutorial } from './SectionTutorialModal';
 
 interface Props {
   panelGroups: PanelGroup[];
@@ -26,6 +26,7 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
     panelGroups.length > 0 ? panelGroups[0].id : 'all',
   );
   const [panelFilter, setPanelFilter] = useState<string>('all');
+  const [subTitle, setSubTitle] = useState<string>(() => localStorage.getItem('mixpanels_sub_title') || 'MixShop VIP');
   const [dragPos, setDragPos] = useState<number | null>(null);
   const [dragOverPos, setDragOverPos] = useState<number | null>(null);
 
@@ -166,33 +167,70 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
   };
 
   return (
-    <div className="space-y-5">
-      {/* Header matching PasarGuard My Hosts */}
-      <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl font-extrabold text-white">ویرایش لینک‌ها</h2>
-            <Info className="h-4 w-4 text-slate-400" />
-          </div>
-          <p className="text-xs font-light text-slate-300">
-            بر اساس گروه‌های تامین‌کننده‌ای که ساخته‌اید، نام، ترتیب نمایش و وضعیت فعال/غیرفعال هر کانفیگ را در لینک ساب کاربران خود تنظیم کنید.
-          </p>
-          <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-slate-400">
-            <span className="flex items-center gap-1 text-indigo-300">
-              <Sparkles className="h-3.5 w-3.5" /> متغیرهای قابل استفاده در نام:
-            </span>
-            <code dir="ltr" className="rounded bg-slate-950 px-2 py-0.5 text-sky-300">{'{USERNAME}'}</code>
-            <code dir="ltr" className="rounded bg-slate-950 px-2 py-0.5 text-emerald-300">{'{DATA_LEFT}'}</code>
-            <code dir="ltr" className="rounded bg-slate-950 px-2 py-0.5 text-amber-300">{'{DAYS_LEFT}'}</code>
-          </div>
-        </div>
+    <div className="space-y-4">
+      <SectionHeaderWithTutorial
+        title="ویرایش لینک‌ها"
+        intro="تنظیم عنوان ساب، ترتیب نمایش و نام کانفیگ‌های داخل اشتراک مشتریان."
+        sectionKey="configs"
+        rightSlot={
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => {
+              try {
+                localStorage.setItem('mixpanels_sub_title', subTitle.trim());
+              } catch {
+                // ignore
+              }
+              handleSave();
+            }}
+            className="mp-btn-primary flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
+          >
+            <Save className="h-3.5 w-3.5" /> {saving ? '...' : 'ذخیره'}
+          </button>
+        }
+      />
 
+      {/* Sub Title Field */}
+      <div className="soft-card rounded-2xl p-3.5 space-y-1.5">
+        <div className="flex items-center justify-between">
+          <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
+            عنوان ساب (نام نمایشی در اپلیکیشن مشتری)
+          </label>
+          <span className="text-[10px] text-slate-400">Profile Title</span>
+        </div>
+        <input
+          type="text"
+          value={subTitle}
+          onChange={(e) => {
+            setSubTitle(e.target.value);
+            try {
+              localStorage.setItem('mixpanels_sub_title', e.target.value);
+            } catch {
+              // ignore
+            }
+          }}
+          placeholder="مثلاً: فروشگاه من • اشتراک اختصاصی"
+          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
+        />
+      </div>
+
+      {/* Action Buttons + Variables */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-slate-900/70 p-3.5">
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400">
+          <span className="flex items-center gap-1 text-indigo-300">
+            <Sparkles className="h-3.5 w-3.5" /> متغیرها:
+          </span>
+          <code dir="ltr" className="rounded bg-slate-950 px-2 py-0.5 text-sky-300">{'{USERNAME}'}</code>
+          <code dir="ltr" className="rounded bg-slate-950 px-2 py-0.5 text-emerald-300">{'{DATA_LEFT}'}</code>
+          <code dir="ltr" className="rounded bg-slate-950 px-2 py-0.5 text-amber-300">{'{DAYS_LEFT}'}</code>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={refreshing}
             onClick={handleRefreshConfigs}
-            className="flex items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/10 px-3.5 py-2 text-xs font-medium text-sky-300 hover:bg-sky-500/20 disabled:opacity-50"
+            className="flex items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-300 hover:bg-sky-500/20 disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
             {refreshing ? 'در حال دریافت...' : 'بروزرسانی کانفیگ‌ها'}
@@ -200,17 +238,9 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
           <button
             type="button"
             onClick={handleReset}
-            className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800"
+            className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800"
           >
             <RotateCcw className="h-3.5 w-3.5" /> بازنشانی پیش‌فرض
-          </button>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={handleSave}
-            className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
-          >
-            <Save className="h-3.5 w-3.5" /> {saving ? 'در حال ذخیره...' : 'ذخیره تغییرات'}
           </button>
         </div>
       </div>
