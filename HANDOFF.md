@@ -315,6 +315,7 @@ sudo docker exec mixpanels-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRE
   - **Delete User Button & Confirmation Modal (`App.tsx`):** Added a compact `Trash2` delete icon button to mobile and desktop Users rows (`setDeletingUser`), opening a confirmation sheet (`بله، حذف شود` / `انصراف`) before calling `api.deleteUser`.
   - **Read-Only Recommended Groups for Resellers (`SupplierMarketplace.tsx`):** Hid Edit and Delete buttons on `is_recommended` SuperAdmin groups for non-superadmin users and added a `پیشنهادی` badge (matching backend `owner_id` enforcement).
   - **Preserve & Enforce `hidden_configs` (`handlers.go`, `hosts_handlers.go`):** Merged `panel_options` JSONB on `UpdatePanel` (`COALESCE(panel_options, '{}'::jsonb) || $n::jsonb`) so editing a panel no longer wipes `hidden_configs`, and filtered `hidden_configs` in `ListResellerHosts` so SuperAdmin-hidden configs stay hidden on the Reseller Configs page too.
+  - **100% Feature-Complete Mini App SuperAdmin UI (`SuperAdminView.tsx`, `App.tsx`):** Implemented `SuperAdminView.tsx` matching `prototype-superadmin.html` with 5 sub-tabs (`داشبورد` | `همکاران` | `دامنه‌ها` | `محتوا` | `سیستم`) + 5-tab mobile bottom navigation (`داشبورد`, `پنل‌ها`, `کاربران`, `مالی`, `پشتیبانی`), bringing 100% of SuperAdmin capabilities (wave hero + KPIs, pending approvals, topups/payouts, tiers/campaigns, leaderboard, sync-error monitor + retry, reseller markup groups + grace limits, panel domain SSL + subdomain rotation, announcements + section tutorials, Telegram bot + global username rule).
 
 ---
 

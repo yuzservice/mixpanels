@@ -50,9 +50,7 @@ import MixPanelsLogo from './components/MixPanelsLogo';
 const SupportView = lazy(() => import('./components/SupportView'));
 const AccountView = lazy(() => import('./components/AccountView'));
 const QuickStartWizard = lazy(() => import('./components/QuickStartWizard'));
-const AdminAnnouncementsCard = lazy(() => import('./components/AdminAnnouncementsCard'));
-const AdminResellerGroupsCard = lazy(() => import('./components/AdminResellerGroupsCard'));
-import UsernameRuleCard from './components/UsernameRuleCard';
+const SuperAdminView = lazy(() => import('./components/SuperAdminView'));
 import {
   api,
   APIKeyInfo,
@@ -154,7 +152,7 @@ export default function App() {
 
   type AppTab = 'supplier_home' | 'reseller_home' | 'marketplace' | 'hosts' | 'panels' | 'users' | 'wallet' | 'apikeys' | 'support' | 'account' | 'admin' | 'quickstart';
   const defaultTabForRole = (role: string): AppTab =>
-    role === 'supplier' ? 'supplier_home' : role === 'reseller' ? 'reseller_home' : 'panels';
+    role === 'supplier' ? 'supplier_home' : role === 'reseller' ? 'reseller_home' : 'admin';
   const resolveSavedTab = (role: string): AppTab => {
     const saved = localStorage.getItem('mixpanels_tab') as AppTab | null;
     if (!saved) return defaultTabForRole(role);
@@ -227,8 +225,6 @@ export default function App() {
   const [adminPayouts, setAdminPayouts] = useState<PayoutRequest[]>([]);
   const [adminTopups, setAdminTopups] = useState<TopupRequest[]>([]);
   const [subDomains, setSubDomains] = useState<SubDomain[]>([]);
-  const [sdDomain, setSdDomain] = useState('');
-  const [sdMaxUsers, setSdMaxUsers] = useState('100');
   const [panelDomain, setPanelDomain] = useState('');
   const [tgToken, setTgToken] = useState('');
   const [tgApiBase, setTgApiBase] = useState('https://api.telegram.org');
@@ -2569,502 +2565,172 @@ export default function App() {
         )}
 
         {tab === 'admin' && me.role === 'superadmin' && (
-          <div className="space-y-6">
-            <AdminResellerGroupsCard
-              accounts={adminAccounts}
-              onNotify={notify}
-              onRefreshAccounts={loadAll}
-            />
-            <AdminAnnouncementsCard onNotify={notify} />
-
-            {/* Telegram Bot & Mini App Settings */}
-            <div className="space-y-3 rounded-2xl border border-sky-500/25 bg-slate-900/70 p-5">
-              <div>
-                <h3 className="text-base font-bold text-white">تنظیمات ربات و مینی‌اپ تلگرام</h3>
-                <p className="mt-0.5 text-xs font-light text-slate-400">
-                  توکن ربات تلگرام را وارد کنید تا ربات داخلی و ورود خودکار مینی‌اپ فعال شود. روی سرورهای ایران، آدرس Cloudflare Worker را در فیلد Base URL قرار دهید.
-                </p>
-              </div>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  api
-                    .adminSaveTelegramSettings({
-                      bot_token: tgToken,
-                      api_base: tgApiBase,
-                      support_url: tgSupportUrl,
-                      miniapp_url: tgMiniAppUrl,
-                    })
-                    .then(() => {
-                      setTgToken('');
-                      notify('ok', 'تنظیمات ربات تلگرام ذخیره و فعال شد.');
-                      loadAll();
-                    })
-                    .catch((err) => notify('err', err instanceof Error ? err.message : 'خطا در ذخیره تنظیمات تلگرام'));
-                }}
-                className="grid gap-2 sm:grid-cols-5"
-              >
-                <input
-                  dir="ltr"
-                  type="password"
-                  placeholder={tgTokenMask ? `Token (${tgTokenMask})` : 'Telegram Bot Token'}
-                  value={tgToken}
-                  onChange={(e) => setTgToken(e.target.value)}
-                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-left"
-                />
-                <input
-                  dir="ltr"
-                  placeholder="API Base (e.g. https://tg.worker.dev)"
-                  value={tgApiBase}
-                  onChange={(e) => setTgApiBase(e.target.value)}
-                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-left"
-                />
-                <input
-                  dir="ltr"
-                  placeholder="MiniApp URL (e.g. https://mini.site.ir)"
-                  value={tgMiniAppUrl}
-                  onChange={(e) => setTgMiniAppUrl(e.target.value)}
-                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-left"
-                />
-                <input
-                  dir="ltr"
-                  placeholder="Support URL (e.g. https://t.me/your_id)"
-                  value={tgSupportUrl}
-                  onChange={(e) => setTgSupportUrl(e.target.value)}
-                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-left"
-                />
-                <button className="rounded-lg bg-sky-600 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-500">
-                  ذخیره تنظیمات تلگرام
-                </button>
-              </form>
-            </div>
-
-            {/* Global Username Rule (SuperAdmin Default) */}
-            <UsernameRuleCard
-              scope="global"
-              title="قالب پیش‌فرض نام کاربری (عمومی)"
-              subtitle="اگر همکار فروش تنظیم اختصاصی نداشته باشد، این قالب هم روی سایت خودمان و هم روی تمام پنل‌های تامین‌کننده یکسان اعمال می‌شود."
-              onNotify={notify}
-            />
-
-            {/* Primary Panel Domain + Auto-SSL */}
-            <div className="space-y-3 rounded-2xl border border-indigo-500/25 bg-slate-900/70 p-5">
-              <div>
-                <h3 className="text-base font-bold text-white">دامنه اصلی پنل و SSL خودکار</h3>
-                <p className="mt-0.5 text-xs font-light text-slate-400">
-                  دامنه اصلی پنل مدیریت (مثلاً <code dir="ltr">https://panel.yourdomain.com</code>) را پس از ست کردن رکورد A روی IP سرور اینجا ثبت کنید تا Caddy بلافاصله گواهی SSL صادر کند و آدرس پایه لینک‌های ساب به‌روز شود.
-                </p>
-              </div>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  api
-                    .adminSetPanelDomain(panelDomain)
-                    .then((res) => {
-                      setPanelDomain(res.panel_domain);
-                      notify('ok', `دامنه اصلی پنل روی ${res.panel_domain} تنظیم شد و SSL خودکار فعال است.`);
-                    })
-                    .catch((err) => notify('err', err instanceof Error ? err.message : 'خطا در ذخیره دامنه پنل'));
-                }}
-                className="flex flex-col gap-2 sm:flex-row"
-              >
-                <input
-                  required
-                  dir="ltr"
-                  placeholder="https://panel.yourdomain.com"
-                  value={panelDomain}
-                  onChange={(e) => setPanelDomain(e.target.value)}
-                  className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-left"
-                />
-                <button className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500">
-                  ذخیره دامنه پنل و فعال‌سازی SSL
-                </button>
-              </form>
-            </div>
-
-            {/* Subdomain Rotation & Auto-SSL Pool */}
-            <div className="space-y-4 rounded-2xl border border-emerald-500/25 bg-slate-900/70 p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-base font-bold text-white">مدیریت ساب‌دامنه‌های اشتراک (ضد فیلتر + SSL خودکار)</h3>
-                  <p className="mt-0.5 text-xs font-light text-slate-400">
-                    لیست ساب‌دامنه‌ها را اضافه کنید؛ با رسیدن تعداد کاربران هر دامنه به سقف تعیین‌شده (مثلاً ۱۰۰ کاربر)، سیستم به‌صورت خودکار دامنه بعدی را می‌چرخاند. روی سرور اوبونتو، Caddy برای همه دامنه‌های فعال SSL خودکار می‌گیرد.
-                  </p>
-                </div>
-              </div>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  api
-                    .adminCreateSubDomain({ domain: sdDomain, max_users: Number(sdMaxUsers) || 100 })
-                    .then(() => {
-                      setSdDomain('');
-                      notify('ok', 'ساب‌دامنه به لیست چرخش اضافه شد.');
-                      loadAll();
-                    })
-                    .catch((err) => notify('err', err instanceof Error ? err.message : 'خطا در افزودن ساب‌دامنه'));
-                }}
-                className="grid gap-2 sm:grid-cols-4"
-              >
-                <input
-                  required
-                  dir="ltr"
-                  placeholder="https://sub1.yourdomain.com"
-                  value={sdDomain}
-                  onChange={(e) => setSdDomain(e.target.value)}
-                  className="sm:col-span-2 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-left"
-                />
-                <input
-                  dir="ltr"
-                  type="number"
-                  min="1"
-                  placeholder="سقف کاربر (مثلاً 100)"
-                  value={sdMaxUsers}
-                  onChange={(e) => setSdMaxUsers(e.target.value)}
-                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-left tabular-nums"
-                />
-                <button className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-500">
-                  + افزودن ساب‌دامنه
-                </button>
-              </form>
-
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                {subDomains.length === 0 ? (
-                  <p className="sm:col-span-2 rounded-lg bg-slate-950 p-3 text-xs font-light text-slate-400">
-                    هنوز ساب‌دامنه‌ای اضافه نشده است (تا زمان افزودن دامنه، از آدرس پایه سرور استفاده می‌شود).
-                  </p>
-                ) : (
-                  subDomains.map((sd) => {
-                    const pct = sd.max_users > 0 ? Math.min(100, (sd.assigned_users / sd.max_users) * 100) : 0;
-                    return (
-                      <div key={sd.id} className={`space-y-2 rounded-xl border p-3.5 text-xs ${sd.is_active ? 'border-slate-800 bg-slate-950' : 'border-rose-500/30 bg-rose-950/10 opacity-75'}`}>
-                        <div className="flex items-center justify-between gap-2">
-                          <span dir="ltr" className="font-mono font-bold text-slate-100">{sd.domain}</span>
-                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${sd.is_active ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'}`}>
-                            {sd.is_active ? 'فعال (SSL آماده)' : 'غیرفعال / فیلترشده'}
-                          </span>
-                        </div>
-                        <div className="space-y-1">
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-                            <div className="h-full bg-indigo-500" style={{ width: `${pct}%` }} />
+          <SuperAdminView
+            accounts={adminAccounts}
+            panels={panels}
+            usersCount={users.length}
+            activeUsersCount={users.filter((u) => u.status === 'active').length}
+            subDomains={subDomains}
+            panelDomain={panelDomain}
+            setPanelDomain={setPanelDomain}
+            tgToken={tgToken}
+            setTgToken={setTgToken}
+            tgApiBase={tgApiBase}
+            setTgApiBase={setTgApiBase}
+            tgSupportUrl={tgSupportUrl}
+            setTgSupportUrl={setTgSupportUrl}
+            tgMiniAppUrl={tgMiniAppUrl}
+            setTgMiniAppUrl={setTgMiniAppUrl}
+            tgTokenMask={tgTokenMask}
+            syncErrors={adminSyncErrors}
+            bulkJobs={adminBulkJobs}
+            onRefreshSyncErrors={() =>
+              api.adminListSyncErrors().then((se) => {
+                setAdminSyncErrors(se?.sync_errors || []);
+                setAdminBulkJobs(se?.bulk_jobs || []);
+              }).catch(() => {})
+            }
+            onNotify={notify}
+            onRefreshAll={() => loadAll()}
+            onNavigateTab={(t) => setTab(t)}
+            financeSlot={
+              <div className="space-y-3.5">
+                {/* Pending Topups */}
+                <div className="soft-card rounded-[24px] overflow-hidden">
+                  <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                    <h3 className="text-xs font-extrabold">درخواست‌های شارژ کیف پول ({toFaDigits(adminTopups.length)})</h3>
+                  </div>
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {adminTopups.length === 0 ? (
+                      <p className="p-4 text-xs text-slate-400">درخواست شارژی وجود ندارد.</p>
+                    ) : (
+                      adminTopups.map((tp) => (
+                        <div key={tp.id} className="px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
+                          <div className="min-w-0">
+                            <div className="font-bold truncate">
+                              {tp.reseller_name} • <span className="text-emerald-600 dark:text-emerald-400 tabular-nums">{tp.amount.toLocaleString()} ت</span>
+                            </div>
+                            <div dir="ltr" className="text-[10px] text-slate-400 truncate text-right">{tp.method} • {tp.reference_code}</div>
                           </div>
-                          <div className="flex justify-between text-[11px] text-slate-400 tabular-nums">
-                            <span>کاربران فعلی: {sd.assigned_users} / {sd.max_users}</span>
-                            <span>{pct.toFixed(0)}٪ ظرفیت</span>
-                          </div>
+                          {tp.status === 'pending' ? (
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                onClick={() => api.adminResolveTopup(tp.id, { status: 'approved', admin_note: 'تایید و شارژ شد' }).then(() => { notify('ok', 'کیف پول خرده‌فروش شارژ شد.'); loadAll(); })}
+                                className="rounded-xl bg-emerald-600 px-2.5 py-1 text-[10.5px] font-bold text-white"
+                              >
+                                تایید
+                              </button>
+                              <button
+                                onClick={() => api.adminResolveTopup(tp.id, { status: 'rejected', admin_note: 'نامعتبر' }).then(() => { notify('ok', 'درخواست رد شد.'); loadAll(); })}
+                                className="rounded-xl bg-rose-50 dark:bg-rose-500/15 px-2.5 py-1 text-[10.5px] font-bold text-rose-600 dark:text-rose-300"
+                              >
+                                رد
+                              </button>
+                            </div>
+                          ) : (
+                            <span className={`text-[10.5px] font-bold ${tp.status === 'approved' ? 'text-emerald-500' : 'text-rose-500'}`}>
+                              {tp.status === 'approved' ? 'تاییدشده' : 'ردشده'}
+                            </span>
+                          )}
                         </div>
-                        <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                          <button
-                            type="button"
-                            onClick={() => api.adminToggleSubDomain(sd.id, { is_active: !sd.is_active }).then(() => loadAll())}
-                            className="rounded-lg border border-slate-700 px-2.5 py-1 text-[11px] hover:bg-slate-800"
-                          >
-                            {sd.is_active ? 'غیرفعال‌سازی' : 'فعال‌سازی'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              api
-                                .adminRotateSubDomain(sd.id)
-                                .then((r) => {
-                                  notify('ok', `${r.moved_users} کاربر به دامنه ${r.new_domain} منتقل شدند.`);
-                                  loadAll();
-                                })
-                                .catch((err) => notify('err', err instanceof Error ? err.message : 'خطا در انتقال'))
-                            }
-                            className="rounded-lg bg-amber-600/20 px-2.5 py-1 text-[11px] font-medium text-amber-300 hover:bg-amber-600/30"
-                          >
-                            فیلتر شد ← انتقال کاربران
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => api.adminDeleteSubDomain(sd.id).then(() => loadAll())}
-                            className="rounded-lg border border-rose-500/30 p-1 text-rose-400 hover:bg-rose-500/10"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            </div>
-
-            <div className="grid gap-6 lg:grid-cols-2">
-              <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-                <h3 className="text-base font-bold">قوانین پلکان کمیسیون</h3>
-                <div className="grid grid-cols-4 gap-2">
-                  <select value={tRole} onChange={(e) => setTRole(e.target.value as 'reseller' | 'supplier')} className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs font-medium">
-                    <option value="reseller">خرده‌فروش</option>
-                    <option value="supplier">تامین‌کننده</option>
-                  </select>
-                  <input dir="ltr" type="number" placeholder="حداقل GB" value={tMinGB} onChange={(e) => setTMinGB(e.target.value)} className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-left" />
-                  <input dir="ltr" type="number" step="0.005" placeholder="نرخ (0.05)" value={tRate} onChange={(e) => setTRate(e.target.value)} className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-left" />
-                  <button
-                    onClick={() =>
-                      api
-                        .adminCreateTier({ role: tRole, min_consumed_gb: Number(tMinGB), commission_rate: Number(tRate), label: `${roleLabel(tRole)} ≥ ${tMinGB} GB` })
-                        .then(() => {
-                          notify('ok', 'پله کمیسیون ذخیره شد.');
-                          loadAll();
-                        })
-                    }
-                    className="rounded-lg bg-indigo-600 text-xs font-semibold text-white hover:bg-indigo-500"
-                  >
-                    ذخیره پله
-                  </button>
+                      ))
+                    )}
+                  </div>
                 </div>
-                <div className="space-y-1.5">
+
+                {/* Pending Payouts */}
+                <div className="soft-card rounded-[24px] overflow-hidden">
+                  <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800">
+                    <h3 className="text-xs font-extrabold">درخواست‌های تسویه تامین‌کننده‌ها ({toFaDigits(adminPayouts.length)})</h3>
+                  </div>
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {adminPayouts.length === 0 ? (
+                      <p className="p-4 text-xs text-slate-400">درخواست تسویه‌ای وجود ندارد.</p>
+                    ) : (
+                      adminPayouts.map((po) => (
+                        <div key={po.id} className="px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
+                          <div className="min-w-0">
+                            <div className="font-bold truncate">
+                              {po.supplier_name} • <span className="text-emerald-600 dark:text-emerald-400 tabular-nums">{po.amount.toLocaleString()} ت</span>
+                            </div>
+                            <div dir="ltr" className="text-[10px] text-slate-400 truncate text-right">{po.destination}</div>
+                          </div>
+                          {po.status === 'pending' ? (
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                onClick={() => api.adminResolvePayout(po.id, { status: 'approved', admin_note: 'پرداخت شد' }).then(() => { notify('ok', 'تسویه تایید شد.'); loadAll(); })}
+                                className="rounded-xl bg-emerald-600 px-2.5 py-1 text-[10.5px] font-bold text-white"
+                              >
+                                پرداخت
+                              </button>
+                              <button
+                                onClick={() => api.adminResolvePayout(po.id, { status: 'rejected', admin_note: 'رد توسط ادمین' }).then(() => { notify('ok', 'درخواست رد و مبلغ برگردانده شد.'); loadAll(); })}
+                                className="rounded-xl bg-rose-50 dark:bg-rose-500/15 px-2.5 py-1 text-[10.5px] font-bold text-rose-600 dark:text-rose-300"
+                              >
+                                رد
+                              </button>
+                            </div>
+                          ) : (
+                            <span className={`text-[10.5px] font-bold ${po.status === 'approved' ? 'text-emerald-500' : 'text-rose-500'}`}>
+                              {po.status === 'approved' ? 'پرداخت‌شده' : 'ردشده'}
+                            </span>
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                {/* Tiers & Campaigns */}
+                <div className="soft-card rounded-[24px] p-4 space-y-2.5">
+                  <h3 className="text-xs font-extrabold">پلکان کمیسیون و کمپین‌های تخفیف</h3>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    <select value={tRole} onChange={(e) => setTRole(e.target.value as 'reseller' | 'supplier')} className="h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-1.5 text-[10.5px] font-bold">
+                      <option value="reseller">همکار</option>
+                      <option value="supplier">تامین</option>
+                    </select>
+                    <input dir="ltr" type="number" placeholder="حداقل GB" value={tMinGB} onChange={(e) => setTMinGB(e.target.value)} className="h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2 text-[10.5px] text-left" />
+                    <input dir="ltr" type="number" step="0.005" placeholder="نرخ (0.05)" value={tRate} onChange={(e) => setTRate(e.target.value)} className="h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2 text-[10.5px] text-left" />
+                    <button
+                      onClick={() =>
+                        api
+                          .adminCreateTier({ role: tRole, min_consumed_gb: Number(tMinGB), commission_rate: Number(tRate), label: `${roleLabel(tRole)} ≥ ${tMinGB} GB` })
+                          .then(() => { notify('ok', 'پله کمیسیون ذخیره شد.'); loadAll(); })
+                      }
+                      className="mp-btn-primary h-8 rounded-xl text-[10.5px] font-bold text-white"
+                    >
+                      + پله
+                    </button>
+                  </div>
                   {tiers.map((t) => (
-                    <div key={t.id} className="flex items-center justify-between rounded-lg bg-slate-950 px-3 py-2 text-xs tabular-nums">
-                      <span>
-                        <strong className="text-indigo-300">{roleLabel(t.role)}</strong> از {t.min_consumed_gb.toLocaleString()} گیگابایت ← {(t.commission_rate * 100).toFixed(2)}٪ ({t.label})
-                      </span>
-                      <button onClick={() => api.adminDeleteTier(t.id).then(() => loadAll())} className="text-rose-400">
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                    <div key={t.id} className="flex items-center justify-between rounded-xl bg-[#F8FAFC] dark:bg-slate-950 px-3 py-1.5 text-[11px] tabular-nums">
+                      <span>{roleLabel(t.role)} ≥ {t.min_consumed_gb.toLocaleString()}G ← {(t.commission_rate * 100).toFixed(1)}٪</span>
+                      <button onClick={() => api.adminDeleteTier(t.id).then(() => loadAll())} className="text-rose-500"><Trash2 className="h-3.5 w-3.5" /></button>
                     </div>
                   ))}
-                </div>
-              </div>
-
-              <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-                <h3 className="text-base font-bold">کمپین‌های مناسبتی (تخفیف از کمیسیون MixPanels)</h3>
-                <div className="grid grid-cols-4 gap-2">
-                  <input placeholder="نام کمپین (مثلاً نوروز)" value={cName} onChange={(e) => setCName(e.target.value)} className="col-span-2 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs" />
-                  <input dir="ltr" type="number" step="0.05" placeholder="تخفیف (0.2)" value={cDisc} onChange={(e) => setCDisc(e.target.value)} className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-left" />
-                  <button
-                    onClick={() =>
-                      api
-                        .adminCreateCampaign({ name: cName, discount_rate: Number(cDisc), days: Number(cDays) })
-                        .then(() => {
-                          setCName('');
-                          notify('ok', 'کمپین فعال شد.');
-                          loadAll();
-                        })
-                    }
-                    className="rounded-lg bg-emerald-600 text-xs font-semibold text-white hover:bg-emerald-500"
-                  >
-                    شروع ({cDays} روز)
-                  </button>
-                </div>
-                <div className="space-y-1.5">
+                  <div className="grid grid-cols-4 gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <input placeholder="نام کمپین" value={cName} onChange={(e) => setCName(e.target.value)} className="col-span-2 h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2 text-[10.5px]" />
+                    <input dir="ltr" type="number" step="0.05" placeholder="تخفیف" value={cDisc} onChange={(e) => setCDisc(e.target.value)} className="h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2 text-[10.5px] text-left" />
+                    <button
+                      onClick={() =>
+                        api.adminCreateCampaign({ name: cName, discount_rate: Number(cDisc), days: Number(cDays) })
+                          .then(() => { setCName(''); notify('ok', 'کمپین فعال شد.'); loadAll(); })
+                      }
+                      className="rounded-xl bg-emerald-600 h-8 text-[10.5px] font-bold text-white"
+                    >
+                      شروع
+                    </button>
+                  </div>
                   {campaigns.map((c) => (
-                    <div key={c.id} className="flex items-center justify-between rounded-lg bg-slate-950 px-3 py-2 text-xs tabular-nums">
-                      <span>
-                        <strong>{c.name}</strong> — {(c.discount_rate * 100).toFixed(0)}٪ تخفیف کمیسیون (تا {new Date(c.ends_at).toLocaleDateString('fa-IR')})
-                      </span>
-                      <button onClick={() => api.adminDeleteCampaign(c.id).then(() => loadAll())} className="text-rose-400">
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                    <div key={c.id} className="flex items-center justify-between rounded-xl bg-[#F8FAFC] dark:bg-slate-950 px-3 py-1.5 text-[11px] tabular-nums">
+                      <span>{c.name} — {(c.discount_rate * 100).toFixed(0)}٪</span>
+                      <button onClick={() => api.adminDeleteCampaign(c.id).then(() => loadAll())} className="text-rose-500"><Trash2 className="h-3.5 w-3.5" /></button>
                     </div>
                   ))}
                 </div>
               </div>
-            </div>
-
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-              <h3 className="mb-3 text-base font-bold">درخواست‌های شارژ کیف پول خرده‌فروش‌ها ({adminTopups.length})</h3>
-              <div className="space-y-2">
-                {adminTopups.length === 0 ? (
-                  <p className="rounded-lg bg-slate-950 p-3 text-xs font-light text-slate-400">درخواست شارژی وجود ندارد.</p>
-                ) : (
-                  adminTopups.map((tp) => (
-                    <div key={tp.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-950 px-3 py-2.5 text-xs">
-                      <div>
-                        <span className="font-semibold text-slate-200">{tp.reseller_name}</span>
-                        <span className="mx-2 font-bold text-emerald-400 tabular-nums">{tp.amount.toLocaleString()} تومان</span>
-                        <span dir="ltr" className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] uppercase">{tp.method}</span>
-                        <p dir="ltr" className="mt-1 font-mono text-[11px] text-slate-400 text-left">Ref: {tp.reference_code}</p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {tp.status === 'pending' ? (
-                          <>
-                            <button
-                              onClick={() => api.adminResolveTopup(tp.id, { status: 'approved', admin_note: 'تایید و شارژ شد' }).then(() => { notify('ok', 'کیف پول خرده‌فروش شارژ شد.'); loadAll(); })}
-                              className="rounded-lg bg-emerald-600 px-2.5 py-1 font-semibold text-white hover:bg-emerald-500"
-                            >
-                              تایید و شارژ
-                            </button>
-                            <button
-                              onClick={() => api.adminResolveTopup(tp.id, { status: 'rejected', admin_note: 'نامعتبر' }).then(() => { notify('ok', 'درخواست رد شد.'); loadAll(); })}
-                              className="rounded-lg bg-rose-600/20 px-2.5 py-1 font-semibold text-rose-300 hover:bg-rose-600/30"
-                            >
-                              رد
-                            </button>
-                          </>
-                        ) : (
-                          <span className={tp.status === 'approved' ? 'font-semibold text-emerald-400' : 'font-semibold text-rose-400'}>
-                            {tp.status === 'approved' ? 'تاییدشده' : 'ردشده'}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-              <h3 className="mb-3 text-base font-bold">درخواست‌های تسویه تامین‌کننده‌ها ({adminPayouts.length})</h3>
-              <div className="space-y-2">
-                {adminPayouts.length === 0 ? (
-                  <p className="rounded-lg bg-slate-950 p-3 text-xs font-light text-slate-400">درخواست تسویه‌ای وجود ندارد.</p>
-                ) : (
-                  adminPayouts.map((po) => (
-                    <div key={po.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-950 px-3 py-2.5 text-xs">
-                      <div>
-                        <span className="font-semibold text-slate-200">{po.supplier_name}</span>
-                        <span className="mx-2 font-bold text-emerald-400 tabular-nums">{po.amount.toLocaleString()} تومان</span>
-                        <span dir="ltr" className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] uppercase">{po.method}</span>
-                        <p dir="ltr" className="mt-1 font-mono text-[11px] text-slate-400 text-left">{po.destination}</p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {po.status === 'pending' ? (
-                          <>
-                            <button
-                              onClick={() => api.adminResolvePayout(po.id, { status: 'approved', admin_note: 'پرداخت شد' }).then(() => { notify('ok', 'تسویه تایید شد.'); loadAll(); })}
-                              className="rounded-lg bg-emerald-600 px-2.5 py-1 font-semibold text-white hover:bg-emerald-500"
-                            >
-                              تایید پرداخت
-                            </button>
-                            <button
-                              onClick={() => api.adminResolvePayout(po.id, { status: 'rejected', admin_note: 'رد توسط ادمین' }).then(() => { notify('ok', 'درخواست رد و مبلغ برگردانده شد.'); loadAll(); })}
-                              className="rounded-lg bg-rose-600/20 px-2.5 py-1 font-semibold text-rose-300 hover:bg-rose-600/30"
-                            >
-                              رد و بازگشت
-                            </button>
-                          </>
-                        ) : (
-                          <span className={po.status === 'approved' ? 'font-semibold text-emerald-400' : 'font-semibold text-rose-400'}>
-                            {po.status === 'approved' ? 'پرداخت‌شده' : 'ردشده'}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-              <h3 className="mb-3 text-base font-bold">اکانت‌های مارکت‌پلیس ({adminAccounts.length})</h3>
-              <div className="space-y-2">
-                {adminAccounts.map((a) => (
-                  <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-950 px-3 py-2 text-xs">
-                    <div className="flex items-center gap-2">
-                      <span className={`w-2 h-2 rounded-full ${a.is_active ? 'bg-emerald-500' : 'bg-amber-400 animate-pulse'}`} />
-                      <span className="font-semibold text-slate-200">{a.name}</span>
-                      <span className="rounded bg-slate-800 px-1.5 py-0.5 font-medium text-indigo-300">{roleLabel(a.role)}</span>
-                      {!a.is_active && (
-                        <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">در انتظار تایید</span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2.5 tabular-nums">
-                      <span>موجودی: <strong className="text-emerald-400">{a.wallet_balance.toLocaleString()}</strong></span>
-                      <span className="text-slate-400">حد منفی: -{a.negative_grace_limit.toLocaleString()}</span>
-                      <span className="text-slate-400">مصرف کل: {formatBytes(a.total_consumed_bytes)}</span>
-                      {a.role !== 'superadmin' && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            api
-                              .adminUpdateAccount(a.id, { negative_grace_limit: a.negative_grace_limit, is_active: !a.is_active })
-                              .then(() => {
-                                notify('ok', !a.is_active ? `اکانت ${a.name} تایید و فعال شد.` : `اکانت ${a.name} غیرفعال شد.`);
-                                loadAll();
-                              })
-                              .catch((err) => notify('err', err instanceof Error ? err.message : 'خطا در تغییر وضعیت'))
-                          }
-                          className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
-                            a.is_active
-                              ? 'bg-rose-500/15 text-rose-300 hover:bg-rose-500/25'
-                              : 'bg-emerald-600 text-white hover:bg-emerald-500'
-                          }`}
-                        >
-                          {a.is_active ? 'غیرفعال‌سازی' : 'تایید و فعال‌سازی'}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Lightweight Sync Errors & Bulk Jobs Monitor */}
-            <div className="rounded-2xl border border-amber-500/25 bg-slate-900/60 p-5 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-base font-bold text-white">گزارش خطاهای سینک API و عملیات دسته‌جمعی</h3>
-                  <p className="text-xs font-light text-slate-400">نمایش ۳۰ خطای اخیر همگام‌سازی و ۱۵ عملیات دسته‌جمعی اخیر (بدون فشار روی دیتابیس)</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    api.adminListSyncErrors().then((se) => {
-                      setAdminSyncErrors(se?.sync_errors || []);
-                      setAdminBulkJobs(se?.bulk_jobs || []);
-                      notify('ok', 'لیست خطاها بروزرسانی شد.');
-                    }).catch(() => {})
-                  }
-                  className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-semibold hover:bg-slate-800"
-                >
-                  بروزرسانی
-                </button>
-              </div>
-
-              {adminSyncErrors.length === 0 ? (
-                <div className="rounded-xl bg-slate-950 p-3 text-xs text-emerald-400">
-                  در حال حاضر هیچ خطای سینکی ثبت نشده است.
-                </div>
-              ) : (
-                <div className="space-y-2 max-h-64 overflow-y-auto">
-                  {adminSyncErrors.map((se) => (
-                    <div key={se.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-500/25 bg-slate-950 px-3 py-2 text-xs">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span dir="ltr" className="font-bold text-white">{se.username}</span>
-                          <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-sky-300">{se.panel_name} ({se.panel_type})</span>
-                        </div>
-                        <div dir="ltr" className="text-[11px] text-rose-400 truncate mt-0.5 text-right">{se.sync_error || 'sync error'}</div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          api.adminRetryUserSync(se.sub_user_id)
-                            .then(() => {
-                              notify('ok', `سینک مجدد ${se.username} انجام شد.`);
-                              api.adminListSyncErrors().then((r) => setAdminSyncErrors(r?.sync_errors || [])).catch(() => {});
-                            })
-                            .catch((err) => notify('err', err instanceof Error ? err.message : 'خطا در سینک مجدد'))
-                        }
-                        className="rounded-lg bg-amber-600/25 text-amber-200 hover:bg-amber-600/40 px-2.5 py-1 text-[11px] font-bold shrink-0"
-                      >
-                        تلاش مجدد
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {adminBulkJobs.length > 0 && (
-                <div className="pt-2 border-t border-slate-800 space-y-1.5">
-                  <div className="text-xs font-bold text-slate-300">عملیات‌های دسته‌جمعی اخیر</div>
-                  <div className="grid gap-1.5 sm:grid-cols-2">
-                    {adminBulkJobs.map((bj) => (
-                      <div key={bj.id} className="flex items-center justify-between rounded-lg bg-slate-950 px-3 py-1.5 text-[11px] tabular-nums">
-                        <span className="font-semibold text-slate-200">{bj.action}</span>
-                        <span className="text-slate-400">
-                          انجام: {bj.done_count}/{bj.total_count} • خطا: <strong className={bj.error_count > 0 ? 'text-rose-400' : 'text-emerald-400'}>{bj.error_count}</strong>
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
+            }
+          />
         )}
       </main>
 
@@ -3807,6 +3473,62 @@ export default function App() {
             {tab === 'account' && <span className="absolute -top-2 h-1 w-6 rounded-full bg-indigo-500" />}
             <Settings className="h-5 w-5" />
             <span className="text-[10.5px] font-semibold">تنظیمات</span>
+          </button>
+        </nav>
+      )}
+
+      {/* Mobile & Telegram Mini-App Bottom Navigation (SuperAdmin) */}
+      {me.role === 'superadmin' && (
+        <nav className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 gap-1 border-t border-slate-800 bg-slate-900/95 px-1.5 py-2 backdrop-blur md:hidden">
+          <button
+            onClick={() => setTab('admin')}
+            className={`relative flex flex-col items-center gap-1 py-1 ${
+              tab === 'admin' ? 'text-indigo-400' : 'text-slate-400'
+            }`}
+          >
+            {tab === 'admin' && <span className="absolute -top-2 h-1 w-6 rounded-full bg-indigo-500" />}
+            <LayoutDashboard className="h-5 w-5" />
+            <span className="text-[10.5px] font-bold">داشبورد</span>
+          </button>
+          <button
+            onClick={() => setTab('panels')}
+            className={`relative flex flex-col items-center gap-1 py-1 ${
+              tab === 'panels' ? 'text-indigo-400' : 'text-slate-400'
+            }`}
+          >
+            {tab === 'panels' && <span className="absolute -top-2 h-1 w-6 rounded-full bg-indigo-500" />}
+            <Server className="h-5 w-5" />
+            <span className="text-[10.5px] font-semibold">پنل‌ها</span>
+          </button>
+          <button
+            onClick={() => setTab('users')}
+            className={`relative flex flex-col items-center gap-1 py-1 ${
+              tab === 'users' ? 'text-indigo-400' : 'text-slate-400'
+            }`}
+          >
+            {tab === 'users' && <span className="absolute -top-2 h-1 w-6 rounded-full bg-indigo-500" />}
+            <Users className="h-5 w-5" />
+            <span className="text-[10.5px] font-semibold">کاربران</span>
+          </button>
+          <button
+            onClick={() => setTab('wallet')}
+            className={`relative flex flex-col items-center gap-1 py-1 ${
+              tab === 'wallet' ? 'text-indigo-400' : 'text-slate-400'
+            }`}
+          >
+            {tab === 'wallet' && <span className="absolute -top-2 h-1 w-6 rounded-full bg-indigo-500" />}
+            <Wallet className="h-5 w-5" />
+            <span className="text-[10.5px] font-semibold">مالی</span>
+          </button>
+          <button
+            onClick={() => setTab('support')}
+            className={`relative flex flex-col items-center gap-1 py-1 ${
+              tab === 'support' ? 'text-indigo-400' : 'text-slate-400'
+            }`}
+          >
+            {tab === 'support' && <span className="absolute -top-2 h-1 w-6 rounded-full bg-indigo-500" />}
+            <Headphones className="h-5 w-5" />
+            <span className="text-[10.5px] font-semibold">پشتیبانی</span>
           </button>
         </nav>
       )}
