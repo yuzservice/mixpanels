@@ -12,9 +12,7 @@
     * { font-family: 'Vazirmatn', system-ui, sans-serif; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
     .mp-wave-card {
-      background: linear-gradient(135deg, #3730a3 0%, #4f46e5 40%, #0284c7 75%, #06b6d4 100%);
-      background-size: 180% 180%;
-      animation: mpGradShift 9s ease infinite;
+      background: linear-gradient(135deg, #3730a3 0%, #4f46e5 45%, #0284c7 85%, #06b6d4 100%);
       box-shadow: 0 18px 36px -12px rgba(79, 70, 229, 0.45);
     }
     .page-view:not(.hidden) {
@@ -414,12 +412,19 @@
           <div class="space-y-1.5 pt-1">
             <div class="relative h-16 w-full">
               <svg viewBox="0 0 320 64" class="h-full w-full overflow-visible" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="usageAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#10b981" stop-opacity="0.28" />
+                    <stop offset="100%" stop-color="#10b981" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
                 <line x1="0" y1="10" x2="320" y2="10" stroke="#e2e8f0" stroke-dasharray="3 4" stroke-width="1" />
                 <line x1="0" y1="32" x2="320" y2="32" stroke="#e2e8f0" stroke-dasharray="3 4" stroke-width="1" />
                 <line x1="0" y1="54" x2="320" y2="54" stroke="#e2e8f0" stroke-dasharray="3 4" stroke-width="1" />
-                <line class="mp-chart-draw" x1="8" y1="54" x2="312" y2="54" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" />
-                <circle cx="312" cy="54" r="9" fill="#10b981" opacity="0.2" class="animate-ping" style="transform-origin: 312px 54px;" />
-                <circle cx="312" cy="54" r="4" fill="#10b981" />
+                <path d="M8,52 C65,46 110,28 165,34 C215,40 255,16 312,18 L312,56 L8,56 Z" fill="url(#usageAreaGrad)" />
+                <path id="usageChartLine" class="mp-chart-draw" d="M8,52 C65,46 110,28 165,34 C215,40 255,16 312,18" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" />
+                <circle cx="312" cy="18" r="8" fill="#10b981" opacity="0.25" class="animate-ping" style="transform-box: fill-box; transform-origin: center;" />
+                <circle cx="312" cy="18" r="4" fill="#10b981" stroke="#ffffff" stroke-width="1.5" />
               </svg>
             </div>
             <div class="flex items-center justify-between text-[10px] text-slate-400">
