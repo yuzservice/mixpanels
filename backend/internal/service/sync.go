@@ -1328,19 +1328,30 @@ func (s *SyncService) InvalidateResellerSubCache(ctx context.Context, resellerID
 	}
 }
 
+func (s *SyncService) InvalidateGroupSubCache(ctx context.Context, groupID string) {
+	if s.rdb == nil || groupID == "" {
+		return
+	}
+	_ = s.rdb.Incr(ctx, "mixpanels:group_rev:"+groupID).Err()
+}
+
 // BuildUnifiedSubscription aggregates configs from all mapped panels and caches in Redis.
 func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken string) (string, *models.SubUser, error) {
-	cacheKey := "mixpanels:sub:" + subToken
-	if s.rdb != nil {
-		if cached, err := s.rdb.Get(ctx, cacheKey).Result(); err == nil && cached != "" {
-			u, _ := s.GetSubUserByToken(ctx, subToken)
-			return cached, u, nil
-		}
-	}
-
 	user, err := s.GetSubUserByToken(ctx, subToken)
 	if err != nil {
 		return "", nil, err
+	}
+
+	cacheKey := "mixpanels:sub:" + subToken
+	if s.rdb != nil && user.PanelGroupID != nil && *user.PanelGroupID != "" {
+		if rev, rerr := s.rdb.Get(ctx, "mixpanels:group_rev:"+*user.PanelGroupID).Result(); rerr == nil && rev != "" {
+			cacheKey += ":" + rev
+		}
+	}
+	if s.rdb != nil {
+		if cached, err := s.rdb.Get(ctx, cacheKey).Result(); err == nil && cached != "" {
+			return cached, user, nil
+		}
 	}
 	if user.Status != "active" {
 		return "", user, nil
@@ -1350,7 +1361,78 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 	var mu sync.Mutex
 	var rawItems []PanelLinkItem
 
-	for _, acc := range user.PanelAccounts {
+	activeAccounts := make([]models.UserPanelAccount, 0, len(user.PanelAccounts))
+	if user.PanelGroupID != nil && *user.PanelGroupID != "" {
+		pgRows, pgErr := s.pool.Query(ctx, `SELECT panel_id::text FROM panel_group_members WHERE group_id = $1`, *user.PanelGroupID)
+		if pgErr == nil {
+			var grpPIDs []string
+			grpSet := make(map[string]bool)
+			for pgRows.Next() {
+				var pid string
+				if pgRows.Scan(&pid) == nil {
+					grpPIDs = append(grpPIDs, pid)
+					grpSet[pid] = true
+				}
+			}
+			pgRows.Close()
+
+			if len(grpPIDs) > 0 {
+				accByPanel := make(map[string]models.UserPanelAccount, len(user.PanelAccounts))
+				for _, a := range user.PanelAccounts {
+					accByPanel[a.PanelID] = a
+					if grpSet[a.PanelID] && a.IsActive && a.RemoteUserID != "" {
+						activeAccounts = append(activeAccounts, a)
+					}
+				}
+				// Lazy on-demand provisioning for panels newly added to the group
+				for _, pid := range grpPIDs {
+					a, has := accByPanel[pid]
+					if has && a.IsActive && a.RemoteUserID != "" {
+						continue
+					}
+					wg.Add(1)
+					go func(panelID string, existing models.UserPanelAccount, exists bool) {
+						defer wg.Done()
+						pCtx, cancel := context.WithTimeout(ctx, 8*time.Second)
+						defer cancel()
+						var targetAcc models.UserPanelAccount
+						if exists && existing.RemoteUserID != "" {
+							_, _ = s.pool.Exec(pCtx, `UPDATE user_panel_accounts SET is_active = TRUE, updated_at = NOW() WHERE id = $1`, existing.ID)
+							if prov, _, perr := s.LoadProvider(pCtx, panelID); perr == nil {
+								_ = prov.SetUserEnabled(pCtx, existing.RemoteUserID, existing.InboundID, true)
+							}
+							existing.IsActive = true
+							targetAcc = existing
+						} else {
+							targetAcc = s.createOnSinglePanel(pCtx, *user, panelID, 0, nil)
+						}
+						if targetAcc.RemoteUserID == "" {
+							return
+						}
+						prov, _, perr := s.LoadProvider(pCtx, panelID)
+						if perr != nil {
+							return
+						}
+						if links, lerr := prov.GetSubscriptionConfigs(pCtx, targetAcc.RemoteSubURL, targetAcc.RemoteUserID); lerr == nil && len(links) > 0 {
+							mu.Lock()
+							for _, l := range links {
+								rawItems = append(rawItems, PanelLinkItem{PanelID: panelID, RawLink: l})
+							}
+							mu.Unlock()
+						}
+					}(pid, a, has)
+				}
+			}
+		}
+	} else {
+		for _, a := range user.PanelAccounts {
+			if a.IsActive && a.RemoteUserID != "" {
+				activeAccounts = append(activeAccounts, a)
+			}
+		}
+	}
+
+	for _, acc := range activeAccounts {
 		if !acc.IsActive || acc.RemoteUserID == "" {
 			continue
 		}
@@ -1789,6 +1871,12 @@ func (s *SyncService) GetUserPanelAccounts(ctx context.Context, subUserID string
 func (s *SyncService) invalidateSubCache(ctx context.Context, subToken string) {
 	if s.rdb != nil && subToken != "" {
 		_ = s.rdb.Del(ctx, "mixpanels:sub:"+subToken).Err()
+		var pgID string
+		if err := s.pool.QueryRow(ctx, `SELECT COALESCE(panel_group_id::text, '') FROM sub_users WHERE sub_token = $1`, subToken).Scan(&pgID); err == nil && pgID != "" {
+			if rev, rerr := s.rdb.Get(ctx, "mixpanels:group_rev:"+pgID).Result(); rerr == nil && rev != "" {
+				_ = s.rdb.Del(ctx, "mixpanels:sub:"+subToken+":"+rev).Err()
+			}
+		}
 	}
 }
 

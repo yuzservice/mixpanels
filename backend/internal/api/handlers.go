@@ -795,9 +795,22 @@ func (h *Handler) UpdatePanelGroup(w http.ResponseWriter, r *http.Request) {
 			INSERT INTO panel_group_members (group_id, panel_id) VALUES ($1, $2) ON CONFLICT DO NOTHING
 		`, id, pid)
 	}
-	syncCtx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
-	defer cancel()
-	h.syncSvc.SyncPanelGroupUsers(syncCtx, id, req.PanelIDs, oldPanelIDs, ownerID)
+	h.syncSvc.InvalidateGroupSubCache(r.Context(), id)
+	_, _ = h.pool.Exec(r.Context(), `
+		UPDATE user_panel_accounts upa
+		SET is_active = FALSE, updated_at = NOW()
+		FROM sub_users su
+		WHERE upa.sub_user_id = su.id
+		  AND su.panel_group_id = $1
+		  AND upa.is_active = TRUE
+		  AND NOT (upa.panel_id = ANY($2::uuid[]))
+	`, id, req.PanelIDs)
+
+	var userCount int
+	_ = h.pool.QueryRow(r.Context(), `SELECT COUNT(*) FROM sub_users WHERE panel_group_id = $1`, id).Scan(&userCount)
+	if userCount <= 20 {
+		go h.syncSvc.SyncPanelGroupUsers(context.Background(), id, req.PanelIDs, oldPanelIDs, ownerID)
+	}
 	writeJSON(w, http.StatusOK, map[string]string{"updated": id})
 }
 
