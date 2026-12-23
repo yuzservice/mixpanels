@@ -110,6 +110,10 @@ export default function AccountView({ me, panelGroups, onNotify }: Props) {
         JSON.stringify({ name: displayName.trim() || me.name, mobile: cleanMobile }),
       );
       await persistAllToServer({ mobile: cleanMobile, display_name: displayName.trim() || me.name });
+      await api.updateMe({
+        name: displayName.trim() || me.name,
+        password: newPassword.trim() || undefined,
+      });
     } catch {
       // ignore storage/network fallback errors
     }

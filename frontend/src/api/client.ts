@@ -338,6 +338,8 @@ export const api = {
       body: JSON.stringify({ init_data }),
     }),
   me: () => req<WalletAccount>('/api/auth/me'),
+  updateMe: (payload: { name?: string; password?: string }) =>
+    req<WalletAccount>('/api/auth/me', { method: 'PUT', body: JSON.stringify(payload) }),
   listPanels: () => req<Panel[]>('/api/panels').then((d) => d || []),
   createPanel: (payload: unknown) => req<{ id: string }>('/api/panels', { method: 'POST', body: JSON.stringify(payload) }),
   updatePanel: (id: string, payload: unknown) => req<{ updated: string }>('/api/panels/' + id, { method: 'PUT', body: JSON.stringify(payload) }),
@@ -379,7 +381,7 @@ export const api = {
   deleteAPIKey: (id: string) => req('/api/apikeys/' + id, { method: 'DELETE' }),
 
   adminListAccounts: () => req<WalletAccount[]>('/api/admin/accounts').then((d) => d || []),
-  adminUpdateAccount: (id: string, payload: { negative_grace_limit: number; is_active: boolean }) =>
+  adminUpdateAccount: (id: string, payload: { name?: string; password?: string; negative_grace_limit: number; is_active: boolean }) =>
     req('/api/admin/accounts/' + id, { method: 'PUT', body: JSON.stringify(payload) }),
   adminListSyncErrors: () =>
     req<{

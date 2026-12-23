@@ -160,6 +160,50 @@ func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, acc)
 }
 
+func (h *Handler) UpdateMe(w http.ResponseWriter, r *http.Request) {
+	claims := auth.ClaimsFromContext(r.Context())
+	if claims == nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	var req struct {
+		Name     string `json:"name"`
+		Password string `json:"password"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	cleanName := strings.TrimSpace(req.Name)
+	if cleanName != "" {
+		if _, err := h.pool.Exec(r.Context(), `UPDATE accounts SET name = $1, updated_at = NOW() WHERE id = $2`, cleanName, claims.AccountID); err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+	}
+	if req.Password != "" {
+		if len(req.Password) < 6 {
+			writeError(w, http.StatusBadRequest, "رمز عبور جدید باید حداقل ۶ کاراکتر باشد")
+			return
+		}
+		pwHash, err := auth.HashPassword(req.Password)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "hash error")
+			return
+		}
+		if _, err := h.pool.Exec(r.Context(), `UPDATE accounts SET password_hash = $1, updated_at = NOW() WHERE id = $2`, pwHash, claims.AccountID); err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+	}
+	acc, err := h.walletSvc.GetAccount(r.Context(), claims.AccountID)
+	if err != nil {
+		writeError(w, http.StatusNotFound, "account not found")
+		return
+	}
+	writeJSON(w, http.StatusOK, acc)
+}
+
 func (h *Handler) ListTiers(w http.ResponseWriter, r *http.Request) {
 	tiers, err := h.marketplaceSvc.ListTiers(r.Context())
 	if err != nil {
@@ -270,12 +314,30 @@ func (h *Handler) AdminUpdateAccount(w http.ResponseWriter, r *http.Request) {
 	}
 	id := chi.URLParam(r, "id")
 	var req struct {
+		Name               string  `json:"name"`
+		Password           string  `json:"password"`
 		NegativeGraceLimit float64 `json:"negative_grace_limit"`
 		IsActive           bool    `json:"is_active"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid JSON")
 		return
+	}
+	if req.Password != "" && len(req.Password) < 6 {
+		writeError(w, http.StatusBadRequest, "رمز عبور جدید باید حداقل ۶ کاراکتر باشد")
+		return
+	}
+	cleanName := strings.TrimSpace(req.Name)
+	if cleanName != "" {
+		_, _ = h.pool.Exec(r.Context(), `UPDATE accounts SET name = $1 WHERE id = $2`, cleanName, id)
+	}
+	if req.Password != "" {
+		pwHash, err := auth.HashPassword(req.Password)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "hash error")
+			return
+		}
+		_, _ = h.pool.Exec(r.Context(), `UPDATE accounts SET password_hash = $1 WHERE id = $2`, pwHash, id)
 	}
 	_, err := h.pool.Exec(r.Context(), `
 		UPDATE accounts SET negative_grace_limit = $1, is_active = $2, updated_at = NOW() WHERE id = $3

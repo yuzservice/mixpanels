@@ -75,6 +75,7 @@ func NewRouter(
 			})
 
 			r.Get("/auth/me", h.Me)
+			r.Put("/auth/me", h.UpdateMe)
 
 			r.Get("/panels", h.ListPanels)
 			r.Post("/panels", h.CreatePanel)

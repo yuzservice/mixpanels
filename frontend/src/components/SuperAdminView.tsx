@@ -108,6 +108,11 @@ export default function SuperAdminView({
   const [sdDomain, setSdDomain] = useState('');
   const [sdMaxUsers, setSdMaxUsers] = useState('100');
   const [graceEdits, setGraceEdits] = useState<Record<string, string>>({});
+  const [nameEdits, setNameEdits] = useState<Record<string, string>>({});
+  const [passEdits, setPassEdits] = useState<Record<string, string>>({});
+  const superAdminAcc = accounts.find((a) => a.role === 'superadmin');
+  const [myNewName, setMyNewName] = useState('');
+  const [myNewPass, setMyNewPass] = useState('');
 
   const pendingAccounts = accounts.filter((a) => !a.is_active && a.role !== 'superadmin');
   const resellers = accounts.filter((a) => a.role === 'reseller');
@@ -415,6 +420,8 @@ export default function SuperAdminView({
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {accounts.map((a) => {
                 const draftGrace = graceEdits[a.id] ?? String(a.negative_grace_limit);
+                const draftName = nameEdits[a.id] ?? a.name;
+                const draftPass = passEdits[a.id] ?? '';
                 return (
                   <div key={a.id} className="p-3.5 space-y-2 text-xs">
                     <div className="flex items-center justify-between gap-2">
@@ -430,9 +437,26 @@ export default function SuperAdminView({
                       </span>
                     </div>
 
-                    {a.role !== 'superadmin' && (
-                      <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                        <div className="flex items-center gap-1 flex-1 min-w-[140px]">
+                    <div className="grid grid-cols-2 gap-1.5 pt-1">
+                      <input
+                        placeholder="نام کاربری"
+                        value={draftName}
+                        onChange={(e) => setNameEdits((prev) => ({ ...prev, [a.id]: e.target.value }))}
+                        className="h-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2 text-[11px] font-semibold"
+                      />
+                      <input
+                        dir="ltr"
+                        type="password"
+                        placeholder="رمز جدید (اختیاری)"
+                        value={draftPass}
+                        onChange={(e) => setPassEdits((prev) => ({ ...prev, [a.id]: e.target.value }))}
+                        className="h-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2 text-[11px] text-left"
+                      />
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {a.role !== 'superadmin' && (
+                        <div className="flex items-center gap-1 flex-1 min-w-[130px]">
                           <span className="text-[10px] text-slate-400 shrink-0">حد منفی:</span>
                           <input
                             dir="ltr"
@@ -442,26 +466,37 @@ export default function SuperAdminView({
                             className="w-full h-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2 text-[11px] text-left tabular-nums"
                           />
                         </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          api
+                            .adminUpdateAccount(a.id, {
+                              name: draftName.trim(),
+                              password: draftPass || undefined,
+                              negative_grace_limit: Number(draftGrace) || 0,
+                              is_active: a.is_active,
+                            })
+                            .then(() => {
+                              setPassEdits((prev) => ({ ...prev, [a.id]: '' }));
+                              onNotify('ok', `اطلاعات ${draftName.trim() || a.name} ذخیره شد.`);
+                              onRefreshAll();
+                            })
+                            .catch((err) => onNotify('err', err instanceof Error ? err.message : 'خطا'))
+                        }
+                        className="rounded-lg bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 px-2.5 h-7 text-[10.5px] font-bold"
+                      >
+                        ذخیره تغییرات
+                      </button>
+                      {a.role !== 'superadmin' && (
                         <button
                           type="button"
                           onClick={() =>
                             api
-                              .adminUpdateAccount(a.id, { negative_grace_limit: Number(draftGrace) || 0, is_active: a.is_active })
-                              .then(() => {
-                                onNotify('ok', `حد منفی ${a.name} ذخیره شد.`);
-                                onRefreshAll();
+                              .adminUpdateAccount(a.id, {
+                                negative_grace_limit: Number(draftGrace) || 0,
+                                is_active: !a.is_active,
                               })
-                              .catch((err) => onNotify('err', err instanceof Error ? err.message : 'خطا'))
-                          }
-                          className="rounded-lg bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 px-2.5 h-7 text-[10.5px] font-bold"
-                        >
-                          ذخیره حد
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            api
-                              .adminUpdateAccount(a.id, { negative_grace_limit: Number(draftGrace) || 0, is_active: !a.is_active })
                               .then(() => {
                                 onNotify('ok', !a.is_active ? `اکانت ${a.name} تایید و فعال شد.` : `اکانت ${a.name} غیرفعال شد.`);
                                 onRefreshAll();
@@ -476,8 +511,8 @@ export default function SuperAdminView({
                         >
                           {a.is_active ? 'غیرفعال' : 'تایید و فعال'}
                         </button>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
                 );
               })}
@@ -610,6 +645,52 @@ export default function SuperAdminView({
       {/* ==================== SUBTAB 5: SYSTEM & TELEGRAM ==================== */}
       {subTab === 'system' && (
         <div className="space-y-3.5 mp-stagger">
+          {/* SuperAdmin Login Credentials */}
+          <div className="soft-card rounded-[24px] p-4 space-y-2.5">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
+                <UserCheck className="h-4 w-4 mp-float" />
+              </div>
+              <div>
+                <h3 className="text-xs font-extrabold">نام کاربری و رمز عبور سوپرادمین</h3>
+                <p className="text-[10px] text-slate-400">برای ورود بعدی با نام کاربری و رمز عبور در مرورگر یا مینی‌اپ</p>
+              </div>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                api.updateMe({ name: (myNewName || superAdminAcc?.name || '').trim(), password: myNewPass || undefined })
+                  .then(() => {
+                    setMyNewPass('');
+                    onNotify('ok', 'نام کاربری و رمز عبور سوپرادمین ذخیره شد.');
+                    onRefreshAll();
+                  })
+                  .catch((err) => onNotify('err', err instanceof Error ? err.message : 'خطا'));
+              }}
+              className="space-y-2"
+            >
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  placeholder={superAdminAcc?.name || 'نام کاربری سوپرادمین'}
+                  value={myNewName || superAdminAcc?.name || ''}
+                  onChange={(e) => setMyNewName(e.target.value)}
+                  className="h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-[11px] font-bold"
+                />
+                <input
+                  dir="ltr"
+                  type="password"
+                  placeholder="رمز عبور جدید (حداقل ۶ کاراکتر)"
+                  value={myNewPass}
+                  onChange={(e) => setMyNewPass(e.target.value)}
+                  className="h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-[11px] text-left"
+                />
+              </div>
+              <button className="mp-btn-primary w-full h-9 rounded-xl text-[11.5px] font-bold text-white">
+                ذخیره نام کاربری و رمز سوپرادمین
+              </button>
+            </form>
+          </div>
+
           <div className="soft-card rounded-[24px] p-4 space-y-2.5">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-500/20 text-sky-600 dark:text-sky-300 flex items-center justify-center">
