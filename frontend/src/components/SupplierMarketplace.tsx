@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Trash2, X } from 'lucide-react';
+import { Check, Layers, Server, Sparkles, Trash2, X } from 'lucide-react';
 import { api, Panel, PanelGroup, WalletAccount } from '../api/client';
 import { SectionHeaderWithTutorial } from './SectionTutorialModal';
 
@@ -62,6 +62,13 @@ export default function SupplierMarketplace({ panels, panelGroups, onNotify, onR
     const m = new Map<string, Panel>();
     for (const p of panels) m.set(p.id, p);
     return m;
+  }, [panels]);
+
+  const summaryStats = useMemo(() => {
+    const healthyCount = panels.filter((p) => p.quality_status !== 'down').length;
+    const minPrice = panels.length > 0 ? Math.min(...panels.map((p) => p.price_per_gb || 0)) : 0;
+    const totalConfigs = panels.reduce((acc, p) => acc + (p.cached_configs?.length || 0), 0);
+    return { healthyCount, minPrice, totalConfigs };
   }, [panels]);
 
   const filteredPanels = useMemo(() => {
@@ -148,6 +155,59 @@ export default function SupplierMarketplace({ panels, panelGroups, onNotify, onR
         intro="انتخاب پنل‌های تامین‌کننده و ساخت گروه‌های اختصاصی برای فروش."
         sectionKey="marketplace"
       />
+
+      {/* 3 Compact Summary KPI Cards */}
+      <div className="grid grid-cols-3 gap-2.5 mp-stagger">
+        <div className="rounded-2xl p-3 bg-gradient-to-br from-indigo-50/90 to-white dark:from-indigo-950/50 dark:to-slate-900 border border-indigo-100/90 dark:border-indigo-500/30 shadow-xs flex flex-col justify-between space-y-2 hover:-translate-y-0.5 transition">
+          <div className="flex items-center justify-between">
+            <div className="w-8 h-8 rounded-xl bg-indigo-100/80 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
+              <Server className="h-4 w-4 mp-float" />
+            </div>
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-bold text-emerald-600 dark:text-emerald-300 tabular-nums">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              {toFaDigits(summaryStats.healthyCount)} سالم
+            </span>
+          </div>
+          <div>
+            <div className="text-lg font-extrabold text-indigo-700 dark:text-indigo-300 leading-none tabular-nums">
+              {toFaDigits(panels.length)}
+            </div>
+            <div className="text-[10px] font-semibold text-indigo-600/80 dark:text-indigo-300/80 mt-1">تامین‌کننده‌ها</div>
+          </div>
+        </div>
+
+        <div className="rounded-2xl p-3 bg-gradient-to-br from-emerald-50/90 to-white dark:from-emerald-950/50 dark:to-slate-900 border border-emerald-100/90 dark:border-emerald-500/30 shadow-xs flex flex-col justify-between space-y-2 hover:-translate-y-0.5 transition">
+          <div className="flex items-center justify-between">
+            <div className="w-8 h-8 rounded-xl bg-emerald-100/80 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 flex items-center justify-center">
+              <Sparkles className="h-4 w-4 mp-float" />
+            </div>
+            <span className="text-[9px] font-bold text-emerald-600/75 dark:text-emerald-300/75">هر گیگ</span>
+          </div>
+          <div>
+            <div className="text-base font-extrabold text-emerald-700 dark:text-emerald-300 leading-none tabular-nums truncate">
+              {panels.length > 0 ? `${faSlash(summaryStats.minPrice)} ت` : '۰ ت'}
+            </div>
+            <div className="text-[10px] font-semibold text-emerald-600/80 dark:text-emerald-300/80 mt-1">کمترین تعرفه</div>
+          </div>
+        </div>
+
+        <div className="rounded-2xl p-3 bg-gradient-to-br from-slate-50 to-white dark:from-slate-800/80 dark:to-slate-900 border border-slate-200/80 dark:border-slate-700/70 shadow-xs flex flex-col justify-between space-y-2 hover:-translate-y-0.5 transition">
+          <div className="flex items-center justify-between">
+            <div className="w-8 h-8 rounded-xl bg-slate-900 dark:bg-indigo-500/20 text-white dark:text-indigo-300 flex items-center justify-center">
+              <Layers className="h-4 w-4 mp-float" />
+            </div>
+            <span className="text-[9px] font-bold text-slate-400 tabular-nums">
+              {toFaDigits(panelGroups.length)} گروه
+            </span>
+          </div>
+          <div>
+            <div className="text-lg font-extrabold text-slate-800 dark:text-slate-100 leading-none tabular-nums">
+              {toFaDigits(summaryStats.totalConfigs)}
+            </div>
+            <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-1">کل کانفیگ‌ها</div>
+          </div>
+        </div>
+      </div>
 
       {/* Segmented Sub-tabs: Suppliers vs Created Groups */}
       <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-900/90 border border-slate-800 p-1">
