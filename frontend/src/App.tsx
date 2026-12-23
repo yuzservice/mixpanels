@@ -165,6 +165,12 @@ export default function App() {
   const [showCreateRateDetails, setShowCreateRateDetails] = useState(false);
   const [subPreviewSearch, setSubPreviewSearch] = useState('');
   const [visibleUsersLimit, setVisibleUsersLimit] = useState(30);
+  const [splashDone, setSplashDone] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setSplashDone(true), 1500);
+    return () => clearTimeout(t);
+  }, []);
   const [presetPackages, setPresetPackages] = useState<PresetPackage[]>(() => loadPresetPackages());
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -700,7 +706,7 @@ export default function App() {
     }
   };
 
-  if (!authChecked) {
+  if (!authChecked || !splashDone) {
     return (
       <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-slate-950 px-6">
         <div className="pointer-events-none absolute h-64 w-64 rounded-full bg-indigo-600/20 blur-3xl" />
