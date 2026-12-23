@@ -13,6 +13,9 @@ import {
   Megaphone,
   ChevronRight,
   Receipt,
+  Users,
+  Cloud,
+  Zap,
 } from 'lucide-react';
 import { api, Announcement, PanelGroup, ResellerStats, SubUser, TopupRequest, WalletAccount, WalletLedgerEntry } from '../api/client';
 
@@ -216,11 +219,13 @@ export default function ResellerDashboard({
       </div>
 
       {/* 1. Unified Hero Card: Wallet + Embedded Important Announcement */}
-      <section className="mp-wave-card relative overflow-hidden rounded-[26px] p-5 sm:p-6">
-        <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-20" viewBox="0 0 400 180" preserveAspectRatio="none">
-          <path d="M-20,120 C70,40 160,170 250,90 C320,30 370,110 430,70" fill="none" stroke="white" strokeWidth="1.5" />
-          <path d="M-20,135 C80,55 170,180 260,100 C330,40 380,120 430,85" fill="none" stroke="white" strokeWidth="1.2" />
-          <path d="M-20,150 C90,70 180,190 270,110 C340,50 390,130 430,100" fill="none" stroke="white" strokeWidth="1" />
+      <section className="mp-wave-card mp-stagger relative overflow-hidden rounded-[26px] p-5 sm:p-6" style={{ animationDelay: '0.03s' }}>
+        <div className="mp-orb-float pointer-events-none absolute -top-10 -left-10 w-36 h-36 rounded-full bg-cyan-300/20 blur-2xl" />
+        <div className="mp-orb-float pointer-events-none absolute -bottom-10 -right-8 w-32 h-32 rounded-full bg-indigo-300/20 blur-2xl" style={{ animationDelay: '-3s' }} />
+        <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-25" viewBox="0 0 400 180" preserveAspectRatio="none">
+          <path className="mp-wave-flow" d="M-20,120 C70,40 160,170 250,90 C320,30 370,110 430,70" fill="none" stroke="white" strokeWidth="1.5" />
+          <path d="M-20,135 C80,55 170,180 260,100 C330,40 380,120 430,85" fill="none" stroke="white" strokeWidth="1.2" opacity="0.7" />
+          <path className="mp-wave-flow" d="M-20,150 C90,70 180,190 270,110 C340,50 390,130 430,100" fill="none" stroke="white" strokeWidth="1" opacity="0.6" />
           <circle cx="315" cy="36" r="2.5" fill="white" opacity="0.8" />
           <path d="M290 22 v8 M286 26 h8" stroke="white" strokeWidth="1.4" strokeLinecap="round" opacity="0.7" />
         </svg>
@@ -333,42 +338,60 @@ export default function ResellerDashboard({
       </section>
 
       {/* 2. KPI Cards (Active Users + Remaining Traffic) */}
-      <section className="grid grid-cols-2 gap-3">
+      <section className="grid grid-cols-2 gap-3 mp-stagger" style={{ animationDelay: '0.08s' }}>
         <div
           onClick={onOpenUsers}
-          className="soft-card cursor-pointer rounded-2xl p-4 space-y-1.5 hover:border-indigo-500/40 transition"
+          className="soft-card cursor-pointer rounded-2xl p-3.5 space-y-2 hover:border-emerald-300/60 hover:-translate-y-0.5 active:scale-[0.98]"
         >
-          <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
-            <span>کاربران فعال</span>
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+          <div className="flex items-center justify-between">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-50 to-teal-100/70 border border-emerald-200/70 flex items-center justify-center text-emerald-600">
+              <Users className="h-4 w-4" />
+            </div>
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+            </span>
           </div>
-          <p className="text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums">{stats?.active_users ?? 0}</p>
-          <p className="text-[10.5px] text-slate-400 tabular-nums">
-            کل کاربران: <strong className="text-slate-600 dark:text-slate-200">{stats?.total_users ?? users.length}</strong> • آنلاین:{' '}
-            <strong className="text-emerald-600 dark:text-emerald-400">{stats?.active_users ?? 0}</strong>
-          </p>
+          <div>
+            <div className="text-[11px] font-medium text-slate-500">کاربران فعال</div>
+            <p className="text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums mt-0.5">{stats?.active_users ?? 0}</p>
+            <p className="text-[10px] text-slate-400 tabular-nums mt-0.5">
+              کل: <strong className="text-slate-600 dark:text-slate-200">{stats?.total_users ?? users.length}</strong> • آنلاین:{' '}
+              <strong className="text-emerald-600 dark:text-emerald-400">{stats?.active_users ?? 0}</strong>
+            </p>
+          </div>
         </div>
 
-        <div className="soft-card rounded-2xl p-4 space-y-1.5">
-          <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
-            <span>ترافیک مانده</span>
-            <span className="h-2 w-2 rounded-full bg-indigo-500" />
+        <div className="soft-card rounded-2xl p-3.5 space-y-2 hover:border-indigo-300/60 hover:-translate-y-0.5">
+          <div className="flex items-center justify-between">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-50 to-sky-100/70 border border-indigo-200/70 flex items-center justify-center text-indigo-600">
+              <Cloud className="h-4 w-4" />
+            </div>
+            <svg className="w-6 h-6 -rotate-90" viewBox="0 0 28 28">
+              <circle cx="14" cy="14" r="10" fill="none" stroke="currentColor" className="text-slate-200 dark:text-slate-700" strokeWidth="3" />
+              <circle className="mp-gauge-draw" cx="14" cy="14" r="10" fill="none" stroke="#4f46e5" strokeWidth="3" strokeLinecap="round" />
+            </svg>
           </div>
-          <p className="text-2xl font-extrabold text-indigo-700 dark:text-indigo-400 tabular-nums">
-            {totalTrafficBytes > 0 ? formatGB(remainingTrafficBytes) : 'نامحدود'}{' '}
-            {totalTrafficBytes > 0 && <span className="text-xs font-semibold">گیگ</span>}
-          </p>
-          <p className="text-[10.5px] text-slate-400 tabular-nums">
-            کل ترافیک: <strong className="text-slate-600 dark:text-slate-200">{totalTrafficBytes > 0 ? `${formatGB(totalTrafficBytes)} گیگ` : 'نامحدود'}</strong>
-          </p>
+          <div>
+            <div className="text-[11px] font-medium text-slate-500">ترافیک مانده</div>
+            <p className="text-2xl font-extrabold text-indigo-700 dark:text-indigo-400 tabular-nums mt-0.5">
+              {totalTrafficBytes > 0 ? formatGB(remainingTrafficBytes) : 'نامحدود'}{' '}
+              {totalTrafficBytes > 0 && <span className="text-xs font-semibold">گیگ</span>}
+            </p>
+            <p className="text-[10px] text-slate-400 tabular-nums mt-0.5">
+              کل ترافیک: <strong className="text-slate-600 dark:text-slate-200">{totalTrafficBytes > 0 ? `${formatGB(totalTrafficBytes)} گیگ` : 'نامحدود'}</strong>
+            </p>
+          </div>
         </div>
       </section>
 
       {/* 3. Quick Create User Card */}
-      <section className="soft-card rounded-[24px] p-4 space-y-3 border-indigo-100">
+      <section className="soft-card mp-stagger rounded-[24px] p-4 space-y-3 border-indigo-100" style={{ animationDelay: '0.13s' }}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm font-black">⚡</span>
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-sky-500 text-white flex items-center justify-center mp-glow-pulse">
+              <Zap className="h-4 w-4 mp-float fill-current" />
+            </div>
             <h2 className="text-xs font-extrabold text-slate-900 dark:text-white">ساخت سریع کاربر</h2>
           </div>
           {onOpenQuickStart && (
@@ -508,6 +531,7 @@ export default function ResellerDashboard({
               <line x1="0" y1="66" x2="320" y2="66" stroke="currentColor" strokeDasharray="3 4" className="text-slate-200 dark:text-slate-700" strokeWidth="1" />
               {chartPoints.length > 1 && (
                 <polyline
+                  className="mp-chart-draw"
                   fill="none"
                   stroke="#10b981"
                   strokeWidth="2.5"
@@ -518,8 +542,16 @@ export default function ResellerDashboard({
               )}
               {lastChartPt && (
                 <>
-                  <circle cx={lastChartPt.x} cy={lastChartPt.y} r="7" fill="#10b981" opacity="0.2" />
-                  <circle cx={lastChartPt.x} cy={lastChartPt.y} r="3.5" fill="#10b981" />
+                  <circle
+                    cx={lastChartPt.x}
+                    cy={lastChartPt.y}
+                    r="8"
+                    fill="#10b981"
+                    opacity="0.25"
+                    className="animate-ping"
+                    style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+                  />
+                  <circle cx={lastChartPt.x} cy={lastChartPt.y} r="4" fill="#10b981" stroke="#ffffff" strokeWidth="1.5" />
                 </>
               )}
             </svg>
@@ -543,52 +575,54 @@ export default function ResellerDashboard({
       </section>
 
       {/* 5. Segmented Card: Recent Transactions | Topup Requests */}
-      <section className="soft-card rounded-[24px] p-5 space-y-3.5">
+      <section className="soft-card mp-stagger rounded-[24px] p-4 space-y-3" style={{ animationDelay: '0.2s' }}>
         <div className="flex items-center justify-between gap-2">
-          <div className="inline-flex items-center rounded-xl bg-slate-100 p-1">
-            <button
-              type="button"
-              onClick={() => setActivityTab('tx')}
-              className={`rounded-lg px-3 py-1.5 text-[11px] font-bold transition ${
-                activityTab === 'tx'
-                  ? 'bg-white text-emerald-600 shadow-xs'
-                  : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              تراکنش‌های اخیر
-            </button>
-            <button
-              type="button"
-              onClick={() => setActivityTab('topups')}
-              className={`rounded-lg px-3 py-1.5 text-[11px] font-bold transition flex items-center gap-1.5 ${
-                activityTab === 'topups'
-                  ? 'bg-white text-emerald-600 shadow-xs'
-                  : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              <span>درخواست‌های شارژ</span>
-              {topups.length > 0 && (
-                <span className="rounded-full bg-indigo-100 px-1.5 py-0.5 text-[9.5px] font-extrabold text-indigo-700 tabular-nums">
-                  {topups.length}
-                </span>
-              )}
-            </button>
-          </div>
+          <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">تراکنش‌های اخیر</h2>
           <button
             type="button"
             onClick={onOpenWallet}
-            className="inline-flex items-center gap-0.5 text-xs font-bold text-emerald-600 hover:text-emerald-700 transition shrink-0"
+            className="inline-flex items-center gap-0.5 text-[11px] font-bold text-emerald-600 hover:text-emerald-700 transition shrink-0"
           >
             <span>مشاهده همه</span>
             <ChevronLeft className="h-4 w-4" />
           </button>
         </div>
 
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 dark:bg-slate-950 p-1 text-[11px]">
+          <button
+            type="button"
+            onClick={() => setActivityTab('tx')}
+            className={`rounded-lg py-1.5 font-bold transition ${
+              activityTab === 'tx'
+                ? 'bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 shadow-xs'
+                : 'text-slate-500 hover:text-slate-700'
+            }`}
+          >
+            تراکنش‌های اخیر
+          </button>
+          <button
+            type="button"
+            onClick={() => setActivityTab('topups')}
+            className={`rounded-lg py-1.5 font-bold transition flex items-center justify-center gap-1.5 ${
+              activityTab === 'topups'
+                ? 'bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 shadow-xs'
+                : 'text-slate-500 hover:text-slate-700'
+            }`}
+          >
+            <span>درخواست‌های شارژ</span>
+            {topups.length > 0 && (
+              <span className="rounded-full bg-indigo-100 dark:bg-indigo-500/25 px-1.5 py-0.5 text-[9.5px] font-extrabold text-indigo-700 dark:text-indigo-300 tabular-nums">
+                {topups.length}
+              </span>
+            )}
+          </button>
+        </div>
+
         {activityTab === 'tx' ? (
           recentTx.length === 0 ? (
-            <div className="py-6 flex flex-col items-center justify-center gap-2.5 text-center">
-              <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                <Receipt className="h-5 w-5" />
+            <div className="py-5 flex flex-col items-center justify-center gap-2 text-center">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-50 to-teal-100/70 border border-emerald-200/70 text-emerald-600 flex items-center justify-center mp-float">
+                <Receipt className="h-4 w-4" />
               </div>
               <p className="text-xs font-semibold text-slate-600">تراکنشی در این بخش ندارید</p>
             </div>
@@ -596,13 +630,16 @@ export default function ResellerDashboard({
             <div className="space-y-2">
               {recentTx.map((tx) => {
                 const isPos = tx.amount >= 0;
+                const cleanDesc = (tx.description || tx.entry_type)
+                  .replace(/^Traffic usage on\s+/i, 'مصرف ترافیک ')
+                  .replace(/\s*\(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}\)$/, '');
                 return (
                   <div
                     key={tx.id}
                     className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs"
                   >
                     <div className="min-w-0">
-                      <div className="font-bold text-slate-800 truncate">{tx.description || tx.entry_type}</div>
+                      <div className="font-bold text-slate-800 truncate">{cleanDesc}</div>
                       <div className="text-[10px] text-slate-400 tabular-nums mt-0.5">
                         {new Date(tx.created_at).toLocaleString('fa-IR', {
                           month: 'short',
