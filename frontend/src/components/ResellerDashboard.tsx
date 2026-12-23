@@ -270,22 +270,40 @@ export default function ResellerDashboard({
             </button>
           </div>
 
-          {/* Embedded Important Announcement Bar */}
-          {currentAnn && (
-            <div className="pt-3 border-t border-white/15">
+          {/* Embedded Announcement Bar (Always visible in Wallet Card: Urgent vs General) */}
+          <div className="pt-3 border-t border-white/15">
+            {currentAnn ? (
               <button
                 type="button"
                 onClick={() => setShowAnnModal(true)}
-                className="w-full flex items-center gap-2.5 rounded-2xl bg-slate-950/25 hover:bg-slate-950/35 border border-white/15 px-3 py-2 text-right transition group"
+                className={`w-full flex items-center gap-2.5 rounded-2xl border px-3 py-2 text-right transition group ${
+                  currentAnn.is_pinned
+                    ? 'bg-rose-950/35 hover:bg-rose-950/45 border-rose-300/35'
+                    : 'bg-slate-950/25 hover:bg-slate-950/35 border-white/15'
+                }`}
               >
                 <span className="relative flex h-2.5 w-2.5 shrink-0">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-300 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-300" />
+                  <span
+                    className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
+                      currentAnn.is_pinned ? 'bg-rose-300' : 'bg-sky-300'
+                    }`}
+                  />
+                  <span
+                    className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
+                      currentAnn.is_pinned ? 'bg-rose-400' : 'bg-sky-300'
+                    }`}
+                  />
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
-                    <span className="rounded-md bg-amber-300/20 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-100 shrink-0">
-                      اطلاعیه مهم
+                    <span
+                      className={`rounded-md px-1.5 py-0.5 text-[9.5px] font-bold shrink-0 ${
+                        currentAnn.is_pinned
+                          ? 'bg-rose-400/25 text-rose-100 border border-rose-300/30'
+                          : 'bg-sky-400/25 text-sky-100 border border-sky-200/30'
+                      }`}
+                    >
+                      {currentAnn.is_pinned ? 'اطلاعیه اضطراری' : 'اطلاعیه عمومی'}
                     </span>
                     <span className="text-[9.5px] text-sky-100/80 tabular-nums shrink-0">
                       {formatFaDate(currentAnn.created_at)}
@@ -300,8 +318,17 @@ export default function ResellerDashboard({
                   <ChevronLeft className="h-3.5 w-3.5 transition group-hover:-translate-x-0.5" />
                 </div>
               </button>
-            </div>
-          )}
+            ) : (
+              <div className="w-full flex items-center justify-between gap-2.5 rounded-2xl bg-slate-950/20 border border-white/15 px-3 py-2 text-right">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="rounded-md bg-sky-400/25 border border-sky-200/30 px-1.5 py-0.5 text-[9.5px] font-bold text-sky-100 shrink-0">
+                    اطلاعیه عمومی
+                  </span>
+                  <span className="text-[11px] text-white/85 truncate">در حال حاضر اطلاعیه جدیدی ثبت نشده است</span>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </section>
 
@@ -794,9 +821,15 @@ export default function ResellerDashboard({
           >
             <div className="mp-wave-card px-5 py-4 text-white flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-300/25 border border-amber-200/40 px-2.5 py-0.5 text-[10px] font-bold text-amber-100">
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+                    currentAnn.is_pinned
+                      ? 'bg-rose-400/25 border-rose-200/40 text-rose-100'
+                      : 'bg-sky-400/25 border-sky-200/40 text-sky-100'
+                  }`}
+                >
                   <Megaphone className="h-3 w-3" />
-                  اطلاعیه مهم
+                  {currentAnn.is_pinned ? 'اطلاعیه اضطراری' : 'اطلاعیه عمومی'}
                 </span>
                 <span className="text-[10.5px] text-sky-100 tabular-nums">
                   {formatFaDate(currentAnn.created_at)}

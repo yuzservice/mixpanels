@@ -173,6 +173,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('light', theme === 'light');
+    document.documentElement.classList.toggle('dark', theme === 'dark');
     localStorage.setItem('mixpanels_theme', theme);
   }, [theme]);
   const [panels, setPanels] = useState<Panel[]>([]);

@@ -238,31 +238,6 @@ export default function AccountView({ me, panelGroups, onNotify, onOpenConfigs, 
               onNotify={onNotify}
             />
           )}
-
-          {(onOpenConfigs || onOpenQuickStart) && (
-            <div className="soft-card rounded-[24px] p-3 space-y-1">
-              {onOpenConfigs && (
-                <button
-                  type="button"
-                  onClick={onOpenConfigs}
-                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 transition"
-                >
-                  <span>عنوان ساب و ترتیب نمایش لینک‌ها</span>
-                  <span className="text-slate-400">‹</span>
-                </button>
-              )}
-              {onOpenQuickStart && (
-                <button
-                  type="button"
-                  onClick={onOpenQuickStart}
-                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-xs font-bold text-indigo-700 dark:text-indigo-300 transition"
-                >
-                  <span>آموزش و راه‌اندازی سریع پنل</span>
-                  <span className="text-indigo-400">‹</span>
-                </button>
-              )}
-            </div>
-          )}
         </div>
       )}
 

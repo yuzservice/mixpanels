@@ -169,15 +169,26 @@ export default function AdminAnnouncementsCard({ onNotify }: Props) {
               />
             </label>
 
-            <label className="inline-flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={isPinned}
-                onChange={(e) => setIsPinned(e.target.checked)}
-                className="h-4 w-4 accent-indigo-600 rounded"
-              />
-              <span>پین به‌عنوان اطلاعیه اصلی</span>
-            </label>
+            <div className="inline-flex rounded-xl border border-slate-700 bg-slate-900 p-1 text-[11px]">
+              <button
+                type="button"
+                onClick={() => setIsPinned(true)}
+                className={`rounded-lg px-2.5 py-1 font-bold transition ${
+                  isPinned ? 'bg-rose-500/25 text-rose-200 border border-rose-400/40' : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                اطلاعیه اضطراری
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsPinned(false)}
+                className={`rounded-lg px-2.5 py-1 font-bold transition ${
+                  !isPinned ? 'bg-sky-500/25 text-sky-200 border border-sky-400/40' : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                اطلاعیه عمومی
+              </button>
+            </div>
           </div>
 
           {mediaUrl && (
@@ -215,9 +226,13 @@ export default function AdminAnnouncementsCard({ onNotify }: Props) {
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-xs font-bold text-white">{a.title}</span>
-                  {a.is_pinned && (
-                    <span className="rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-300">پین</span>
-                  )}
+                  <span
+                    className={`rounded-md px-1.5 py-0.5 text-[9.5px] font-bold ${
+                      a.is_pinned ? 'bg-rose-500/20 text-rose-300' : 'bg-sky-500/15 text-sky-300'
+                    }`}
+                  >
+                    {a.is_pinned ? 'اضطراری' : 'عمومی'}
+                  </span>
                   {a.media_url && (
                     <span className="rounded-md bg-sky-500/15 px-1.5 py-0.5 text-[9.5px] font-bold text-sky-300">
                       {a.media_type === 'video' ? 'ویدیو' : 'تصویر'}
