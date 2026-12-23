@@ -525,7 +525,7 @@ func (b *TelegramBot) handleCallback(ctx context.Context, token, miniAppURL, cbI
 		}
 		_, err := b.syncSvc.RenewUser(ctx, userID, service.RenewUserInput{
 			Days:         days,
-			AddGB:        gb,
+			AddGB:        int64(gb),
 			ResetTraffic: false,
 		})
 		if err != nil {
@@ -841,9 +841,14 @@ func (b *TelegramBot) askUsername(ctx context.Context, token string, chatID int6
 func (b *TelegramBot) executeCreateUser(ctx context.Context, token string, chatID int64, acc botAccount, sess *botSession, username string) {
 	exp := time.Now().UTC().Add(time.Duration(sess.Days) * 24 * time.Hour)
 	dataLimit := int64(sess.GB * 1024 * 1024 * 1024)
+	var pgID *string
+	if sess.GroupID != "" {
+		g := sess.GroupID
+		pgID = &g
+	}
 	in := service.CreateMultiPanelUserInput{
 		ResellerID:     acc.ID,
-		PanelGroupID:   sess.GroupID,
+		PanelGroupID:   pgID,
 		Username:       username,
 		DataLimitBytes: dataLimit,
 		ExpireAt:       &exp,
