@@ -582,7 +582,7 @@ func (s *SyncService) SyncUserTraffic(ctx context.Context, userID string) (*mode
 
 	var totalDelta int64
 	for _, acc := range user.PanelAccounts {
-		if acc.RemoteUserID == "" {
+		if !acc.IsActive || acc.RemoteUserID == "" {
 			continue
 		}
 		prov, pModel, err := s.LoadProvider(ctx, acc.PanelID)
@@ -1125,19 +1125,26 @@ func (s *SyncService) SyncPanelGroupUsers(ctx context.Context, panelGroupID stri
 		rows.Close()
 	}
 
-	// Fallback for legacy users created before panel_group_id column existed:
-	if ownerID != "" && len(oldPanelIDs) > 0 {
+	// Fallback for legacy users created before panel_group_id column existed (or recommended groups):
+	var isRecommended bool
+	_ = s.pool.QueryRow(ctx, `SELECT COALESCE(is_recommended, FALSE) FROM panel_groups WHERE id = $1`, panelGroupID).Scan(&isRecommended)
+	if len(oldPanelIDs) > 0 && (ownerID != "" || isRecommended) {
 		oldSet := make(map[string]bool, len(oldPanelIDs))
 		for _, pid := range oldPanelIDs {
 			oldSet[pid] = true
 		}
-		legRows, lerr := s.pool.Query(ctx, `
+		legQuery := `
 			SELECT su.id::text, COALESCE(array_agg(upa.panel_id::text) FILTER (WHERE upa.is_active), '{}')
 			FROM sub_users su
 			LEFT JOIN user_panel_accounts upa ON upa.sub_user_id = su.id
-			WHERE su.reseller_id = $1 AND su.panel_group_id IS NULL
-			GROUP BY su.id
-		`, ownerID)
+			WHERE su.panel_group_id IS NULL `
+		var legArgs []any
+		if !isRecommended && ownerID != "" {
+			legQuery += `AND su.reseller_id = $1 `
+			legArgs = append(legArgs, ownerID)
+		}
+		legQuery += `GROUP BY su.id`
+		legRows, lerr := s.pool.Query(ctx, legQuery, legArgs...)
 		if lerr == nil {
 			for legRows.Next() {
 				var uid string
@@ -1194,6 +1201,8 @@ func (s *SyncService) SyncPanelGroupUsers(ctx context.Context, panelGroupID stri
 		tokRows.Close()
 	}
 
+	log.Printf("[group-sync] group=%s matchedUsers=%d newPanels=%d", panelGroupID, len(uidList), len(newPanelIDs))
+
 	// 2. Throttled remote sync (max 3 concurrent workers + 100ms pacing to prevent 429/DDoS)
 	sem := make(chan struct{}, 3)
 	var wg sync.WaitGroup
@@ -1232,7 +1241,10 @@ func (s *SyncService) SyncPanelGroupUsers(ctx context.Context, panelGroupID stri
 						}
 					}
 				} else {
-					_ = s.createOnSinglePanel(ctx, *u, pid, 0, nil)
+					createdAcc := s.createOnSinglePanel(ctx, *u, pid, 0, nil)
+					if createdAcc.SyncStatus == "error" {
+						log.Printf("[group-sync] failed adding user=%s to panel=%s: %s", u.Username, pid, createdAcc.SyncError)
+					}
 				}
 			}
 			s.invalidateSubCache(ctx, u.SubToken)
@@ -1300,7 +1312,7 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 	var rawItems []PanelLinkItem
 
 	for _, acc := range user.PanelAccounts {
-		if acc.RemoteUserID == "" {
+		if !acc.IsActive || acc.RemoteUserID == "" {
 			continue
 		}
 		wg.Add(1)
