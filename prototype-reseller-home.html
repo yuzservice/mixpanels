@@ -12,8 +12,19 @@
     * { font-family: 'Vazirmatn', system-ui, sans-serif; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
     .mp-wave-card {
-      background: linear-gradient(135deg, #3730a3 0%, #4f46e5 45%, #0284c7 85%, #06b6d4 100%);
+      background: linear-gradient(135deg, #3730a3 0%, #4f46e5 40%, #0284c7 75%, #06b6d4 100%);
+      background-size: 180% 180%;
+      animation: mpGradShift 9s ease infinite;
       box-shadow: 0 18px 36px -12px rgba(79, 70, 229, 0.45);
+    }
+    .page-view:not(.hidden) {
+      animation: mpPageIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    [id$="Sheet"]:not(.hidden) > div {
+      animation: mpSheetUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .mp-orb-float {
+      animation: mpOrbFloat 6s ease-in-out infinite;
     }
     .mp-wave-card::after {
       content: '';
@@ -93,6 +104,22 @@
       0% { transform: scale(0.85); }
       60% { transform: scale(1.15); }
       100% { transform: scale(1); }
+    }
+    @keyframes mpGradShift {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+    @keyframes mpPageIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes mpSheetUp {
+      from { opacity: 0; transform: translateY(28px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes mpOrbFloat {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(-8px, 6px) scale(1.08); }
     }
   </style>
 </head>
@@ -192,6 +219,8 @@
 
         <!-- Unified Hero Card: Wallet + Important Announcement -->
         <section id="heroMultiCard" class="mp-wave-card mp-stagger relative rounded-[26px] p-5 text-white overflow-hidden" style="animation-delay: 0.03s">
+          <div class="mp-orb-float pointer-events-none absolute -top-10 -left-10 w-36 h-36 rounded-full bg-cyan-300/20 blur-2xl"></div>
+          <div class="mp-orb-float pointer-events-none absolute -bottom-10 -right-8 w-32 h-32 rounded-full bg-indigo-300/20 blur-2xl" style="animation-delay: -3s"></div>
           <svg class="absolute inset-0 w-full h-full opacity-25 pointer-events-none" viewBox="0 0 400 180" preserveAspectRatio="none">
             <path class="mp-wave-flow" d="M-20,120 C70,40 160,170 250,90 C320,30 370,110 430,70" fill="none" stroke="white" stroke-width="1.5" />
             <path d="M-20,135 C80,55 170,180 260,100 C330,40 380,120 430,85" fill="none" stroke="white" stroke-width="1.2" opacity="0.7" />
@@ -281,7 +310,7 @@
             </div>
             <div>
               <div class="text-[11px] font-medium text-slate-500">کاربران فعال</div>
-              <p class="text-2xl font-extrabold text-slate-900 tabular-nums mt-0.5">۲۴</p>
+              <p id="homeActiveCount" class="text-2xl font-extrabold text-slate-900 tabular-nums mt-0.5">۲۴</p>
               <p class="text-[10px] text-slate-400 tabular-nums mt-0.5">
                 کل: <strong class="text-slate-600">۲۸</strong> • آنلاین: <strong class="text-emerald-600">۹</strong>
               </p>
@@ -303,7 +332,7 @@
             </div>
             <div>
               <div class="text-[11px] font-medium text-slate-500">ترافیک مانده</div>
-              <p class="text-2xl font-extrabold text-indigo-700 tabular-nums mt-0.5">۳۷۵.۵ <span class="text-xs font-semibold">گیگ</span></p>
+              <p class="text-2xl font-extrabold text-indigo-700 tabular-nums mt-0.5"><span id="homeRemainGb">۳۷۵.۵</span> <span class="text-xs font-semibold">گیگ</span></p>
               <p class="text-[10px] text-slate-400 tabular-nums mt-0.5">
                 کل ترافیک: <strong class="text-slate-600">۵۰۰ گیگ</strong>
               </p>
@@ -1977,6 +2006,7 @@
         btn.classList.toggle('text-slate-400', !active);
         btn.querySelector('.nav-ind').classList.toggle('hidden', !active);
       });
+      if (name === 'home' && typeof runHomeAnimations === 'function') runHomeAnimations();
     }
 
     // ---- Suppliers & Groups Interactive Prototype Logic ----
@@ -3653,11 +3683,39 @@
       if (wizCreatedUserId) copyUserSub(wizCreatedUserId);
     }
 
+    function animateCountUp(el, target, decimals, useComma) {
+      if (!el) return;
+      const start = performance.now();
+      const dur = 680;
+      const step = (now) => {
+        const t = Math.min(1, (now - start) / dur);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const val = target * eased;
+        const formatted = decimals > 0
+          ? val.toFixed(decimals)
+          : useComma
+          ? Math.round(val).toLocaleString('en-US')
+          : String(Math.round(val));
+        el.textContent = toFaDigits(formatted);
+        if (t < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+
+    function runHomeAnimations() {
+      if (typeof balanceHidden !== 'undefined' && !balanceHidden) {
+        animateCountUp(document.getElementById('walletAmount'), 498320, 0, true);
+      }
+      animateCountUp(document.getElementById('homeActiveCount'), 24, 0, false);
+      animateCountUp(document.getElementById('homeRemainGb'), 375.5, 1, false);
+    }
+
     updateQsPrice();
     renderEditLinks();
     renderSupportTickets();
     renderUsers();
     renderPresetPackages();
+    runHomeAnimations();
   </script>
 </body>
 </html>
