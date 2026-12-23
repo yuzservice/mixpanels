@@ -21,6 +21,7 @@ interface Props {
   users: SubUser[];
   panelGroups: PanelGroup[];
   panelsCount: number;
+  walletLedger?: WalletLedgerEntry[];
   onNotify: (type: 'ok' | 'err', msg: string) => void;
   onOpenMarketplace: () => void;
   onOpenUsers: () => void;
@@ -40,6 +41,7 @@ export default function ResellerDashboard({
   users,
   panelGroups,
   panelsCount,
+  walletLedger,
   onNotify,
   onOpenMarketplace,
   onOpenUsers,
@@ -63,21 +65,23 @@ export default function ResellerDashboard({
 
   const loadReseller = async () => {
     try {
-      const [s, t, anns, w] = await Promise.all([
+      const [s, t, anns] = await Promise.all([
         api.resellerStats(),
         api.listResellerTopups(),
         api.listAnnouncements().catch(() => [] as Announcement[]),
-        api.getWallet(me.id).catch(() => null),
       ]);
       setStats(s);
       setTopups(t);
       setAnnouncements(anns);
-      if (w?.ledger) setLedger(w.ledger);
       if (anns.length > 0) setAnnIndex(0);
     } catch {
       // ignore
     }
   };
+
+  useEffect(() => {
+    if (walletLedger) setLedger(walletLedger);
+  }, [walletLedger]);
 
   useEffect(() => {
     loadReseller();

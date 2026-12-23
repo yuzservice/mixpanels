@@ -131,7 +131,29 @@ export default function App() {
   const [authPass, setAuthPass] = useState('');
   const [authRole, setAuthRole] = useState<'reseller' | 'supplier'>('reseller');
 
-  const [tab, setTab] = useState<'supplier_home' | 'reseller_home' | 'marketplace' | 'hosts' | 'panels' | 'users' | 'wallet' | 'apikeys' | 'support' | 'account' | 'admin' | 'quickstart'>('panels');
+  type AppTab = 'supplier_home' | 'reseller_home' | 'marketplace' | 'hosts' | 'panels' | 'users' | 'wallet' | 'apikeys' | 'support' | 'account' | 'admin' | 'quickstart';
+  const defaultTabForRole = (role: string): AppTab =>
+    role === 'supplier' ? 'supplier_home' : role === 'reseller' ? 'reseller_home' : 'panels';
+  const resolveSavedTab = (role: string): AppTab => {
+    const saved = localStorage.getItem('mixpanels_tab') as AppTab | null;
+    if (!saved) return defaultTabForRole(role);
+    const allowedByRole: Record<string, AppTab[]> = {
+      reseller: ['reseller_home', 'marketplace', 'hosts', 'users', 'wallet', 'apikeys', 'support', 'account', 'quickstart'],
+      supplier: ['supplier_home', 'panels', 'wallet', 'support', 'account'],
+      superadmin: ['panels', 'users', 'wallet', 'apikeys', 'support', 'account', 'admin', 'marketplace', 'hosts'],
+    };
+    const allowed = allowedByRole[role] || [];
+    return allowed.includes(saved) ? saved : defaultTabForRole(role);
+  };
+  const [tab, setTabState] = useState<AppTab>(() => (localStorage.getItem('mixpanels_tab') as AppTab) || 'panels');
+  const setTab = (next: AppTab) => {
+    setTabState(next);
+    try {
+      localStorage.setItem('mixpanels_tab', next);
+    } catch {
+      // ignore storage errors
+    }
+  };
   const [userSearch, setUserSearch] = useState('');
   const [userStatusFilter, setUserStatusFilter] = useState<'all' | 'active' | 'disabled' | 'limited' | 'expired'>('all');
   const [showCreateUserModal, setShowCreateUserModal] = useState(false);
@@ -267,47 +289,35 @@ export default function App() {
   const loadAll = async (currentAcc?: WalletAccount) => {
     const activeAcc = currentAcc || me;
     if (!activeAcc) return;
-    try {
-      const [p, pg, u, g, w, k, tr, cp] = await Promise.all([
-        api.listPanels(),
-        api.listPanelGroups(),
-        activeAcc.role === 'supplier' ? Promise.resolve([]) : api.listUsers(),
-        activeAcc.role === 'supplier' ? Promise.resolve([]) : api.listGroups(),
-        api.getWallet(activeAcc.id),
-        api.listAPIKeys(),
-        api.listTiers(),
-        api.listCampaigns(),
-      ]);
-      setPanels(p);
-      setPanelGroups(pg);
-      setUsers(u);
-      setGroups(g);
-      setWallet(w);
-      setApiKeys(k);
-      setTiers(tr);
-      setCampaigns(cp);
-      if (activeAcc.role === 'superadmin') {
-        const [accs, pos, tps, sds, pdom, tgSet] = await Promise.all([
-          api.adminListAccounts(),
-          api.adminListPayouts(),
-          api.adminListTopups(),
-          api.adminListSubDomains(),
-          api.adminGetPanelDomain(),
-          api.adminGetTelegramSettings(),
-        ]);
-        setAdminAccounts(accs);
-        setAdminPayouts(pos);
-        setAdminTopups(tps);
-        setSubDomains(sds);
-        setPanelDomain(pdom?.panel_domain || '');
-        setTgApiBase(tgSet?.api_base || 'https://api.telegram.org');
-        setTgSupportUrl(tgSet?.support_url || '');
-        setTgMiniAppUrl(tgSet?.miniapp_url || '');
-        setTgTokenMask(tgSet?.token_mask || '');
-      }
-    } catch (e: unknown) {
-      notify('err', e instanceof Error ? e.message : 'خطا در دریافت اطلاعات');
+    const onErr = (e: unknown) => notify('err', e instanceof Error ? e.message : 'خطا در دریافت اطلاعات');
+
+    // Progressive parallel fetch: each slice renders immediately as soon as it arrives
+    api.listPanels().then(setPanels).catch(onErr);
+    api.listPanelGroups().then(setPanelGroups).catch(() => {});
+    api.getWallet(activeAcc.id).then(setWallet).catch(() => {});
+    if (activeAcc.role !== 'supplier') {
+      api.listUsers().then(setUsers).catch(() => {});
+      api.listGroups().then(setGroups).catch(() => {});
     }
+    // Secondary metadata loaded in background without blocking initial paint
+    setTimeout(() => {
+      api.listAPIKeys().then(setApiKeys).catch(() => {});
+      api.listTiers().then(setTiers).catch(() => {});
+      api.listCampaigns().then(setCampaigns).catch(() => {});
+      if (activeAcc.role === 'superadmin') {
+        api.adminListAccounts().then(setAdminAccounts).catch(() => {});
+        api.adminListPayouts().then(setAdminPayouts).catch(() => {});
+        api.adminListTopups().then(setAdminTopups).catch(() => {});
+        api.adminListSubDomains().then(setSubDomains).catch(() => {});
+        api.adminGetPanelDomain().then((pdom) => setPanelDomain(pdom?.panel_domain || '')).catch(() => {});
+        api.adminGetTelegramSettings().then((tgSet) => {
+          setTgApiBase(tgSet?.api_base || 'https://api.telegram.org');
+          setTgSupportUrl(tgSet?.support_url || '');
+          setTgMiniAppUrl(tgSet?.miniapp_url || '');
+          setTgTokenMask(tgSet?.token_mask || '');
+        }).catch(() => {});
+      }
+    }, 50);
   };
 
   useEffect(() => {
@@ -324,7 +334,7 @@ export default function App() {
           .then((res) => {
             setStoredToken(res.token);
             setMe(res.account);
-            setTab(res.account.role === 'supplier' ? 'supplier_home' : res.account.role === 'reseller' ? 'reseller_home' : 'panels');
+            setTab(resolveSavedTab(res.account.role));
             loadAll(res.account);
           })
           .catch(() => setStoredToken(''))
@@ -342,7 +352,7 @@ export default function App() {
       .me()
       .then((acc) => {
         setMe(acc);
-        setTab(acc.role === 'supplier' ? 'supplier_home' : acc.role === 'reseller' ? 'reseller_home' : 'panels');
+        setTab(resolveSavedTab(acc.role));
         loadAll(acc);
       })
       .catch(() => setStoredToken(''))
@@ -393,6 +403,7 @@ export default function App() {
 
   const handleLogout = () => {
     setStoredToken('');
+    localStorage.removeItem('mixpanels_tab');
     setMe(null);
   };
 
@@ -1086,6 +1097,7 @@ export default function App() {
             users={users}
             panelGroups={panelGroups}
             panelsCount={panels.length}
+            walletLedger={wallet?.ledger}
             onNotify={notify}
             onOpenMarketplace={() => setTab('marketplace')}
             onOpenUsers={() => setTab('users')}
