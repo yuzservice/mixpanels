@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronDown, Layers, RefreshCw, Server, Sparkles, Trash2, X } from 'lucide-react';
+import { Check, ChevronDown, Layers, Server, Sparkles, Trash2, X } from 'lucide-react';
 import { api, Panel, PanelGroup, WalletAccount } from '../api/client';
 import { SectionHeaderWithTutorial } from './SectionTutorialModal';
 
@@ -511,21 +511,6 @@ export default function SupplierMarketplace({ me, panels, panelGroups, onNotify,
                         <button
                           type="button"
                           onClick={() =>
-                            api.syncPanelGroup(pg.id)
-                              .then(() => {
-                                onNotify('ok', 'تمام کاربران این گروه با پنل‌های فعلی همگام‌سازی شدند.');
-                                onRefresh();
-                              })
-                              .catch((e) => onNotify('err', e instanceof Error ? e.message : 'خطا در همگام‌سازی'))
-                          }
-                          className="flex items-center gap-1 rounded-xl bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25 transition"
-                          title="همگام‌سازی کاربران با پنل‌های گروه"
-                        >
-                          <RefreshCw className="h-3.5 w-3.5" /> سینک
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
                             api.deletePanelGroup(pg.id).then(() => {
                               onNotify('ok', 'گروه حذف شد.');
                               onRefresh();
@@ -537,22 +522,8 @@ export default function SupplierMarketplace({ me, panels, panelGroups, onNotify,
                         </button>
                       </div>
                     ) : (
-                      <div className="flex items-center justify-between gap-2 border-t border-slate-800 pt-2 text-[10.5px] text-slate-400">
-                        <span>گروه پیشنهادی مدیریت (قابل استفاده در ساخت کاربر، غیرقابل ویرایش)</span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            api.syncPanelGroup(pg.id)
-                              .then(() => {
-                                onNotify('ok', 'کاربران این گروه همگام‌سازی شدند.');
-                                onRefresh();
-                              })
-                              .catch((e) => onNotify('err', e instanceof Error ? e.message : 'خطا'))
-                          }
-                          className="flex items-center gap-1 rounded-lg bg-emerald-500/15 px-2.5 py-1 text-[10.5px] font-bold text-emerald-300 hover:bg-emerald-500/25 shrink-0"
-                        >
-                          <RefreshCw className="h-3 w-3" /> سینک
-                        </button>
+                      <div className="border-t border-slate-800 pt-2 text-[10.5px] text-slate-400">
+                        گروه پیشنهادی مدیریت (قابل استفاده در ساخت کاربر، غیرقابل ویرایش)
                       </div>
                     )}
                   </div>

@@ -795,7 +795,9 @@ func (h *Handler) UpdatePanelGroup(w http.ResponseWriter, r *http.Request) {
 			INSERT INTO panel_group_members (group_id, panel_id) VALUES ($1, $2) ON CONFLICT DO NOTHING
 		`, id, pid)
 	}
-	go h.syncSvc.SyncPanelGroupUsers(context.Background(), id, req.PanelIDs, oldPanelIDs, ownerID)
+	syncCtx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
+	defer cancel()
+	h.syncSvc.SyncPanelGroupUsers(syncCtx, id, req.PanelIDs, oldPanelIDs, ownerID)
 	writeJSON(w, http.StatusOK, map[string]string{"updated": id})
 }
 
