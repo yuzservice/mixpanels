@@ -98,8 +98,8 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 
 	var acc models.Account
 	err = h.pool.QueryRow(r.Context(), `
-		INSERT INTO accounts (name, mobile, telegram_username, role, password_hash, commission_rate)
-		VALUES ($1, $2, $3, $4, $5, $6)
+		INSERT INTO accounts (name, mobile, telegram_username, role, password_hash, commission_rate, is_active)
+		VALUES ($1, $2, $3, $4, $5, $6, FALSE)
 		RETURNING id, name, COALESCE(email, ''), role, wallet_balance, negative_grace_limit, commission_rate, total_consumed_bytes, quality_score, is_active, created_at
 	`, strings.TrimSpace(req.Name), cleanMobile, cleanTG, req.Role, pwHash, commRate).Scan(
 		&acc.ID, &acc.Name, &acc.Email, &acc.Role, &acc.WalletBalance,
@@ -114,9 +114,9 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 		VALUES ($1, $2, $3)
 		ON CONFLICT (account_id) DO UPDATE SET mobile = EXCLUDED.mobile, display_name = EXCLUDED.display_name
 	`, acc.ID, cleanMobile, acc.Name)
-	token, _ := auth.SignJWT(acc.ID, acc.Role, acc.Name, h.jwtSecret, 7*24*time.Hour)
 	writeJSON(w, http.StatusCreated, map[string]any{
-		"token":   token,
+		"pending": true,
+		"message": "درخواست نمایندگی شما با موفقیت ثبت شد و پس از تایید مدیریت فعال می‌شود.",
 		"account": acc,
 	})
 }

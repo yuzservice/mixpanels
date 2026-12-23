@@ -2,7 +2,6 @@ package api
 
 import (
 	"crypto/hmac"
-	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -97,7 +96,7 @@ func (h *Handler) TelegramMiniAppAuth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tgID, tgUser, displayName, ok := verifyTelegramInitData(req.InitData, botToken)
+	tgID, tgUser, _, ok := verifyTelegramInitData(req.InitData, botToken)
 	if !ok {
 		writeError(w, http.StatusUnauthorized, "invalid telegram signature")
 		return
@@ -111,30 +110,30 @@ func (h *Handler) TelegramMiniAppAuth(w http.ResponseWriter, r *http.Request) {
 		&acc.ID, &acc.Name, &acc.Email, &acc.Role, &acc.WalletBalance,
 		&acc.NegativeGraceLimit, &acc.CommissionRate, &acc.TotalConsumedBytes, &acc.QualityScore, &acc.IsActive, &acc.CreatedAt,
 	)
-	if err != nil {
-		// Auto-register reseller account linked to Telegram ID
-		var rnd [16]byte
-		_, _ = rand.Read(rnd[:])
-		pwHash, _ := auth.HashPassword(hex.EncodeToString(rnd[:]))
-		email := fmt.Sprintf("tg_%d@mixpanels.local", tgID)
+	if err != nil && tgUser != "" {
+		// Try matching an existing approved/registered account by telegram_username and bind telegram_id
 		err = h.pool.QueryRow(r.Context(), `
-			INSERT INTO accounts (name, email, role, password_hash, telegram_id, telegram_username, wallet_balance, negative_grace_limit, commission_rate)
-			VALUES ($1, $2, 'reseller', $3, $4, $5, 0, 100000, 0.08)
+			UPDATE accounts
+			SET telegram_id = $1
+			WHERE telegram_id IS NULL
+			  AND telegram_username <> ''
+			  AND LOWER(REPLACE(telegram_username, '@', '')) = LOWER($2)
 			RETURNING id, name, COALESCE(email, ''), role, wallet_balance, negative_grace_limit, commission_rate, total_consumed_bytes, quality_score, is_active, created_at
-		`, displayName, email, pwHash, tgID, tgUser).Scan(
+		`, tgID, tgUser).Scan(
 			&acc.ID, &acc.Name, &acc.Email, &acc.Role, &acc.WalletBalance,
 			&acc.NegativeGraceLimit, &acc.CommissionRate, &acc.TotalConsumedBytes, &acc.QualityScore, &acc.IsActive, &acc.CreatedAt,
 		)
-		if err != nil {
-			writeError(w, http.StatusInternalServerError, err.Error())
-			return
-		}
-	} else if tgUser != "" {
+	}
+	if err != nil {
+		writeError(w, http.StatusUnauthorized, "حساب نمایندگی برای این تلگرام ثبت نشده است؛ لطفاً ابتدا درخواست نمایندگی بدهید")
+		return
+	}
+	if tgUser != "" {
 		_, _ = h.pool.Exec(r.Context(), `UPDATE accounts SET telegram_username = $1 WHERE id = $2`, tgUser, acc.ID)
 	}
 
 	if !acc.IsActive {
-		writeError(w, http.StatusForbidden, "account disabled")
+		writeError(w, http.StatusForbidden, "حساب شما در انتظار تایید مدیریت یا غیرفعال است")
 		return
 	}
 

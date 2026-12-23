@@ -328,7 +328,7 @@ export const api = {
       body: JSON.stringify({ identifier, password }),
     }),
   register: (name: string, mobile: string, telegramUsername: string, password: string, role: 'supplier' | 'reseller') =>
-    req<{ token: string; account: WalletAccount }>('/api/auth/register', {
+    req<{ token?: string; pending?: boolean; message?: string; account: WalletAccount }>('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify({ name, mobile, telegram_username: telegramUsername, password, role }),
     }),
@@ -379,6 +379,8 @@ export const api = {
   deleteAPIKey: (id: string) => req('/api/apikeys/' + id, { method: 'DELETE' }),
 
   adminListAccounts: () => req<WalletAccount[]>('/api/admin/accounts').then((d) => d || []),
+  adminUpdateAccount: (id: string, payload: { negative_grace_limit: number; is_active: boolean }) =>
+    req('/api/admin/accounts/' + id, { method: 'PUT', body: JSON.stringify(payload) }),
   adminCreateTier: (payload: unknown) => req('/api/admin/tiers', { method: 'POST', body: JSON.stringify(payload) }),
   adminDeleteTier: (id: string) => req('/api/admin/tiers/' + id, { method: 'DELETE' }),
   adminCreateCampaign: (payload: unknown) => req('/api/admin/campaigns', { method: 'POST', body: JSON.stringify(payload) }),

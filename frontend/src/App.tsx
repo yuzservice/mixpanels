@@ -443,6 +443,12 @@ export default function App() {
           // ignore
         }
       }
+      if (res.pending || !res.token) {
+        setAuthMode('login');
+        setAuthPass('');
+        notify('ok', res.message || 'درخواست نمایندگی شما ثبت شد و پس از تایید مدیریت فعال می‌شود.');
+        return;
+      }
       setStoredToken(res.token);
       setMe(res.account);
       setTab(res.account.role === 'supplier' ? 'supplier_home' : res.account.role === 'reseller' ? 'reseller_home' : 'panels');
@@ -2916,14 +2922,38 @@ export default function App() {
                 {adminAccounts.map((a) => (
                   <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-950 px-3 py-2 text-xs">
                     <div className="flex items-center gap-2">
+                      <span className={`w-2 h-2 rounded-full ${a.is_active ? 'bg-emerald-500' : 'bg-amber-400 animate-pulse'}`} />
                       <span className="font-semibold text-slate-200">{a.name}</span>
                       <span className="rounded bg-slate-800 px-1.5 py-0.5 font-medium text-indigo-300">{roleLabel(a.role)}</span>
-                      <span dir="ltr" className="font-light text-slate-400">{a.email}</span>
+                      {!a.is_active && (
+                        <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">در انتظار تایید</span>
+                      )}
                     </div>
-                    <div className="flex items-center gap-3 tabular-nums">
+                    <div className="flex items-center gap-2.5 tabular-nums">
                       <span>موجودی: <strong className="text-emerald-400">{a.wallet_balance.toLocaleString()}</strong></span>
                       <span className="text-slate-400">حد منفی: -{a.negative_grace_limit.toLocaleString()}</span>
                       <span className="text-slate-400">مصرف کل: {formatBytes(a.total_consumed_bytes)}</span>
+                      {a.role !== 'superadmin' && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            api
+                              .adminUpdateAccount(a.id, { negative_grace_limit: a.negative_grace_limit, is_active: !a.is_active })
+                              .then(() => {
+                                notify('ok', !a.is_active ? `اکانت ${a.name} تایید و فعال شد.` : `اکانت ${a.name} غیرفعال شد.`);
+                                loadAll();
+                              })
+                              .catch((err) => notify('err', err instanceof Error ? err.message : 'خطا در تغییر وضعیت'))
+                          }
+                          className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                            a.is_active
+                              ? 'bg-rose-500/15 text-rose-300 hover:bg-rose-500/25'
+                              : 'bg-emerald-600 text-white hover:bg-emerald-500'
+                          }`}
+                        >
+                          {a.is_active ? 'غیرفعال‌سازی' : 'تایید و فعال‌سازی'}
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
