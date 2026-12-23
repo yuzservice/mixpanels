@@ -543,8 +543,8 @@
         </div>
 
         <!-- 1. Spacious & Polished 3-Card KPI Grid -->
-        <div class="grid grid-cols-3 gap-2.5 tabular-nums">
-          <div class="soft-card rounded-2xl p-3.5 flex flex-col justify-between space-y-2.5">
+        <div class="grid grid-cols-3 gap-2.5 tabular-nums mp-stagger" style="animation-delay: 0.03s">
+          <div class="soft-card rounded-2xl p-3.5 flex flex-col justify-between space-y-2.5 hover:-translate-y-0.5">
             <div class="flex items-center justify-between">
               <div class="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -731,9 +731,17 @@
           ارتباط سریع با پشتیبانی، ارسال تیکت و دسترسی به آموزش‌های پنل.
         </div>
 
-        <div class="mp-wave-card rounded-[24px] p-5 text-white space-y-3">
-          <h3 class="text-sm font-bold">پشتیبانی تلگرام و تیکت</h3>
-          <button onclick="showMpToast('در حال انتقال به پشتیبانی تلگرام...')" class="rounded-xl bg-white px-4 py-2 text-xs font-bold text-indigo-700 hover:bg-sky-50 transition">شروع گفتگوی تلگرام</button>
+        <div class="mp-wave-card mp-stagger relative overflow-hidden rounded-[24px] p-5 text-white space-y-3" style="animation-delay: 0.04s">
+          <div class="mp-orb-float pointer-events-none absolute -top-8 -left-8 w-28 h-28 rounded-full bg-cyan-300/20 blur-xl"></div>
+          <div class="relative z-10 flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center">
+              <svg class="w-4 h-4 mp-float" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 9.75a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375m-13.5 3.01c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.184-4.183a1.14 1.14 0 01.778-.332 48.294 48.294 0 005.83-.498c1.585-.233 2.708-1.626 2.708-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z" />
+              </svg>
+            </div>
+            <h3 class="text-sm font-bold">پشتیبانی تلگرام و تیکت</h3>
+          </div>
+          <button onclick="showMpToast('در حال انتقال به پشتیبانی تلگرام...')" class="relative z-10 rounded-xl bg-white px-4 py-2 text-xs font-bold text-indigo-700 hover:bg-sky-50 active:scale-95 transition">شروع گفتگوی تلگرام</button>
         </div>
 
         <div class="soft-card rounded-2xl p-4 flex items-center justify-between gap-3">
@@ -3031,71 +3039,63 @@
         return;
       }
 
-      listEl.innerHTML = filtered.map((u) => {
-        const st = getUserStatus(u);
-        const pct = Math.min(100, Math.round((u.usedGb / Math.max(1, u.totalGb)) * 100));
-        const remainGb = Math.max(0, +(u.totalGb - u.usedGb).toFixed(1));
-        const barCls = st === 'depleted' ? 'bg-rose-500' : pct > 75 ? 'bg-amber-500' : 'bg-gradient-to-l from-indigo-600 to-sky-500';
-        const statusPill = st === 'active'
-          ? `<span class="rounded-full bg-emerald-50 border border-emerald-200/70 text-emerald-700 px-2.5 py-0.5 text-[10px] font-bold tabular-nums shrink-0">فعال • ${toFaDigits(u.daysLeft)} روز</span>`
-          : st === 'depleted'
-          ? `<span class="rounded-full bg-rose-50 border border-rose-200/70 text-rose-700 px-2.5 py-0.5 text-[10px] font-bold shrink-0">اتمام حجم</span>`
-          : `<span class="rounded-full bg-slate-100 border border-slate-200 text-slate-600 px-2.5 py-0.5 text-[10px] font-bold shrink-0">منقضی</span>`;
+      listEl.innerHTML = `
+        <div class="soft-card mp-stagger rounded-[24px] overflow-hidden divide-y divide-slate-100">
+          ${filtered.map((u) => {
+            const st = getUserStatus(u);
+            const pct = Math.min(100, Math.round((u.usedGb / Math.max(1, u.totalGb)) * 100));
+            const remainGb = Math.max(0, +(u.totalGb - u.usedGb).toFixed(1));
+            const barCls = st === 'depleted' ? 'bg-rose-500' : pct > 75 ? 'bg-amber-500' : 'bg-gradient-to-l from-indigo-600 to-sky-500';
+            const statusPill = st === 'active'
+              ? `<span class="rounded-full bg-emerald-50 text-emerald-700 px-2 py-0.5 text-[9.5px] font-bold tabular-nums shrink-0">${toFaDigits(u.daysLeft)} روز</span>`
+              : st === 'depleted'
+              ? `<span class="rounded-full bg-rose-50 text-rose-700 px-2 py-0.5 text-[9.5px] font-bold shrink-0">اتمام</span>`
+              : `<span class="rounded-full bg-slate-100 text-slate-600 px-2 py-0.5 text-[9.5px] font-bold shrink-0">منقضی</span>`;
+            const isChecked = usrSelected.has(u.id);
 
-        const panelNames = mpSuppliers.filter((s) => u.panelIds.includes(s.id)).map((s) => s.name);
-        const isChecked = usrSelected.has(u.id);
-
-        return `
-          <div class="soft-card rounded-2xl p-3.5 space-y-3 transition ${isChecked ? 'ring-2 ring-indigo-500 border-indigo-300' : ''}">
-            <div class="flex items-start justify-between gap-2">
-              <div class="flex items-start gap-2.5 min-w-0">
-                ${usrBulkMode ? `<input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleUserCheck('${u.id}')" class="mt-1 w-4 h-4 accent-indigo-600 rounded cursor-pointer shrink-0" />` : ''}
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5">
+            return `
+              <div class="px-3.5 py-2.5 space-y-2 transition hover:bg-slate-50/70 ${isChecked ? 'bg-indigo-50/60' : ''}">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    ${usrBulkMode ? `<input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleUserCheck('${u.id}')" class="w-4 h-4 accent-indigo-600 rounded cursor-pointer shrink-0" />` : ''}
                     ${u.online ? `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" title="آنلاین"></span>` : `<span class="w-2 h-2 rounded-full bg-slate-300 shrink-0"></span>`}
-                    <span dir="ltr" class="text-[13.5px] font-extrabold text-slate-900 truncate">${u.username}</span>
+                    <span dir="ltr" class="text-xs font-extrabold text-slate-900 truncate">${u.username}</span>
+                    ${statusPill}
                   </div>
-                  <div class="flex flex-wrap items-center gap-1 mt-1">
-                    <span class="rounded-md bg-indigo-50 px-1.5 py-0.5 text-[9.5px] font-bold text-indigo-700">${u.groupName}</span>
-                    <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-600 tabular-nums">${toFaDigits(panelNames.length)} پنل</span>
-                    ${u.note ? `<span class="text-[9.5px] text-slate-400 truncate max-w-[140px]">• ${u.note}</span>` : ''}
+                  <span class="text-[11px] font-extrabold text-indigo-700 tabular-nums shrink-0">${toFaDigits(remainGb)}G <span class="font-medium text-slate-400 text-[9.5px]">مانده</span></span>
+                </div>
+
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex-1 min-w-0 space-y-1">
+                    <div class="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                      <div class="h-full rounded-full ${barCls} transition-all" style="width: ${pct}%"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-[9.5px] text-slate-400 tabular-nums">
+                      <span class="truncate">${u.groupName}</span>
+                      <span>${toFaDigits(u.usedGb)} / ${toFaDigits(u.totalGb)}G</span>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button onclick="copyUserSub('${u.id}')" title="کپی ساب" class="w-7 h-7 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-600 flex items-center justify-center active:scale-90 transition">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" /></svg>
+                    </button>
+                    <button onclick="openUserConfigs('${u.id}')" title="کانفیگ‌ها" class="w-7 h-7 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-600 flex items-center justify-center active:scale-90 transition">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.429 9.75L2.25 12l4.179 2.25m0-4.5l5.571 3 5.571-3m-11.142 0L2.25 7.5 12 2.25l9.75 5.25-4.179 2.25m0 0L21.75 12l-4.179 2.25m0 0l4.179 2.25L12 21.75 2.25 16.5l4.179-2.25" /></svg>
+                    </button>
+                    <button onclick="openRenewUser('${u.id}')" title="تمدید" class="w-7 h-7 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600 flex items-center justify-center active:scale-90 transition">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
+                    </button>
+                    <button onclick="openEditUser('${u.id}')" title="ویرایش" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center active:scale-90 transition">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487z" /></svg>
+                    </button>
                   </div>
                 </div>
               </div>
-              ${statusPill}
-            </div>
-
-            <div class="rounded-xl bg-[#F8FAFC] border border-slate-100 p-2.5 space-y-1.5 tabular-nums">
-              <div class="flex items-center justify-between text-[11px]">
-                <span class="font-extrabold text-slate-800">${toFaDigits(remainGb)} گیگ <span class="font-medium text-slate-400 text-[10px]">باقیمانده</span></span>
-                <span class="text-slate-500 text-[10.5px]">${toFaDigits(u.usedGb)} از ${toFaDigits(u.totalGb)} گیگ</span>
-              </div>
-              <div class="h-2 w-full rounded-full bg-slate-200/70 overflow-hidden">
-                <div class="h-full rounded-full ${barCls} transition-all" style="width: ${pct}%"></div>
-              </div>
-              <div class="flex items-center justify-between text-[9.5px] text-slate-400">
-                <span>${panelNames.slice(0, 2).join(' + ')}${panelNames.length > 2 ? ` (+${toFaDigits(panelNames.length - 2)})` : ''}</span>
-                <span>تاریخچه کل: ${toFaDigits(u.historyGb)} گیگ</span>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-4 gap-1.5 text-[10.5px] font-bold">
-              <button onclick="copyUserSub('${u.id}')" class="rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-100 text-indigo-700 py-2 transition flex items-center justify-center gap-1">
-                <span>کپی ساب</span>
-              </button>
-              <button onclick="openUserConfigs('${u.id}')" class="rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-100 text-sky-700 py-2 transition flex items-center justify-center gap-1">
-                <span>کانفیگ‌ها</span>
-              </button>
-              <button onclick="openRenewUser('${u.id}')" class="rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-100 text-emerald-700 py-2 transition flex items-center justify-center gap-1">
-                <span>تمدید</span>
-              </button>
-              <button onclick="openEditUser('${u.id}')" class="rounded-xl bg-slate-100 hover:bg-slate-200/70 border border-slate-200/70 text-slate-700 py-2 transition flex items-center justify-center gap-1">
-                <span>ویرایش</span>
-              </button>
-            </div>
-          </div>
-        `;
-      }).join('');
+            `;
+          }).join('')}
+        </div>
+      `;
     }
 
     let previewSubUrl = '';
