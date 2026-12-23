@@ -357,44 +357,40 @@
       </div>
 
       <!-- ==================== PAGE 2: USERS ==================== -->
-      <div id="page-users" class="page-view hidden space-y-3.5">
-        <div class="rounded-xl bg-gradient-to-l from-indigo-50 via-sky-50/70 to-indigo-50/40 border border-indigo-100 px-3 py-2 flex items-start gap-2 text-[10.5px] text-indigo-900 leading-relaxed">
-          <span class="text-xs shrink-0 mt-0.5">⚡</span>
-          <p>تامین‌کننده‌ها رو قبلاً توی گروه چیدی؛ اینجا فقط گروه رو انتخاب کن تا کاربر روی همه پنل‌ها همزمان ساخته بشه.</p>
-        </div>
-        <!-- 1. Sleek 3-Stat KPI Cards at the Very Top (Zero Empty Space) -->
-        <div class="grid grid-cols-3 gap-2.5 tabular-nums">
-          <div class="soft-card rounded-2xl p-3 space-y-1">
-            <div class="flex items-center justify-between">
-              <span class="text-[10.5px] font-semibold text-slate-400">کل کاربران</span>
-              <span class="w-2 h-2 rounded-full bg-slate-400"></span>
-            </div>
-            <div id="usrStatTotal" class="text-lg font-extrabold text-slate-900">۴</div>
+      <div id="page-users" class="page-view hidden space-y-3">
+        <!-- 1. Compact Unified KPI Strip -->
+        <div class="soft-card rounded-2xl p-2.5 grid grid-cols-3 divide-x divide-x-reverse divide-slate-100 tabular-nums">
+          <div class="flex flex-col items-center justify-center py-1 px-2">
+            <span class="text-[10px] font-semibold text-slate-400">کل کاربران</span>
+            <span id="usrStatTotal" class="text-base font-extrabold text-slate-900 mt-0.5">۴</span>
           </div>
-          <div class="soft-card rounded-2xl p-3 space-y-1">
-            <div class="flex items-center justify-between">
-              <span class="text-[10.5px] font-semibold text-indigo-600">کاربران فعال</span>
-              <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
-            </div>
-            <div id="usrStatActive" class="text-lg font-extrabold text-indigo-700">۳</div>
+          <div class="flex flex-col items-center justify-center py-1 px-2">
+            <span class="text-[10px] font-semibold text-indigo-600 flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>فعال
+            </span>
+            <span id="usrStatActive" class="text-base font-extrabold text-indigo-700 mt-0.5">۳</span>
           </div>
-          <div class="soft-card rounded-2xl p-3 space-y-1">
-            <div class="flex items-center justify-between">
-              <span class="text-[10.5px] font-semibold text-emerald-600">آنلاین</span>
-              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            </div>
-            <div id="usrStatOnline" class="text-lg font-extrabold text-emerald-700">۲</div>
+          <div class="flex flex-col items-center justify-center py-1 px-2">
+            <span class="text-[10px] font-semibold text-emerald-600 flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>آنلاین
+            </span>
+            <span id="usrStatOnline" class="text-base font-extrabold text-emerald-700 mt-0.5">۲</span>
           </div>
         </div>
 
         <!-- 2. Primary Action + Bulk Mode Toggle -->
         <div class="flex items-center gap-2">
-          <button onclick="openCreateUser()" class="mp-btn-primary flex-1 rounded-2xl py-3 text-xs font-bold text-white flex items-center justify-center gap-1.5">
-            <span class="text-base leading-none">+</span>
-            <span>ساخت کاربر جدید</span>
+          <button onclick="openCreateUser()" class="mp-btn-primary flex-1 rounded-2xl py-3 text-xs font-bold text-white flex items-center justify-center gap-1.5 shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            <span>ایجاد کاربر جدید</span>
           </button>
-          <button id="usrBulkToggleBtn" onclick="toggleUsrBulkMode()" class="rounded-2xl border border-slate-200 bg-white px-3.5 py-3 text-xs font-bold text-slate-700 hover:bg-slate-50 transition shrink-0">
-            عملیات دسته‌جمعی
+          <button id="usrBulkToggleBtn" onclick="toggleUsrBulkMode()" class="rounded-2xl border border-slate-200 bg-white px-3.5 py-3 text-xs font-bold text-slate-700 hover:bg-slate-50 transition shrink-0 flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>گروهی</span>
           </button>
         </div>
 
@@ -404,9 +400,9 @@
             <span class="text-xs font-bold text-indigo-900 tabular-nums">
               <span id="usrBulkCount">۰</span> کاربر انتخاب شده
             </span>
-            <div class="flex items-center gap-2">
-              <button onclick="selectAllUsers()" class="text-[11px] font-semibold text-indigo-600 hover:underline">انتخاب همه</button>
-              <button onclick="toggleUsrBulkMode()" class="text-[11px] font-medium text-slate-500 hover:text-rose-600">بستن</button>
+            <div class="flex items-center gap-2.5">
+              <button onclick="selectAllUsers()" class="text-[11px] font-bold text-indigo-600 hover:underline">انتخاب همه</button>
+              <button onclick="toggleUsrBulkMode()" class="text-[11px] font-semibold text-slate-500 hover:text-rose-600">بستن</button>
             </div>
           </div>
           <div class="grid grid-cols-3 gap-1.5 text-[11px] font-bold">
@@ -416,8 +412,8 @@
           </div>
         </div>
 
-        <!-- 3. Clean 2-Row Search + Refresh + Single-Line Filter Pills -->
-        <div class="soft-card rounded-2xl p-3 space-y-2.5">
+        <!-- 3. Unified Search + Refresh + Filter Pills -->
+        <div class="soft-card rounded-2xl p-2.5 space-y-2">
           <div class="flex items-center gap-2">
             <div class="relative flex-1">
               <svg class="pointer-events-none absolute right-3 top-2.5 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -435,7 +431,7 @@
         </div>
 
         <!-- 4. Dynamic Users List -->
-        <div id="usrList" class="space-y-3"></div>
+        <div id="usrList" class="space-y-2.5"></div>
       </div>
 
       <!-- ==================== PAGE 3: SUPPLIERS MARKETPLACE ==================== -->
@@ -784,75 +780,113 @@
       </div>
 
       <!-- ==================== PAGE 8: PUBLIC SUBSCRIPTION PAGE ==================== -->
-      <div id="page-sub" class="page-view hidden space-y-4">
+      <div id="page-sub" class="page-view hidden space-y-3.5">
+        <!-- Top Navigation Header -->
         <div class="flex items-center justify-between">
           <div>
-            <h2 class="text-base font-extrabold text-slate-900">صفحه اشتراک کاربر</h2>
-            <p class="text-[11px] text-slate-400">نمای ظاهری لینک ساب هنگام باز کردن توسط مشتری</p>
+            <h2 class="text-sm font-extrabold text-slate-900">صفحه اشتراک کاربر</h2>
+            <p class="text-[10.5px] text-slate-400">نمای عمومی لینک ساب برای مشتری</p>
           </div>
-          <button onclick="goPage('users')" class="rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-200 transition">
+          <button onclick="goPage('users')" class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
             بازگشت ←
           </button>
         </div>
 
         <!-- Sub Hero Card -->
-        <section class="mp-wave-card rounded-[26px] p-5 text-white space-y-3.5 relative overflow-hidden">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <div class="w-9 h-9 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center font-extrabold text-sm">M</div>
-              <div>
-                <div id="subPageUser" dir="ltr" class="text-sm font-extrabold">ali_vip_01</div>
-                <div class="text-[10.5px] text-sky-100">اشتراک چندپنلی MixPanel</div>
+        <section class="mp-wave-card rounded-[26px] p-5 text-white space-y-4 relative overflow-hidden">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur border border-white/20 flex items-center justify-center font-extrabold text-sm shrink-0">M</div>
+              <div class="min-w-0">
+                <div id="subPageUser" dir="ltr" class="text-sm font-extrabold truncate">ali_vip_01</div>
+                <div class="text-[10.5px] text-sky-100">اشتراک اختصاصی MixPanels</div>
               </div>
             </div>
-            <span id="subPageStatus" class="rounded-full bg-emerald-400/25 border border-emerald-200/40 px-2.5 py-0.5 text-[11px] font-bold text-white">فعال • ۲۶ روز</span>
+            <span id="subPageStatus" class="rounded-full bg-emerald-400/25 border border-emerald-200/40 px-2.5 py-1 text-[10.5px] font-bold text-white shrink-0">فعال • ۲۶ روز</span>
           </div>
 
-          <div class="space-y-1.5 tabular-nums">
+          <div class="rounded-2xl bg-white/10 backdrop-blur-xs border border-white/15 p-3.5 space-y-2 tabular-nums">
             <div class="flex items-baseline justify-between">
-              <span class="text-xs text-sky-100">حجم باقیمانده</span>
+              <span class="text-[11px] text-sky-100">حجم باقیمانده</span>
               <span id="subPageRemain" class="text-xl font-extrabold">۳۳.۶ گیگ</span>
             </div>
             <div class="h-2 w-full rounded-full bg-white/20 overflow-hidden">
-              <div id="subPageBar" class="h-full rounded-full bg-white" style="width: 33%"></div>
+              <div id="subPageBar" class="h-full rounded-full bg-white transition-all" style="width: 33%"></div>
             </div>
-            <div class="flex justify-between text-[11px] text-sky-100">
+            <div class="flex justify-between text-[10.5px] text-sky-100">
               <span id="subPageUsed">مصرف‌شده: ۱۶.۴ گیگ از ۵۰ گیگ</span>
-              <span id="subPageHistory">کل تاریخچه: ۱۸.۲ گیگ</span>
+              <span id="subPageHistory">تاریخچه کل: ۱۸.۲ گیگ</span>
             </div>
           </div>
         </section>
 
+        <!-- QR + Copy Sub Link + One-Click App Import -->
+        <div class="soft-card rounded-2xl p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold text-slate-900">اتصال سریع به اپلیکیشن</h3>
+            <span class="rounded-lg bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">۱ کلیک</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-[11px]">
+            <button onclick="showMpToast('در حال باز کردن V2rayNG...')" class="rounded-xl bg-indigo-50/80 border border-indigo-100 text-indigo-800 p-2.5 text-right hover:bg-indigo-100 transition flex items-center justify-between">
+              <div>
+                <div class="font-bold">V2rayNG</div>
+                <div class="text-[9.5px] text-indigo-500">اندروید</div>
+              </div>
+              <span class="text-indigo-500 text-xs">↗</span>
+            </button>
+            <button onclick="showMpToast('در حال باز کردن Hiddify...')" class="rounded-xl bg-sky-50/80 border border-sky-100 text-sky-800 p-2.5 text-right hover:bg-sky-100 transition flex items-center justify-between">
+              <div>
+                <div class="font-bold">Hiddify</div>
+                <div class="text-[9.5px] text-sky-500">اندروید / آیفون / ویندوز</div>
+              </div>
+              <span class="text-sky-500 text-xs">↗</span>
+            </button>
+            <button onclick="showMpToast('در حال باز کردن Streisand...')" class="rounded-xl bg-emerald-50/80 border border-emerald-100 text-emerald-800 p-2.5 text-right hover:bg-emerald-100 transition flex items-center justify-between">
+              <div>
+                <div class="font-bold">Streisand</div>
+                <div class="text-[9.5px] text-emerald-500">آیفون / آیپد / مک</div>
+              </div>
+              <span class="text-emerald-500 text-xs">↗</span>
+            </button>
+            <button onclick="showMpToast('در حال باز کردن Shadowrocket...')" class="rounded-xl bg-violet-50/80 border border-violet-100 text-violet-800 p-2.5 text-right hover:bg-violet-100 transition flex items-center justify-between">
+              <div>
+                <div class="font-bold">Shadowrocket</div>
+                <div class="text-[9.5px] text-violet-500">آیفون / آیپد</div>
+              </div>
+              <span class="text-violet-500 text-xs">↗</span>
+            </button>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 bg-[#F8FAFC] p-3.5 flex flex-col items-center space-y-3">
+            <div id="subPageQr" class="w-44 h-44 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-xs flex items-center justify-center"></div>
+            <div class="w-full flex items-center gap-2">
+              <input id="subPageUrlInput" readonly dir="ltr" class="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] text-slate-600" />
+              <button onclick="copySubPageUrl()" class="mp-btn-primary rounded-xl px-4 py-2 text-xs font-bold text-white shrink-0">کپی لینک</button>
+            </div>
+          </div>
+        </div>
+
         <!-- Per-Panel Traffic Breakdown -->
         <div class="soft-card rounded-2xl p-4 space-y-2.5">
           <div class="flex items-center justify-between">
-            <h3 class="text-xs font-extrabold text-slate-900">مصرف به تفکیک هر پنل</h3>
-            <span class="text-[10.5px] text-slate-400">به‌روزرسانی خودکار</span>
+            <h3 class="text-xs font-extrabold text-slate-900">مصرف به تفکیک سرور</h3>
+            <span class="text-[10px] text-slate-400">به‌روزرسانی خودکار</span>
           </div>
           <div id="subPagePanelBreakdown" class="space-y-2"></div>
-        </div>
-
-        <!-- One-Click App Import + Large QR -->
-        <div class="soft-card rounded-2xl p-4 space-y-3.5">
-          <h3 class="text-xs font-extrabold text-slate-900">اتصال سریع و QR اشتراک</h3>
-          <div class="grid grid-cols-2 gap-2 text-[11px] font-bold">
-            <button onclick="showMpToast('در حال باز کردن V2rayNG...')" class="rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-700 py-2.5 hover:bg-indigo-100 transition">افزودن به V2rayNG</button>
-            <button onclick="showMpToast('در حال باز کردن Hiddify...')" class="rounded-xl bg-sky-50 border border-sky-100 text-sky-700 py-2.5 hover:bg-sky-100 transition">افزودن به Hiddify</button>
-            <button onclick="showMpToast('در حال باز کردن Streisand...')" class="rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-700 py-2.5 hover:bg-emerald-100 transition">افزودن به Streisand</button>
-            <button onclick="showMpToast('در حال باز کردن Shadowrocket...')" class="rounded-xl bg-violet-50 border border-violet-100 text-violet-700 py-2.5 hover:bg-violet-100 transition">Shadowrocket</button>
-          </div>
-
-          <div class="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-2">
-            <div id="subPageQr" class="w-48 h-48 rounded-2xl border border-slate-200 bg-white p-3 shadow-xs flex items-center justify-center"></div>
-            <button onclick="copySubPageUrl()" class="mp-btn-primary w-full rounded-xl py-2.5 text-xs font-bold text-white">کپی لینک اشتراک (Sub)</button>
-          </div>
         </div>
 
         <!-- All Configs inside Sub -->
         <div class="soft-card rounded-2xl p-4 space-y-2.5">
           <div class="flex items-center justify-between">
             <h3 class="text-xs font-extrabold text-slate-900">کانفیگ‌های داخل اشتراک</h3>
-            <span id="subPageCfgCount" class="text-[11px] font-bold text-indigo-600 tabular-nums">۱۴ کانفیگ</span>
+            <span id="subPageCfgCount" class="rounded-lg bg-indigo-50 px-2 py-0.5 text-[10.5px] font-bold text-indigo-700 tabular-nums">۱۴ کانفیگ</span>
+          </div>
+          <div class="relative">
+            <svg class="pointer-events-none absolute right-3 top-2.5 w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+            </svg>
+            <input id="subPageCfgSearch" oninput="filterSubPageConfigs()" type="text" placeholder="فیلتر لوکیشن یا نام کانفیگ..." class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] pr-8 pl-3 py-1.5 text-[11px] focus:outline-none focus:border-indigo-500" />
           </div>
           <div id="subPageConfigs" class="space-y-1.5"></div>
         </div>
@@ -1219,64 +1253,87 @@
       </div>
     </div>
 
-    <!-- Create User Bottom Sheet (Group-based) -->
-    <div id="createUserSheet" class="hidden absolute inset-0 bg-slate-900/45 backdrop-blur-xs z-30 flex items-end">
-      <div class="w-full bg-white rounded-t-[28px] p-5 space-y-3.5 shadow-2xl max-h-[86%] flex flex-col">
+    <!-- Create User Bottom Sheet (Group-based, Clean & Fast) -->
+    <div id="createUserSheet" onclick="if(event.target===this) closeSheet('createUserSheet')" class="hidden absolute inset-0 bg-slate-900/45 backdrop-blur-xs z-30 flex items-end">
+      <div class="w-full bg-white rounded-t-[28px] p-5 space-y-3.5 shadow-2xl max-h-[88%] flex flex-col">
         <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto shrink-0"></div>
         <div class="flex items-center justify-between shrink-0">
-          <h3 class="text-sm font-bold text-slate-900">ساخت کاربر جدید</h3>
-          <button onclick="closeSheet('createUserSheet')" class="text-xs text-slate-400 hover:text-slate-700">بستن</button>
-        </div>
-        <div class="space-y-3 overflow-y-auto flex-1">
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">نام کاربری (انگلیسی)</label>
-            <input id="cuUsername" type="text" dir="ltr" placeholder="e.g. sara_vip_02" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs text-left focus:outline-none focus:border-indigo-500" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">انتخاب گروه تامین‌کننده</label>
-            <select id="cuGroupSelect" onchange="updateCreateUserEstimate()" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500"></select>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-500 mb-1">حجم کل (گیگ)</label>
-              <input id="cuTraffic" oninput="updateCreateUserEstimate()" type="number" dir="ltr" value="50" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs text-left tabular-nums" />
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM4 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 0110.374 21c-2.331 0-4.512-.645-6.374-1.766z" />
+              </svg>
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-slate-500 mb-1">مدت اعتبار (روز)</label>
-              <input id="cuDays" oninput="updateCreateUserEstimate()" type="number" dir="ltr" value="30" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs text-left tabular-nums" />
+              <h3 class="text-sm font-extrabold text-slate-900">ایجاد کاربر جدید</h3>
+              <p class="text-[10.5px] text-slate-400">ساخت همزمان روی پنل‌های گروه انتخاب‌شده</p>
+            </div>
+          </div>
+          <button onclick="closeSheet('createUserSheet')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center text-xs">✕</button>
+        </div>
+
+        <div class="space-y-3.5 overflow-y-auto flex-1 pr-0.5">
+          <!-- Username + Random Generator -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-[11px] font-bold text-slate-600">نام کاربری (انگلیسی)</label>
+              <button type="button" onclick="generateRandomUsername()" class="rounded-lg bg-indigo-50 hover:bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-700 transition">
+                ساخت تصادفی ✨
+              </button>
+            </div>
+            <input id="cuUsername" type="text" dir="ltr" placeholder="e.g. sara_vip_02" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs text-left font-medium focus:outline-none focus:border-indigo-500" />
+          </div>
+
+          <!-- Group Select + Compact Connected Panels Preview -->
+          <div class="space-y-1.5">
+            <label class="block text-[11px] font-bold text-slate-600">گروه تامین‌کننده</label>
+            <select id="cuGroupSelect" onchange="updateCreateUserEstimate()" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500"></select>
+            <div id="cuGroupPanelsPreview" class="flex flex-wrap gap-1.5 pt-0.5"></div>
+          </div>
+
+          <!-- 1-Tap Plan Presets -->
+          <div class="space-y-1.5">
+            <label class="block text-[11px] font-bold text-slate-600">پکیج آماده (۱ کلیک)</label>
+            <div class="grid grid-cols-4 gap-1.5 text-[10.5px] font-bold tabular-nums">
+              <button type="button" onclick="applyCreatePreset(20, 30)" class="rounded-xl border border-slate-200 bg-[#F8FAFC] hover:border-indigo-300 hover:bg-indigo-50 py-2 text-slate-700 transition">۲۰G • ۳۰روز</button>
+              <button type="button" onclick="applyCreatePreset(50, 30)" class="rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 py-2 transition">۵۰G • ۳۰روز</button>
+              <button type="button" onclick="applyCreatePreset(100, 30)" class="rounded-xl border border-slate-200 bg-[#F8FAFC] hover:border-indigo-300 hover:bg-indigo-50 py-2 text-slate-700 transition">۱۰۰G • ۳۰روز</button>
+              <button type="button" onclick="applyCreatePreset(100, 90)" class="rounded-xl border border-slate-200 bg-[#F8FAFC] hover:border-indigo-300 hover:bg-indigo-50 py-2 text-slate-700 transition">۱۰۰G • ۳ماه</button>
             </div>
           </div>
 
-          <!-- Ceiling Invoice Summary + Prominent Per-Panel Rate Button -->
-          <div id="cuEstimateBox" class="rounded-2xl border border-indigo-100 bg-indigo-50/70 p-3.5 space-y-2.5 tabular-nums">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-bold text-indigo-900">حداکثر مبلغ کل (در صورت مصرف کامل حجم):</span>
-              <span id="cuEstTotal" class="text-xs font-extrabold text-indigo-700 shrink-0">۷۵۰/۰۰۰ تومان</span>
+          <!-- Traffic & Days -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">حجم کل (گیگ)</label>
+              <input id="cuTraffic" type="number" dir="ltr" value="50" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs text-left font-bold tabular-nums focus:outline-none focus:border-indigo-500" />
             </div>
-            <button type="button" onclick="toggleCuRateDetails()" class="w-full rounded-xl bg-white border border-indigo-200 py-2 px-3 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100/50 shadow-xs transition flex items-center justify-center gap-1.5">
-              <span>مشاهده جزئیات نرخ پنل‌های این گروه</span>
-              <span id="cuRateArrow">▾</span>
-            </button>
-            <div id="cuRateDetails" class="hidden space-y-1"></div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">مدت اعتبار (روز)</label>
+              <input id="cuDays" type="number" dir="ltr" value="30" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs text-left font-bold tabular-nums focus:outline-none focus:border-indigo-500" />
+            </div>
           </div>
+
+          <!-- Note -->
           <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">یادداشت (اختیاری)</label>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">یادداشت (اختیاری)</label>
             <input id="cuNote" type="text" placeholder="مثلاً: خریدار تلگرام - پلن ماهانه" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs focus:outline-none focus:border-indigo-500" />
           </div>
         </div>
+
         <button onclick="submitCreateUser()" class="mp-btn-primary w-full rounded-2xl py-3 text-xs font-bold text-white shrink-0">
-          ساخت کاربر و دریافت لینک ساب
+          ایجاد کاربر
         </button>
       </div>
     </div>
 
     <!-- Edit User Bottom Sheet (Traffic, Days, Status, Panels) -->
-    <div id="editUserSheet" class="hidden absolute inset-0 bg-slate-900/45 backdrop-blur-xs z-30 flex items-end">
+    <div id="editUserSheet" onclick="if(event.target===this) closeSheet('editUserSheet')" class="hidden absolute inset-0 bg-slate-900/45 backdrop-blur-xs z-30 flex items-end">
       <div class="w-full bg-white rounded-t-[28px] p-5 space-y-3.5 shadow-2xl max-h-[86%] flex flex-col">
         <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto shrink-0"></div>
         <div class="flex items-center justify-between shrink-0">
           <h3 class="text-sm font-bold text-slate-900">ویرایش کاربر <span id="euTitle" dir="ltr" class="text-indigo-600"></span></h3>
-          <button onclick="closeSheet('editUserSheet')" class="text-xs text-slate-400 hover:text-slate-700">بستن</button>
+          <button onclick="closeSheet('editUserSheet')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center text-xs">✕</button>
         </div>
         <div class="space-y-3 overflow-y-auto flex-1">
           <div class="grid grid-cols-2 gap-2">
@@ -1312,45 +1369,77 @@
       </div>
     </div>
 
-    <!-- Renew User Bottom Sheet -->
-    <div id="renewUserSheet" class="hidden absolute inset-0 bg-slate-900/45 backdrop-blur-xs z-30 flex items-end">
-      <div class="w-full bg-white rounded-t-[28px] p-5 space-y-4 shadow-2xl">
-        <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto"></div>
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-bold text-slate-900">تمدید / افزایش حجم <span id="ruTitle" dir="ltr" class="text-indigo-600"></span></h3>
-          <button onclick="closeSheet('renewUserSheet')" class="text-xs text-slate-400 hover:text-slate-700">بستن</button>
+    <!-- Renew User Bottom Sheet (Redesigned with Current vs After Preview) -->
+    <div id="renewUserSheet" onclick="if(event.target===this) closeSheet('renewUserSheet')" class="hidden absolute inset-0 bg-slate-900/45 backdrop-blur-xs z-30 flex items-end">
+      <div class="w-full bg-white rounded-t-[28px] p-5 space-y-3.5 shadow-2xl max-h-[88%] flex flex-col">
+        <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto shrink-0"></div>
+        <div class="flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">تمدید / افزایش حجم</h3>
+              <p id="ruTitle" dir="ltr" class="text-[11px] font-bold text-indigo-600 text-right"></p>
+            </div>
+          </div>
+          <button onclick="closeSheet('renewUserSheet')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center text-xs">✕</button>
         </div>
-        <div class="grid grid-cols-3 gap-2">
-          <button onclick="applyRenewPreset(30, 30)" class="rounded-xl border border-indigo-200 bg-indigo-50/60 py-2.5 text-[11px] font-bold text-indigo-700">+۳۰ روز / +۳۰ گیگ</button>
-          <button onclick="applyRenewPreset(30, 50)" class="rounded-xl border border-indigo-200 bg-indigo-50/60 py-2.5 text-[11px] font-bold text-indigo-700">+۳۰ روز / +۵۰ گیگ</button>
-          <button onclick="applyRenewPreset(0, 20)" class="rounded-xl border border-emerald-200 bg-emerald-50/60 py-2.5 text-[11px] font-bold text-emerald-700">فقط +۲۰ گیگ</button>
+
+        <!-- Current vs After Summary -->
+        <div id="ruSummaryCard" class="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-3 grid grid-cols-2 gap-2 text-[11px] tabular-nums">
+          <div class="rounded-xl bg-white/85 px-3 py-2">
+            <div class="text-[10px] text-slate-400">وضعیت فعلی</div>
+            <div id="ruCurrentText" class="font-bold text-slate-700 mt-0.5">—</div>
+          </div>
+          <div class="rounded-xl bg-white px-3 py-2 border border-emerald-200">
+            <div class="text-[10px] text-emerald-600 font-semibold">پس از تمدید</div>
+            <div id="ruAfterText" class="font-extrabold text-emerald-700 mt-0.5">—</div>
+          </div>
         </div>
-        <div class="grid grid-cols-2 gap-2">
+
+        <!-- Quick Presets -->
+        <div class="grid grid-cols-3 gap-1.5 text-[10.5px] font-bold tabular-nums">
+          <button type="button" onclick="applyRenewPreset(30, 30)" class="rounded-xl border border-indigo-200 bg-indigo-50/70 py-2.5 text-indigo-700 hover:bg-indigo-100 transition">+۳۰ روز / +۳۰G</button>
+          <button type="button" onclick="applyRenewPreset(30, 50)" class="rounded-xl border border-indigo-200 bg-indigo-50/70 py-2.5 text-indigo-700 hover:bg-indigo-100 transition">+۳۰ روز / +۵۰G</button>
+          <button type="button" onclick="applyRenewPreset(30, 100)" class="rounded-xl border border-indigo-200 bg-indigo-50/70 py-2.5 text-indigo-700 hover:bg-indigo-100 transition">+۳۰ روز / +۱۰۰G</button>
+          <button type="button" onclick="applyRenewPreset(0, 20)" class="rounded-xl border border-emerald-200 bg-emerald-50/70 py-2 text-emerald-700 hover:bg-emerald-100 transition">فقط +۲۰ گیگ</button>
+          <button type="button" onclick="applyRenewPreset(30, 0)" class="rounded-xl border border-sky-200 bg-sky-50/70 py-2 text-sky-700 hover:bg-sky-100 transition">فقط +۳۰ روز</button>
+          <button type="button" onclick="resetUserTrafficFromRenew()" class="rounded-xl border border-amber-200 bg-amber-50/80 py-2 text-amber-700 hover:bg-amber-100 transition">ریست مصرف</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">افزایش روز</label>
-            <input id="ruDays" type="number" dir="ltr" value="30" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-left tabular-nums" />
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">افزایش روز</label>
+            <input id="ruDays" oninput="updateRenewPreview()" type="number" dir="ltr" value="30" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs text-left font-bold tabular-nums focus:outline-none focus:border-indigo-500" />
           </div>
           <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">افزایش حجم (گیگ)</label>
-            <input id="ruTraffic" type="number" dir="ltr" value="50" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-left tabular-nums" />
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">افزایش حجم (گیگ)</label>
+            <input id="ruTraffic" oninput="updateRenewPreview()" type="number" dir="ltr" value="50" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs text-left font-bold tabular-nums focus:outline-none focus:border-indigo-500" />
           </div>
         </div>
-        <button onclick="submitRenewUser()" class="mp-btn-primary w-full rounded-2xl py-3 text-xs font-bold text-white">تایید و تمدید اشتراک</button>
+
+        <button onclick="submitRenewUser()" class="mp-btn-primary w-full rounded-2xl py-3 text-xs font-bold text-white">تایید و اعمال تمدید</button>
       </div>
     </div>
 
     <!-- User Sub Link & Large QR Bottom Sheet -->
-    <div id="userSubSheet" class="hidden absolute inset-0 bg-slate-900/45 backdrop-blur-xs z-30 flex items-end">
-      <div class="w-full bg-white rounded-t-[28px] p-5 space-y-4 shadow-2xl">
+    <div id="userSubSheet" onclick="if(event.target===this) closeSheet('userSubSheet')" class="hidden absolute inset-0 bg-slate-900/45 backdrop-blur-xs z-30 flex items-end">
+      <div class="w-full bg-white rounded-t-[28px] p-5 space-y-3.5 shadow-2xl">
         <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto"></div>
         <div class="flex items-center justify-between">
-          <h3 class="text-sm font-bold text-slate-900">لینک اشتراک (Sub) <span id="usTitle" dir="ltr" class="text-indigo-600"></span></h3>
-          <button onclick="closeSheet('userSubSheet')" class="text-xs text-slate-400 hover:text-slate-700">بستن</button>
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">لینک اشتراک (Sub)</h3>
+            <p id="usTitle" dir="ltr" class="text-[11px] font-bold text-indigo-600 text-right"></p>
+          </div>
+          <button onclick="closeSheet('userSubSheet')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center text-xs">✕</button>
         </div>
 
-        <div class="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-[#F8FAFC] p-5 space-y-2.5">
-          <div id="usQrSvg" class="w-48 h-48 rounded-2xl border border-slate-200 bg-white p-3 shadow-xs flex items-center justify-center"></div>
-          <p class="text-[11px] font-medium text-slate-500">برای اسکن در V2rayNG، Streisand یا Hiddify</p>
+        <div class="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-2.5">
+          <div id="usQrSvg" class="w-44 h-44 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-xs flex items-center justify-center"></div>
+          <p class="text-[10.5px] font-medium text-slate-500">اسکن با V2rayNG، Streisand یا Hiddify</p>
         </div>
 
         <div class="flex items-center gap-2">
@@ -1364,25 +1453,42 @@
       </div>
     </div>
 
-    <!-- User Configs & Large Config QR Bottom Sheet -->
-    <div id="userConfigsSheet" class="hidden absolute inset-0 bg-slate-900/45 backdrop-blur-xs z-30 flex items-end">
-      <div class="w-full bg-white rounded-t-[28px] p-5 space-y-3.5 shadow-2xl max-h-[88%] flex flex-col">
+    <!-- User Configs & Large Config QR Bottom Sheet (Redesigned with Search & Copy All) -->
+    <div id="userConfigsSheet" onclick="if(event.target===this) closeSheet('userConfigsSheet')" class="hidden absolute inset-0 bg-slate-900/45 backdrop-blur-xs z-30 flex items-end">
+      <div class="w-full bg-white rounded-t-[28px] p-5 space-y-3 shadow-2xl max-h-[88%] flex flex-col">
         <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto shrink-0"></div>
-        <div class="flex items-center justify-between shrink-0">
-          <h3 class="text-sm font-bold text-slate-900">کانفیگ‌های <span id="ucTitle" dir="ltr" class="text-indigo-600"></span></h3>
-          <button onclick="closeSheet('userConfigsSheet')" class="text-xs text-slate-400 hover:text-slate-700">بستن</button>
+        <div class="flex items-center justify-between gap-2 shrink-0">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h3 class="text-sm font-extrabold text-slate-900">کانفیگ‌های کاربر</h3>
+              <span id="ucTotalBadge" class="rounded-lg bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700 tabular-nums">۰ مورد</span>
+            </div>
+            <p id="ucTitle" dir="ltr" class="text-[11px] font-bold text-indigo-600 text-right truncate"></p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="copyAllUserConfigs()" class="rounded-xl bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1.5 text-[10.5px] font-bold text-indigo-700 transition">کپی همه</button>
+            <button onclick="closeSheet('userConfigsSheet')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center text-xs">✕</button>
+          </div>
+        </div>
+
+        <!-- Quick Search inside User Configs -->
+        <div class="relative shrink-0">
+          <svg class="pointer-events-none absolute right-3 top-2.5 w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+          </svg>
+          <input id="ucSearch" oninput="renderUserConfigsList()" type="text" placeholder="جستجوی نام کانفیگ یا پنل..." class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] pr-8 pl-3 py-2 text-[11px] focus:outline-none focus:border-indigo-500" />
         </div>
 
         <!-- Large Config QR Preview (Opens on clicking QR next to a config) -->
-        <div id="ucQrBox" class="hidden rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4 flex flex-col items-center space-y-2.5 shrink-0">
-          <div class="w-full flex items-center justify-between">
-            <span id="ucQrLabel" dir="ltr" class="text-xs font-bold text-indigo-900 truncate"></span>
-            <button onclick="document.getElementById('ucQrBox').classList.add('hidden')" class="text-[11px] font-bold text-slate-500 hover:text-rose-600">بستن QR</button>
+        <div id="ucQrBox" class="hidden rounded-2xl border border-indigo-100 bg-indigo-50/70 p-3.5 flex flex-col items-center space-y-2 shrink-0">
+          <div class="w-full flex items-center justify-between gap-2">
+            <span id="ucQrLabel" dir="ltr" class="text-[11px] font-bold text-indigo-900 truncate"></span>
+            <button onclick="document.getElementById('ucQrBox').classList.add('hidden')" class="text-[10.5px] font-bold text-slate-500 hover:text-rose-600 shrink-0">بستن QR</button>
           </div>
-          <div id="ucQrSvg" class="w-48 h-48 rounded-2xl border border-indigo-100 bg-white p-3 shadow-xs flex items-center justify-center"></div>
+          <div id="ucQrSvg" class="w-40 h-40 rounded-2xl border border-indigo-100 bg-white p-2.5 shadow-xs flex items-center justify-center"></div>
         </div>
 
-        <div id="ucConfigsList" class="space-y-2 overflow-y-auto flex-1"></div>
+        <div id="ucConfigsList" class="space-y-2.5 overflow-y-auto flex-1 pr-0.5"></div>
       </div>
     </div>
 
@@ -1954,46 +2060,39 @@
       renderUsers();
     }
 
-    function toggleCuRateDetails() {
-      const box = document.getElementById('cuRateDetails');
-      const hidden = box.classList.toggle('hidden');
-      document.getElementById('cuRateArrow').textContent = hidden ? '▾' : '▴';
+    function generateRandomUsername() {
+      const rand = Math.floor(1000 + Math.random() * 9000);
+      document.getElementById('cuUsername').value = `user_${rand}`;
+    }
+
+    function applyCreatePreset(gb, days) {
+      document.getElementById('cuTraffic').value = gb;
+      document.getElementById('cuDays').value = days;
     }
 
     function updateCreateUserEstimate() {
       const grpId = document.getElementById('cuGroupSelect').value;
-      const gb = Math.max(0, Number(document.getElementById('cuTraffic').value) || 0);
       const grp = mpGroups.find((g) => g.id === grpId) || mpGroups[0];
       const members = grp ? mpSuppliers.filter((s) => grp.supplierIds.includes(s.id)) : [];
-      const prices = members.map((m) => m.price);
-      const maxP = prices.length ? Math.max(...prices) : 0;
-
-      const estMax = gb * maxP;
-      const formatted = toFaDigits(Number(estMax).toLocaleString('en-US')).replace(/,/g, '/');
-      document.getElementById('cuEstTotal').textContent = `${formatted} تومان`;
-
-      document.getElementById('cuRateDetails').innerHTML = members.map((m) => {
-        const pFmt = toFaDigits(Number(m.price).toLocaleString('en-US')).replace(/,/g, '/');
-        return `
-          <div class="flex items-center justify-between rounded-xl bg-white/85 border border-indigo-100/80 px-2.5 py-1.5 text-[10.5px]">
-            <span class="font-semibold text-slate-700">${m.name} (${m.panelFa})</span>
-            <span class="font-bold text-indigo-700">هر گیگ ${pFmt} تومان</span>
-          </div>
-        `;
-      }).join('');
+      const previewEl = document.getElementById('cuGroupPanelsPreview');
+      if (previewEl) {
+        previewEl.innerHTML = members.map((m) => `
+          <span class="inline-flex items-center gap-1 rounded-lg bg-slate-100 border border-slate-200/80 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            ${m.name}
+          </span>
+        `).join('');
+      }
     }
 
     function openCreateUser() {
       document.getElementById('cuUsername').value = '';
       document.getElementById('cuNote').value = '';
-      document.getElementById('cuRateDetails').classList.add('hidden');
-      document.getElementById('cuRateArrow').textContent = '▾';
+      document.getElementById('cuTraffic').value = 50;
+      document.getElementById('cuDays').value = 30;
       const sel = document.getElementById('cuGroupSelect');
       sel.innerHTML = mpGroups.map((g, idx) => {
-        const members = mpSuppliers.filter((s) => g.supplierIds.includes(s.id));
-        const maxP = members.length ? Math.max(...members.map((m) => m.price)) : 0;
-        const priceFmt = toFaDigits(Number(maxP).toLocaleString('en-US')).replace(/,/g, '/');
-        return `<option value="${g.id}">${toFaDigits(idx + 1)}- ${g.name} ( ${toFaDigits(g.supplierIds.length)} پنل - حداکثر هر گیگ ${priceFmt} تومان )</option>`;
+        return `<option value="${g.id}">${toFaDigits(idx + 1)}- ${g.name} (${toFaDigits(g.supplierIds.length)} پنل)</option>`;
       }).join('');
       updateCreateUserEstimate();
       document.getElementById('createUserSheet').classList.remove('hidden');
@@ -2026,7 +2125,7 @@
       });
       closeSheet('createUserSheet');
       renderUsers();
-      showMpToast(`کاربر ${username} با موفقیت ساخته شد`);
+      showMpToast(`کاربر ${username} با موفقیت ایجاد شد`);
     }
 
     function copyUserSub(id) {
@@ -2091,28 +2190,61 @@
       activeUserId = id;
       document.getElementById('ucTitle').textContent = u.username;
       document.getElementById('ucQrBox').classList.add('hidden');
-      const panels = mpSuppliers.filter((s) => u.panelIds.includes(s.id));
-      const listEl = document.getElementById('ucConfigsList');
-      listEl.innerHTML = panels.map((p) => `
-        <div class="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-800">${p.name}</span>
-            <span class="rounded px-2 py-0.5 text-[10px] font-semibold ${p.panelBadge}">${p.panelFa}</span>
-          </div>
-          <div class="space-y-1">
-            ${p.configs.slice(0, 4).map((c) => `
-              <div dir="ltr" class="flex items-center justify-between rounded-lg bg-white border border-slate-100 px-2.5 py-1.5 text-[11px]">
-                <span class="truncate text-slate-700">${c.name}</span>
-                <div class="flex items-center gap-1.5 shrink-0 ml-2">
-                  <button onclick="showConfigQr('${c.name.replace(/'/g, '')}')" title="نمایش QR" class="rounded bg-slate-100 hover:bg-indigo-50 p-1 text-slate-600 hover:text-indigo-700 flex items-center justify-center">${qrIconSvg}</button>
-                  <button onclick="showMpToast('کانفیگ کپی شد')" class="rounded bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-600">Copy</button>
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      `).join('');
+      const searchEl = document.getElementById('ucSearch');
+      if (searchEl) searchEl.value = '';
+      renderUserConfigsList();
       document.getElementById('userConfigsSheet').classList.remove('hidden');
+    }
+
+    function renderUserConfigsList() {
+      const u = mpUsers.find((x) => x.id === activeUserId);
+      if (!u) return;
+      const q = (document.getElementById('ucSearch')?.value || '').trim().toLowerCase();
+      const panels = mpSuppliers.filter((s) => u.panelIds.includes(s.id));
+      let totalShown = 0;
+
+      const html = panels.map((p) => {
+        const cfgs = p.configs.filter((c) => !q || c.name.toLowerCase().includes(q) || p.name.toLowerCase().includes(q));
+        if (cfgs.length === 0) return '';
+        totalShown += cfgs.length;
+        return `
+          <div class="rounded-2xl border border-slate-200 bg-[#F8FAFC] p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span class="text-xs font-extrabold text-slate-800">${p.name}</span>
+              </div>
+              <span class="rounded-lg px-2 py-0.5 text-[10px] font-bold ${p.panelBadge}">${p.panelFa} • ${toFaDigits(cfgs.length)}</span>
+            </div>
+            <div class="space-y-1.5">
+              ${cfgs.map((c) => `
+                <div dir="ltr" class="flex items-center justify-between rounded-xl bg-white border border-slate-100 px-2.5 py-2 text-[11px]">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-extrabold text-slate-600 shrink-0">${c.proto || 'VLESS'}</span>
+                    <span class="truncate font-semibold text-slate-700">${c.name}</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0 ml-2">
+                    ${c.ping ? `<span class="text-[10px] font-bold text-emerald-600">${c.ping}ms</span>` : `<span class="text-[10px] font-bold text-rose-500">Timeout</span>`}
+                    <button onclick="showConfigQr('${c.name.replace(/'/g, '')}')" title="نمایش QR" class="rounded-lg bg-slate-100 hover:bg-indigo-50 p-1.5 text-slate-600 hover:text-indigo-700 flex items-center justify-center">${qrIconSvg}</button>
+                    <button onclick="showMpToast('کانفیگ کپی شد')" class="rounded-lg bg-indigo-50 hover:bg-indigo-100 px-2 py-1 text-[10px] font-bold text-indigo-700">کپی</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('ucTotalBadge').textContent = `${toFaDigits(totalShown)} مورد`;
+      document.getElementById('ucConfigsList').innerHTML = html || `<div class="rounded-2xl border border-slate-200 bg-[#F8FAFC] p-5 text-center text-xs text-slate-400">کانفیگی با این عبارت یافت نشد</div>`;
+    }
+
+    function copyAllUserConfigs() {
+      const u = mpUsers.find((x) => x.id === activeUserId);
+      if (!u) return;
+      const panels = mpSuppliers.filter((s) => u.panelIds.includes(s.id));
+      const count = panels.reduce((acc, p) => acc + p.configs.length, 0);
+      showMpToast(`${toFaDigits(count)} کانفیگ در کلیپ‌بورد کپی شد`);
     }
 
     function copySubDirect() {
@@ -2185,12 +2317,33 @@
       document.getElementById('ruTitle').textContent = u.username;
       document.getElementById('ruDays').value = 30;
       document.getElementById('ruTraffic').value = 50;
+      updateRenewPreview();
       document.getElementById('renewUserSheet').classList.remove('hidden');
+    }
+
+    function updateRenewPreview() {
+      const u = mpUsers.find((x) => x.id === activeUserId);
+      if (!u) return;
+      const remain = Math.max(0, +(u.totalGb - u.usedGb).toFixed(1));
+      const addDays = Math.max(0, Number(document.getElementById('ruDays').value) || 0);
+      const addGb = Math.max(0, Number(document.getElementById('ruTraffic').value) || 0);
+      document.getElementById('ruCurrentText').textContent = `${toFaDigits(remain)} گیگ • ${toFaDigits(u.daysLeft)} روز`;
+      document.getElementById('ruAfterText').textContent = `${toFaDigits(+(remain + addGb).toFixed(1))} گیگ • ${toFaDigits(u.daysLeft + addDays)} روز`;
     }
 
     function applyRenewPreset(days, gb) {
       document.getElementById('ruDays').value = days;
       document.getElementById('ruTraffic').value = gb;
+      updateRenewPreview();
+    }
+
+    function resetUserTrafficFromRenew() {
+      const u = mpUsers.find((x) => x.id === activeUserId);
+      if (!u) return;
+      u.usedGb = 0;
+      updateRenewPreview();
+      renderUsers();
+      showMpToast(`مصرف فعلی ${u.username} صفر شد`);
     }
 
     function submitRenewUser() {
@@ -2304,51 +2457,64 @@
       listEl.innerHTML = filtered.map((u) => {
         const st = getUserStatus(u);
         const pct = Math.min(100, Math.round((u.usedGb / Math.max(1, u.totalGb)) * 100));
+        const remainGb = Math.max(0, +(u.totalGb - u.usedGb).toFixed(1));
         const barCls = st === 'depleted' ? 'bg-rose-500' : pct > 75 ? 'bg-amber-500' : 'bg-gradient-to-l from-indigo-600 to-sky-500';
         const statusPill = st === 'active'
-          ? `<span class="rounded-full bg-emerald-50 text-emerald-700 px-2.5 py-0.5 text-[10.5px] font-semibold tabular-nums">فعال • ${toFaDigits(u.daysLeft)} روز</span>`
+          ? `<span class="rounded-full bg-emerald-50 border border-emerald-200/70 text-emerald-700 px-2.5 py-0.5 text-[10px] font-bold tabular-nums shrink-0">فعال • ${toFaDigits(u.daysLeft)} روز</span>`
           : st === 'depleted'
-          ? `<span class="rounded-full bg-rose-50 text-rose-700 px-2.5 py-0.5 text-[10.5px] font-semibold">اتمام حجم</span>`
-          : `<span class="rounded-full bg-slate-100 text-slate-600 px-2.5 py-0.5 text-[10.5px] font-semibold">منقضی شده</span>`;
+          ? `<span class="rounded-full bg-rose-50 border border-rose-200/70 text-rose-700 px-2.5 py-0.5 text-[10px] font-bold shrink-0">اتمام حجم</span>`
+          : `<span class="rounded-full bg-slate-100 border border-slate-200 text-slate-600 px-2.5 py-0.5 text-[10px] font-bold shrink-0">منقضی</span>`;
 
         const panelNames = mpSuppliers.filter((s) => u.panelIds.includes(s.id)).map((s) => s.name);
         const isChecked = usrSelected.has(u.id);
 
         return `
-          <div class="soft-card rounded-2xl p-4 space-y-3 transition ${isChecked ? 'ring-2 ring-indigo-500 border-indigo-300' : ''}">
+          <div class="soft-card rounded-2xl p-3.5 space-y-3 transition ${isChecked ? 'ring-2 ring-indigo-500 border-indigo-300' : ''}">
             <div class="flex items-start justify-between gap-2">
-              <div class="flex items-start gap-2.5">
-                ${usrBulkMode ? `<input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleUserCheck('${u.id}')" class="mt-1 w-4 h-4 accent-indigo-600 rounded cursor-pointer" />` : ''}
-                <div>
-                  <div class="flex items-center gap-2">
-                    ${u.online ? `<span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0" title="آنلاین"></span>` : ''}
-                    <span dir="ltr" class="text-sm font-bold text-slate-900">${u.username}</span>
-                    <span class="rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 tabular-nums">${toFaDigits(u.panelIds.length)} پنل</span>
+              <div class="flex items-start gap-2.5 min-w-0">
+                ${usrBulkMode ? `<input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleUserCheck('${u.id}')" class="mt-1 w-4 h-4 accent-indigo-600 rounded cursor-pointer shrink-0" />` : ''}
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    ${u.online ? `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" title="آنلاین"></span>` : `<span class="w-2 h-2 rounded-full bg-slate-300 shrink-0"></span>`}
+                    <span dir="ltr" class="text-[13.5px] font-extrabold text-slate-900 truncate">${u.username}</span>
                   </div>
                   <div class="flex flex-wrap items-center gap-1 mt-1">
-                    <span class="text-[10.5px] text-slate-400">${u.groupName}</span>
-                    ${panelNames.map((pn) => `<span class="rounded bg-slate-100 px-1.5 py-0.5 text-[9.5px] text-slate-600">${pn}</span>`).join('')}
+                    <span class="rounded-md bg-indigo-50 px-1.5 py-0.5 text-[9.5px] font-bold text-indigo-700">${u.groupName}</span>
+                    <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-600 tabular-nums">${toFaDigits(panelNames.length)} پنل</span>
+                    ${u.note ? `<span class="text-[9.5px] text-slate-400 truncate max-w-[140px]">• ${u.note}</span>` : ''}
                   </div>
                 </div>
               </div>
               ${statusPill}
             </div>
 
-            <div class="space-y-1">
-              <div class="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
-                <div class="h-full rounded-full ${barCls}" style="width: ${pct}%"></div>
+            <div class="rounded-xl bg-[#F8FAFC] border border-slate-100 p-2.5 space-y-1.5 tabular-nums">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-extrabold text-slate-800">${toFaDigits(remainGb)} گیگ <span class="font-medium text-slate-400 text-[10px]">باقیمانده</span></span>
+                <span class="text-slate-500 text-[10.5px]">${toFaDigits(u.usedGb)} از ${toFaDigits(u.totalGb)} گیگ</span>
               </div>
-              <div class="flex justify-between text-[11px] text-slate-500 tabular-nums">
-                <span>${toFaDigits(u.usedGb)} گیگ / ${toFaDigits(u.totalGb)} گیگ</span>
-                <span class="text-slate-400">مجموع کل تاریخچه: ${toFaDigits(u.historyGb)} گیگ</span>
+              <div class="h-2 w-full rounded-full bg-slate-200/70 overflow-hidden">
+                <div class="h-full rounded-full ${barCls} transition-all" style="width: ${pct}%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[9.5px] text-slate-400">
+                <span>${panelNames.slice(0, 2).join(' + ')}${panelNames.length > 2 ? ` (+${toFaDigits(panelNames.length - 2)})` : ''}</span>
+                <span>تاریخچه کل: ${toFaDigits(u.historyGb)} گیگ</span>
               </div>
             </div>
 
-            <div class="grid grid-cols-4 gap-1.5 pt-1.5 border-t border-slate-100 text-[11px] font-semibold">
-              <button onclick="copyUserSub('${u.id}')" class="rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 py-2 transition">کپی ساب</button>
-              <button onclick="openUserConfigs('${u.id}')" class="rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 py-2 transition">کانفیگ‌ها</button>
-              <button onclick="openEditUser('${u.id}')" class="rounded-xl bg-slate-100 hover:bg-slate-200/70 text-slate-700 py-2 transition">ویرایش</button>
-              <button onclick="openRenewUser('${u.id}')" class="rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 py-2 transition">تمدید</button>
+            <div class="grid grid-cols-4 gap-1.5 text-[10.5px] font-bold">
+              <button onclick="copyUserSub('${u.id}')" class="rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-100 text-indigo-700 py-2 transition flex items-center justify-center gap-1">
+                <span>کپی ساب</span>
+              </button>
+              <button onclick="openUserConfigs('${u.id}')" class="rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-100 text-sky-700 py-2 transition flex items-center justify-center gap-1">
+                <span>کانفیگ‌ها</span>
+              </button>
+              <button onclick="openRenewUser('${u.id}')" class="rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-100 text-emerald-700 py-2 transition flex items-center justify-center gap-1">
+                <span>تمدید</span>
+              </button>
+              <button onclick="openEditUser('${u.id}')" class="rounded-xl bg-slate-100 hover:bg-slate-200/70 border border-slate-200/70 text-slate-700 py-2 transition flex items-center justify-center gap-1">
+                <span>ویرایش</span>
+              </button>
             </div>
           </div>
         `;
@@ -2356,6 +2522,7 @@
     }
 
     let previewSubUrl = '';
+    let previewSubAllCfgs = [];
     function openSubPagePreview(id) {
       const u = mpUsers.find((x) => x.id === id) || mpUsers[0];
       if (!u) return;
@@ -2371,8 +2538,12 @@
       document.getElementById('subPageRemain').textContent = `${toFaDigits(remain)} گیگ`;
       document.getElementById('subPageBar').style.width = `${pct}%`;
       document.getElementById('subPageUsed').textContent = `مصرف‌شده: ${toFaDigits(u.usedGb)} گیگ از ${toFaDigits(u.totalGb)} گیگ`;
-      document.getElementById('subPageHistory').textContent = `کل تاریخچه: ${toFaDigits(u.historyGb)} گیگ`;
+      document.getElementById('subPageHistory').textContent = `تاریخچه کل: ${toFaDigits(u.historyGb)} گیگ`;
       document.getElementById('subPageQr').innerHTML = renderQrSvg(u.subUrl);
+      const urlInput = document.getElementById('subPageUrlInput');
+      if (urlInput) urlInput.value = u.subUrl;
+      const searchEl = document.getElementById('subPageCfgSearch');
+      if (searchEl) searchEl.value = '';
 
       const panels = mpSuppliers.filter((s) => u.panelIds.includes(s.id));
       const perPanelShare = panels.length ? +(u.usedGb / panels.length).toFixed(1) : 0;
@@ -2395,23 +2566,31 @@
         `;
       }).join('');
 
-      const allCfgs = panels.flatMap((p) => p.configs.map((c) => ({ ...c, panel: p.name })));
-      document.getElementById('subPageCfgCount').textContent = `${toFaDigits(allCfgs.length)} کانفیگ`;
-      document.getElementById('subPageConfigs').innerHTML = allCfgs.map((c) => `
+      previewSubAllCfgs = panels.flatMap((p) => p.configs.map((c) => ({ ...c, panel: p.name })));
+      filterSubPageConfigs();
+      goPage('sub');
+    }
+
+    function filterSubPageConfigs() {
+      const q = (document.getElementById('subPageCfgSearch')?.value || '').trim().toLowerCase();
+      const list = previewSubAllCfgs.filter((c) => !q || c.name.toLowerCase().includes(q) || c.panel.toLowerCase().includes(q));
+      document.getElementById('subPageCfgCount').textContent = `${toFaDigits(list.length)} کانفیگ`;
+      document.getElementById('subPageConfigs').innerHTML = list.map((c) => `
         <div dir="ltr" class="flex items-center justify-between rounded-xl bg-[#F8FAFC] border border-slate-100 px-3 py-2 text-[11px]">
-          <div class="min-w-0">
-            <div class="truncate font-semibold text-slate-800">${c.name}</div>
-            <div class="text-[9.5px] text-slate-400">${c.panel}</div>
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="rounded bg-white border border-slate-200 px-1.5 py-0.5 text-[9px] font-extrabold text-slate-600 shrink-0">${c.proto || 'VLESS'}</span>
+            <div class="min-w-0">
+              <div class="truncate font-semibold text-slate-800">${c.name}</div>
+              <div class="text-[9.5px] text-slate-400">${c.panel}</div>
+            </div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0 ml-2">
             ${c.ping ? `<span class="text-emerald-600 font-bold">${c.ping}ms</span>` : `<span class="text-rose-500 font-bold">Timeout</span>`}
-            <button onclick="openQrPopup('${c.name.replace(/'/g, '')}')" title="نمایش QR" class="rounded-lg bg-slate-100 hover:bg-indigo-50 p-1.5 text-slate-600 hover:text-indigo-700 flex items-center justify-center">${qrIconSvg}</button>
-            <button onclick="showMpToast('کانفیگ کپی شد')" class="rounded-lg bg-indigo-50 px-2 py-1 text-[10px] font-bold text-indigo-700">Copy</button>
+            <button onclick="openQrPopup('${c.name.replace(/'/g, '')}')" title="نمایش QR" class="rounded-lg bg-white border border-slate-200 hover:bg-indigo-50 p-1.5 text-slate-600 hover:text-indigo-700 flex items-center justify-center">${qrIconSvg}</button>
+            <button onclick="showMpToast('کانفیگ کپی شد')" class="rounded-lg bg-indigo-50 hover:bg-indigo-100 px-2 py-1 text-[10px] font-bold text-indigo-700">کپی</button>
           </div>
         </div>
-      `).join('');
-
-      goPage('sub');
+      `).join('') || `<div class="rounded-xl bg-[#F8FAFC] p-4 text-center text-xs text-slate-400">کانفیگی یافت نشد</div>`;
     }
 
     function copySubPageUrl() {
