@@ -234,6 +234,7 @@ export default function App() {
   const [showManualPanels, setShowManualPanels] = useState(false);
   const [showEditManualPanels, setShowEditManualPanels] = useState(false);
   const [pgIsRecommended, setPgIsRecommended] = useState(false);
+  const [editingPgId, setEditingPgId] = useState<string | null>(null);
   const [banner, setBanner] = useState<{ type: 'ok' | 'err' | 'warn'; msg: string } | null>(null);
   const [adminSyncErrors, setAdminSyncErrors] = useState<Array<{ id: string; sub_user_id: string; username: string; panel_name: string; panel_type: string; sync_error: string; updated_at: string }>>([]);
   const [adminBulkJobs, setAdminBulkJobs] = useState<Array<{ id: string; action: string; status: string; total_count: number; done_count: number; error_count: number; created_at: string }>>([]);
@@ -697,19 +698,26 @@ export default function App() {
   const handleCreatePanelGroup = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await api.createPanelGroup({
+      const payload = {
         name: pgName,
         color: pgColor,
         panel_ids: pgPanelIds,
         is_recommended: me?.role === 'superadmin' ? pgIsRecommended : false,
-      });
+      };
+      if (editingPgId) {
+        await api.updatePanelGroup(editingPgId, payload);
+        notify('ok', 'تغییرات گروه پنل ذخیره شد و کاربران سینک می‌شوند.');
+      } else {
+        await api.createPanelGroup(payload);
+        notify('ok', 'گروه پنل‌ها ایجاد شد.');
+      }
+      setEditingPgId(null);
       setPgName('');
       setPgPanelIds([]);
       setPgIsRecommended(false);
-      notify('ok', 'گروه پنل‌ها ایجاد شد.');
       loadAll();
     } catch (e: unknown) {
-      notify('err', e instanceof Error ? e.message : 'خطا در ایجاد گروه پنل');
+      notify('err', e instanceof Error ? e.message : 'خطا در ذخیره گروه پنل');
     }
   };
 
@@ -2814,21 +2822,65 @@ export default function App() {
                   نمایش به عنوان «گروه پیشنهادی MixPanels» برای همه خرده‌فروش‌ها
                 </label>
               )}
-              <button className="w-full rounded-lg bg-sky-600 py-2 text-xs font-semibold text-white hover:bg-sky-500">
-                ساخت گروه پنل
-              </button>
+              <div className="flex gap-2">
+                <button className="flex-1 rounded-lg bg-sky-600 py-2 text-xs font-semibold text-white hover:bg-sky-500">
+                  {editingPgId ? 'ذخیره تغییرات گروه' : 'ساخت گروه پنل'}
+                </button>
+                {editingPgId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingPgId(null);
+                      setPgName('');
+                      setPgPanelIds([]);
+                      setPgIsRecommended(false);
+                    }}
+                    className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800"
+                  >
+                    انصراف
+                  </button>
+                )}
+              </div>
             </form>
-            <div className="space-y-2">
+            <div className="space-y-2 max-h-56 overflow-y-auto">
               {panelGroups.map((pg) => (
                 <div key={pg.id} className="flex items-center justify-between rounded-lg bg-slate-950 px-3 py-2 text-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="h-3 w-3 rounded-full" style={{ backgroundColor: pg.color }} />
-                    <span className="font-semibold">{pg.name}</span>
-                    <span className="text-slate-500">({pg.panel_ids.length} پنل)</span>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: pg.color }} />
+                    <span className="font-semibold truncate">{pg.name}</span>
+                    {pg.is_recommended && (
+                      <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-300">پیشنهادی</span>
+                    )}
+                    <span className="text-slate-500 shrink-0">({pg.panel_ids.length} پنل)</span>
                   </div>
-                  <button onClick={() => api.deletePanelGroup(pg.id).then(() => loadAll())} className="text-rose-400 hover:text-rose-300">
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {(me.role === 'superadmin' || !pg.is_recommended) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingPgId(pg.id);
+                          setPgName(pg.name);
+                          setPgColor(pg.color || '#0ea5e9');
+                          setPgPanelIds(pg.panel_ids || []);
+                          setPgIsRecommended(Boolean(pg.is_recommended));
+                        }}
+                        className="text-sky-400 hover:text-sky-300"
+                        title="ویرایش گروه"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                    )}
+                    {(me.role === 'superadmin' || !pg.is_recommended) && (
+                      <button
+                        type="button"
+                        onClick={() => api.deletePanelGroup(pg.id).then(() => loadAll())}
+                        className="text-rose-400 hover:text-rose-300"
+                        title="حذف گروه"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
