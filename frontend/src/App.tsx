@@ -702,8 +702,25 @@ export default function App() {
 
   if (!authChecked) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-sm font-medium text-slate-400">
-        در حال بارگذاری MixPanels...
+      <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-slate-950 px-6">
+        <div className="pointer-events-none absolute h-64 w-64 rounded-full bg-indigo-600/20 blur-3xl" />
+        <div className="pointer-events-none absolute h-48 w-48 translate-y-8 rounded-full bg-cyan-500/15 blur-3xl" />
+
+        <div className="relative flex flex-col items-center gap-5">
+          <div className="relative flex h-24 w-24 items-center justify-center">
+            <div className="mp-splash-orbit absolute inset-0 rounded-[28px] border-2 border-dashed border-indigo-400/45" />
+            <div className="mp-splash-float relative flex h-16 w-16 items-center justify-center rounded-2xl shadow-2xl shadow-indigo-500/40">
+              <MixPanelsLogo className="h-16 w-16 rounded-2xl" splash />
+            </div>
+          </div>
+
+          <div className="text-center space-y-1">
+            <div className="text-lg font-extrabold tracking-tight text-white">MixPanels</div>
+            <div className="h-1 w-28 overflow-hidden rounded-full bg-slate-800 mx-auto">
+              <div className="mp-splash-bar h-full w-1/2 rounded-full bg-gradient-to-l from-indigo-500 via-sky-400 to-cyan-300" />
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -1120,7 +1137,13 @@ export default function App() {
           </div>
         )}
 
-        <Suspense fallback={<div className="py-12 text-center text-xs text-slate-400">در حال بارگذاری...</div>}>
+        <Suspense
+          fallback={
+            <div className="flex flex-col items-center justify-center py-16 gap-3">
+              <MixPanelsLogo className="h-10 w-10 rounded-xl shadow-md shadow-indigo-500/25" splash />
+            </div>
+          }
+        >
         {tab === 'supplier_home' && me.role === 'supplier' && (
           <SupplierDashboard
             me={me}

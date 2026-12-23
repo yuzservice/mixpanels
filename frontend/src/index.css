@@ -65,6 +65,76 @@
   box-shadow: 0 2px 14px rgba(15, 23, 42, 0.04);
 }
 
+/* Logo Motion & Micro-animations */
+.mp-logo-draw {
+  stroke-dasharray: 64;
+  stroke-dashoffset: 64;
+  animation: mpLogoDraw 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.mp-logo-draw-loop {
+  stroke-dasharray: 64;
+  stroke-dashoffset: 64;
+  animation: mpLogoDrawLoop 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.mp-splash-orbit {
+  animation: mpOrbitSpin 3.6s linear infinite;
+}
+
+.mp-splash-float {
+  animation: mpSplashFloat 2.8s ease-in-out infinite;
+}
+
+.mp-splash-bar {
+  animation: mpSplashBar 1.5s ease-in-out infinite;
+}
+
+@keyframes mpLogoDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes mpLogoDrawLoop {
+  0% {
+    stroke-dashoffset: 64;
+    opacity: 0.4;
+  }
+  45%, 75% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -64;
+    opacity: 0.4;
+  }
+}
+
+@keyframes mpOrbitSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes mpSplashFloat {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.03);
+  }
+}
+
+@keyframes mpSplashBar {
+  0% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(-120%);
+  }
+}
+
 /* =====================================================================
    Elevated Dark Theme — Rich Midnight Indigo-Slate (NOT flat pitch black)
    ===================================================================== */

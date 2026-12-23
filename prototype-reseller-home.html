@@ -128,7 +128,7 @@
     <!-- Top App Bar -->
     <header class="px-5 pt-4 pb-3 flex items-center justify-between bg-[#F6F8FC]/95 backdrop-blur sticky top-0 z-20 border-b border-slate-200/50">
       <button onclick="goPage('home')" class="flex items-center gap-2.5 text-right">
-        <svg viewBox="0 0 36 36" fill="none" class="w-9 h-9 rounded-xl shadow-md shadow-indigo-500/25 shrink-0">
+        <svg viewBox="0 0 36 36" fill="none" class="w-9 h-9 rounded-xl shadow-md shadow-indigo-500/25 shrink-0 transition-transform hover:scale-105">
           <defs>
             <linearGradient id="mp-grad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stop-color="#4f46e5" />
@@ -136,10 +136,18 @@
             </linearGradient>
           </defs>
           <rect width="36" height="36" rx="10" fill="url(#mp-grad)" />
-          <path d="M9 24V13l9 7 9-7v11" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
-          <circle cx="9" cy="12" r="2" fill="#ffffff" />
-          <circle cx="27" cy="12" r="2" fill="#ffffff" />
-          <circle cx="18" cy="20" r="2" fill="#a5f3fc" />
+          <path d="M9 24V13l9 7 9-7v11" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="60" stroke-dashoffset="0">
+            <animate attributeName="stroke-dashoffset" from="60" to="0" dur="0.9s" fill="freeze" />
+          </path>
+          <circle cx="9" cy="12" r="2" fill="#ffffff">
+            <animate attributeName="opacity" values="1;0.45;1" dur="2.4s" repeatCount="indefinite" />
+          </circle>
+          <circle cx="27" cy="12" r="2" fill="#ffffff">
+            <animate attributeName="opacity" values="0.5;1;0.5" dur="2.4s" repeatCount="indefinite" />
+          </circle>
+          <circle cx="18" cy="20" r="2.2" fill="#a5f3fc">
+            <animate attributeName="r" values="1.8;2.7;1.8" dur="1.8s" repeatCount="indefinite" />
+          </circle>
         </svg>
         <div>
           <div class="flex items-center gap-1.5">
