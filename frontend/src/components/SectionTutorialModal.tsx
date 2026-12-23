@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Play, X } from 'lucide-react';
+import { api, SectionTutorialItem } from '../api/client';
 
 export type TutorialSectionKey =
   | 'users'
@@ -9,39 +10,43 @@ export type TutorialSectionKey =
   | 'support'
   | 'settings';
 
-interface TutorialData {
-  title: string;
-  body: string;
-  mediaUrl?: string;
-  mediaType?: 'image' | 'video';
-}
-
-const TUTORIAL_CONTENT: Record<TutorialSectionKey, TutorialData> = {
+export const DEFAULT_SECTION_TUTORIALS: Record<TutorialSectionKey, SectionTutorialItem> = {
   users: {
     title: 'آموزش مدیریت کاربران',
-    body: 'در این بخش می‌توانید کاربران جدید ایجاد کنید، مصرف و روزهای باقیمانده را ببینید و با دکمه «ویرایش گروهی» چند کاربر را همزمان تمدید یا ویرایش کنید.',
+    body: 'اینجا همه مشتری‌هات رو یکجا می‌بینی. با «ایجاد کاربر جدید» فقط یک گروه رو انتخاب کن تا یوزر همزمان روی همه پنل‌ها ساخته بشه و یک لینک ساب ضدقطعی تحویل بگیری. هر وقت هم خواستی چند نفر رو با هم تمدید یا ویرایش کنی، از دکمه «ویرایش گروهی» استفاده کن.',
   },
   marketplace: {
     title: 'آموزش تامین‌کننده‌ها و گروه‌بندی',
-    body: 'پنل‌های مورد نظر خود را بر اساس پینگ، قیمت و امتیاز کیفیت انتخاب کنید و در قالب یک گروه ذخیره نمایید تا هنگام ساخت کاربر، اشتراک همزمان روی همه آن‌ها ساخته شود.',
+    body: 'این بخش قلب میکس‌پنله! پنل‌های دلخواهت رو بر اساس پینگ، قیمت و امتیاز کیفیت انتخاب کن و توی یک گروه ذخیره کن. هر وقت هم از یک تامین‌کننده راضی نبودی، کافیه از توی گروهت حذفش کنی تا بدون اینکه مشتری چیزی بفهمه، آنی از ساب همه پاک بشه.',
   },
   configs: {
     title: 'آموزش ویرایش لینک‌ها و عنوان ساب',
-    body: 'عنوان ساب، نام کانفیگ‌ها و ترتیب نمایش آن‌ها در اپ مشتری را تغییر دهید یا کانفیگ‌های دلخواه را موقتاً غیرفعال کنید.',
+    body: 'برند فروشگاهت رو اینجا بساز! عنوان ساب (اسمی که بالای اپ مشتری دیده می‌شه)، اسم تک‌تک کانفیگ‌ها و ترتیبشون رو با کشیدن و رها کردن بچین. با متغیرهای {USERNAME} و {DATA_LEFT} هم می‌تونی اسم و حجم باقیمونده رو مستقیم روی کانفیگ‌ها نشون بدی.',
   },
   wallet: {
     title: 'آموزش کیف پول و تراکنش‌ها',
-    body: 'موجودی شما بر اساس مصرف واقعی کاربران به‌صورت لحظه‌ای محاسبه می‌شود. از اینجا می‌توانید درخواست شارژ ثبت کنید و ریزتراکنش‌ها را ببینید.',
+    body: 'اینجا پرداخت فقط به اندازه مصرف واقعیه؛ سرمایه‌ت بلوکه نمی‌شه و تا سقف اعتبار منفی هم مشتری‌هات قطع نمی‌شن. موجودیت لحظه‌ای حساب می‌شه و می‌تونی درخواست شارژ ثبت کنی یا ریزتراکنش‌ها رو ببینی.',
   },
   support: {
     title: 'آموزش پشتیبانی و ثبت تیکت',
-    body: 'برای ارتباط مستقیم با پشتیبانی تلگرام یا پیگیری تیکت‌های فنی می‌توانید از این صفحه استفاده کنید.',
+    body: 'هر سوالی داشتی یا جایی به مشکل خوردی، مستقیم از همین‌جا تیکت بزن یا روی دکمه تلگرام بزن تا سریع راهنماییت کنیم.',
   },
   settings: {
     title: 'آموزش تنظیمات برند و بسته‌ها',
-    body: 'در تب «تنظیمات برند» نام فروشگاه و پیشوند پنل‌ها را مشخص کنید و در تب «تنظیمات بسته‌ها» پکیج‌های آماده ساخت و تمدید بسازید.',
+    body: 'توی تب تنظیمات برند اسم فروشگاه و پیشوند پنل‌هات رو تنظیم کن، توی اطلاعات حساب موبایل و مشخصاتت رو آپدیت کن و توی تنظیمات بسته‌ها پکیج‌های پرفروشت رو یک‌بار بساز تا موقع ساخت و تمدید کاربر فقط با یک کلیک انتخابشون کنی.',
   },
 };
+
+let cachedTutorialsPromise: Promise<Record<string, SectionTutorialItem>> | null = null;
+function fetchTutorialsOnce(): Promise<Record<string, SectionTutorialItem>> {
+  if (!cachedTutorialsPromise) {
+    cachedTutorialsPromise = api
+      .getUISettings()
+      .then((res) => res?.section_tutorials || {})
+      .catch(() => ({}));
+  }
+  return cachedTutorialsPromise;
+}
 
 export function SectionHeaderWithTutorial({
   title,
@@ -55,7 +60,22 @@ export function SectionHeaderWithTutorial({
   rightSlot?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const data = TUTORIAL_CONTENT[sectionKey];
+  const [remoteItem, setRemoteItem] = useState<SectionTutorialItem | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    fetchTutorialsOnce().then((all) => {
+      if (all[sectionKey]) setRemoteItem(all[sectionKey]);
+    });
+  }, [open, sectionKey]);
+
+  const fallback = DEFAULT_SECTION_TUTORIALS[sectionKey];
+  const data: SectionTutorialItem = {
+    title: remoteItem?.title?.trim() || fallback.title,
+    body: remoteItem?.body?.trim() || fallback.body,
+    media_url: remoteItem?.media_url || '',
+    media_type: remoteItem?.media_type || '',
+  };
 
   return (
     <>
@@ -105,11 +125,11 @@ export function SectionHeaderWithTutorial({
             </div>
 
             <div className="p-4 space-y-3.5 overflow-y-auto flex-1">
-              {data.mediaUrl ? (
-                data.mediaType === 'video' ? (
-                  <video src={data.mediaUrl} controls className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 aspect-video bg-black" />
+              {data.media_url ? (
+                data.media_type === 'video' ? (
+                  <video src={data.media_url} controls className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 aspect-video bg-black" />
                 ) : (
-                  <img src={data.mediaUrl} alt={data.title} className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 object-cover" />
+                  <img src={data.media_url} alt={data.title} className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 object-cover" />
                 )
               ) : (
                 <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-900 aspect-video flex flex-col items-center justify-center text-white">
@@ -119,7 +139,7 @@ export function SectionHeaderWithTutorial({
                   <span className="text-[11px] font-semibold text-slate-200 mt-2">ویدیو یا تصویر آموزشی این بخش</span>
                 </div>
               )}
-              <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">{data.body}</p>
+              <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">{data.body}</p>
             </div>
 
             <div className="p-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 flex justify-end shrink-0">

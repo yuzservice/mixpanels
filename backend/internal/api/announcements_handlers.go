@@ -279,14 +279,20 @@ func (h *Handler) GetUISettings(w http.ResponseWriter, r *http.Request) {
 	claims := auth.ClaimsFromContext(r.Context())
 	intro := h.getSetting(r, "marketplace_intro", defaultMarketplaceIntro)
 	videoURL := h.getSetting(r, "quickstart_video_url", "")
+	tutorialsRaw := h.getSetting(r, "section_tutorials", "{}")
 	brandName := ""
 	if claims != nil && claims.AccountID != "" {
 		brandName = h.getSetting(r, "brand_name:"+claims.AccountID, "")
 	}
-	writeJSON(w, http.StatusOK, map[string]string{
+	var sectionTutorials map[string]any
+	if err := json.Unmarshal([]byte(tutorialsRaw), &sectionTutorials); err != nil || sectionTutorials == nil {
+		sectionTutorials = map[string]any{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
 		"marketplace_intro":    intro,
 		"quickstart_video_url": videoURL,
 		"reseller_brand_name":  brandName,
+		"section_tutorials":    sectionTutorials,
 	})
 }
 
@@ -316,8 +322,9 @@ func (h *Handler) AdminSaveUISettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		MarketplaceIntro   string `json:"marketplace_intro"`
-		QuickstartVideoURL string `json:"quickstart_video_url"`
+		MarketplaceIntro   string         `json:"marketplace_intro"`
+		QuickstartVideoURL string         `json:"quickstart_video_url"`
+		SectionTutorials   map[string]any `json:"section_tutorials"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid json"})
@@ -338,13 +345,19 @@ func (h *Handler) AdminSaveUISettings(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
+	if req.SectionTutorials != nil {
+		if b, err := json.Marshal(req.SectionTutorials); err == nil {
+			_ = upsert("section_tutorials", string(b))
+		}
+	}
 	intro := strings.TrimSpace(req.MarketplaceIntro)
 	if intro == "" {
 		intro = defaultMarketplaceIntro
 	}
-	writeJSON(w, http.StatusOK, map[string]string{
+	writeJSON(w, http.StatusOK, map[string]any{
 		"marketplace_intro":    intro,
 		"quickstart_video_url": strings.TrimSpace(req.QuickstartVideoURL),
+		"section_tutorials":    req.SectionTutorials,
 	})
 }
 

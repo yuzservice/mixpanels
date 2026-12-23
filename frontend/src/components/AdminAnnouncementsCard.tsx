@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Megaphone, Trash2, Upload, X, Check } from 'lucide-react';
-import { api, Announcement } from '../api/client';
+import { api, Announcement, SectionTutorialItem } from '../api/client';
+import { DEFAULT_SECTION_TUTORIALS, TutorialSectionKey } from './SectionTutorialModal';
 
 interface Props {
   onNotify: (type: 'ok' | 'err', msg: string) => void;
@@ -16,10 +17,15 @@ export default function AdminAnnouncementsCard({ onNotify }: Props) {
   const [uploading, setUploading] = useState(false);
   const [savingAnn, setSavingAnn] = useState(false);
 
-  // UI Settings: marketplace_intro & quickstart_video_url
+  // UI Settings: marketplace_intro, quickstart_video_url & section_tutorials
   const [marketplaceIntro, setMarketplaceIntro] = useState('');
   const [videoUrl, setVideoUrl] = useState('');
   const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [sectionTutorials, setSectionTutorials] = useState<Record<TutorialSectionKey, SectionTutorialItem>>(
+    () => ({ ...DEFAULT_SECTION_TUTORIALS }),
+  );
+  const [selectedTutKey, setSelectedTutKey] = useState<TutorialSectionKey>('users');
+  const [uploadingTutMedia, setUploadingTutMedia] = useState(false);
   const [savingUi, setSavingUi] = useState(false);
 
   const loadAll = async () => {
@@ -31,6 +37,12 @@ export default function AdminAnnouncementsCard({ onNotify }: Props) {
       setItems(anns);
       setMarketplaceIntro(ui.marketplace_intro || '');
       setVideoUrl(ui.quickstart_video_url || '');
+      if (ui.section_tutorials) {
+        setSectionTutorials((prev) => ({
+          ...prev,
+          ...(ui.section_tutorials as Partial<Record<TutorialSectionKey, SectionTutorialItem>>),
+        }));
+      }
     } catch (err: unknown) {
       onNotify('err', err instanceof Error ? err.message : 'خطا در بارگذاری اطلاعیه‌ها');
     }
@@ -40,25 +52,37 @@ export default function AdminAnnouncementsCard({ onNotify }: Props) {
     loadAll();
   }, []);
 
-  const handleMediaFile = async (file: File | null, target: 'ann' | 'quickstart') => {
+  const handleMediaFile = async (file: File | null, target: 'ann' | 'quickstart' | 'section') => {
     if (!file) return;
     if (target === 'ann') setUploading(true);
-    else setUploadingVideo(true);
+    else if (target === 'quickstart') setUploadingVideo(true);
+    else setUploadingTutMedia(true);
     try {
       const res = await api.adminUploadMedia(file);
       if (target === 'ann') {
         setMediaUrl(res.url);
         setMediaType(res.media_type);
         onNotify('ok', `فایل «${res.filename}» با موفقیت آپلود شد`);
-      } else {
+      } else if (target === 'quickstart') {
         setVideoUrl(res.url);
         onNotify('ok', `ویدیوی راه‌اندازی «${res.filename}» آپلود شد`);
+      } else {
+        setSectionTutorials((prev) => ({
+          ...prev,
+          [selectedTutKey]: {
+            ...prev[selectedTutKey],
+            media_url: res.url,
+            media_type: res.media_type,
+          },
+        }));
+        onNotify('ok', `مدیای آموزشی «${res.filename}» آپلود شد (روی ذخیره بزنید)`);
       }
     } catch (err: unknown) {
       onNotify('err', err instanceof Error ? err.message : 'خطا در آپلود فایل');
     } finally {
       if (target === 'ann') setUploading(false);
-      else setUploadingVideo(false);
+      else if (target === 'quickstart') setUploadingVideo(false);
+      else setUploadingTutMedia(false);
     }
   };
 
@@ -117,8 +141,9 @@ export default function AdminAnnouncementsCard({ onNotify }: Props) {
       await api.adminSaveUISettings({
         marketplace_intro: marketplaceIntro,
         quickstart_video_url: videoUrl,
+        section_tutorials: sectionTutorials,
       });
-      onNotify('ok', 'تنظیمات متن تامین‌کننده‌ها و ویدیوی راه‌اندازی ذخیره شد');
+      onNotify('ok', 'تنظیمات متن، ویدیو و آموزش‌های بخش‌ها ذخیره شد');
     } catch (err: unknown) {
       onNotify('err', err instanceof Error ? err.message : 'خطا در ذخیره تنظیمات');
     } finally {
@@ -312,9 +337,81 @@ export default function AdminAnnouncementsCard({ onNotify }: Props) {
           </div>
         </div>
 
+        <div className="space-y-2.5 rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="text-[11px] font-bold text-indigo-300">ویرایش متن و ویدیوی «آموزش این بخش» صفحات</label>
+            <select
+              value={selectedTutKey}
+              onChange={(e) => setSelectedTutKey(e.target.value as TutorialSectionKey)}
+              className="rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none"
+            >
+              <option value="users">مدیریت کاربران</option>
+              <option value="marketplace">تامین‌کننده‌ها و گروه‌بندی</option>
+              <option value="configs">ویرایش لینک‌ها و عنوان ساب</option>
+              <option value="wallet">کیف پول و تراکنش‌ها</option>
+              <option value="settings">تنظیمات برند و بسته‌ها</option>
+              <option value="support">پشتیبانی</option>
+            </select>
+          </div>
+          <input
+            type="text"
+            value={sectionTutorials[selectedTutKey]?.title || ''}
+            onChange={(e) =>
+              setSectionTutorials((prev) => ({
+                ...prev,
+                [selectedTutKey]: { ...prev[selectedTutKey], title: e.target.value },
+              }))
+            }
+            placeholder="عنوان مودال آموزش..."
+            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none"
+          />
+          <textarea
+            rows={3}
+            value={sectionTutorials[selectedTutKey]?.body || ''}
+            onChange={(e) =>
+              setSectionTutorials((prev) => ({
+                ...prev,
+                [selectedTutKey]: { ...prev[selectedTutKey], body: e.target.value },
+              }))
+            }
+            placeholder="متن ساده و خودمونی آموزش این بخش..."
+            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none"
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              dir="ltr"
+              value={sectionTutorials[selectedTutKey]?.media_url || ''}
+              onChange={(e) =>
+                setSectionTutorials((prev) => ({
+                  ...prev,
+                  [selectedTutKey]: {
+                    ...prev[selectedTutKey],
+                    media_url: e.target.value,
+                    media_type: e.target.value.toLowerCase().endsWith('.mp4') ? 'video' : 'image',
+                  },
+                }))
+              }
+              placeholder="لینک تصویر/ویدیو یا آپلود..."
+              className="flex-1 min-w-[160px] rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white text-left focus:border-indigo-500 focus:outline-none"
+            />
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3 py-1.5 text-[11px] font-bold text-indigo-300 hover:bg-indigo-500/20 transition shrink-0">
+              <Upload className="h-3.5 w-3.5" />
+              <span>{uploadingTutMedia ? 'در حال آپلود...' : 'آپلود تصویر/ویدیو'}</span>
+              <input
+                type="file"
+                accept="image/*,video/*"
+                className="hidden"
+                disabled={uploadingTutMedia}
+                onChange={(e) => handleMediaFile(e.target.files?.[0] || null, 'section')}
+              />
+            </label>
+          </div>
+        </div>
+
         <button
           type="submit"
-          disabled={savingUi || uploadingVideo}
+          disabled={savingUi || uploadingVideo || uploadingTutMedia}
           className="mp-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white disabled:opacity-60"
         >
           <Check className="h-3.5 w-3.5" />

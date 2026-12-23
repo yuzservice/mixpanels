@@ -257,10 +257,18 @@ export interface Announcement {
   created_at: string;
 }
 
+export interface SectionTutorialItem {
+  title: string;
+  body: string;
+  media_url?: string;
+  media_type?: '' | 'image' | 'video';
+}
+
 export interface UISettings {
   marketplace_intro: string;
   quickstart_video_url: string;
   reseller_brand_name: string;
+  section_tutorials?: Record<string, SectionTutorialItem>;
 }
 
 export interface ResellerGroup {
@@ -447,8 +455,12 @@ export const api = {
   getUISettings: () => req<UISettings>('/api/settings/ui'),
   saveResellerBrandName: (brand_name: string) =>
     req<{ brand_name: string }>('/api/settings/brand-name', { method: 'PUT', body: JSON.stringify({ brand_name }) }),
-  adminSaveUISettings: (payload: { marketplace_intro: string; quickstart_video_url: string }) =>
-    req<{ marketplace_intro: string; quickstart_video_url: string }>('/api/admin/settings/ui', {
+  adminSaveUISettings: (payload: {
+    marketplace_intro: string;
+    quickstart_video_url: string;
+    section_tutorials?: Record<string, SectionTutorialItem>;
+  }) =>
+    req<UISettings>('/api/admin/settings/ui', {
       method: 'PUT',
       body: JSON.stringify(payload),
     }),
