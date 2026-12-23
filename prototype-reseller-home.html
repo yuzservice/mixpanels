@@ -56,6 +56,11 @@
       </button>
 
       <div class="flex items-center gap-2 relative">
+        <button onclick="goPage('support')" title="پشتیبانی و راهنما" class="relative w-9 h-9 rounded-full bg-white border border-slate-200/80 flex items-center justify-center text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 shadow-xs transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 9.75a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375m-13.5 3.01c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.184-4.183a1.14 1.14 0 01.778-.332 48.294 48.294 0 005.83-.498c1.585-.233 2.708-1.626 2.708-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z" />
+          </svg>
+        </button>
         <button id="themeToggleBtn" onclick="toggleProtoTheme()" title="تغییر تم روشن و تیره" class="relative w-9 h-9 rounded-full bg-white border border-slate-200/80 flex items-center justify-center text-slate-600 hover:bg-slate-50 shadow-xs transition">
           <svg id="themeMoonIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
@@ -358,23 +363,51 @@
 
       <!-- ==================== PAGE 2: USERS ==================== -->
       <div id="page-users" class="page-view hidden space-y-3">
-        <!-- 1. Compact Unified KPI Strip -->
-        <div class="soft-card rounded-2xl p-2.5 grid grid-cols-3 divide-x divide-x-reverse divide-slate-100 tabular-nums">
-          <div class="flex flex-col items-center justify-center py-1 px-2">
-            <span class="text-[10px] font-semibold text-slate-400">کل کاربران</span>
-            <span id="usrStatTotal" class="text-base font-extrabold text-slate-900 mt-0.5">۴</span>
+        <!-- 1. Spacious & Polished 3-Card KPI Grid -->
+        <div class="grid grid-cols-3 gap-2.5 tabular-nums">
+          <div class="soft-card rounded-2xl p-3.5 flex flex-col justify-between space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div class="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0z" />
+                </svg>
+              </div>
+              <span class="text-[10px] font-bold text-slate-400">کل</span>
+            </div>
+            <div>
+              <div id="usrStatTotal" class="text-xl font-extrabold text-slate-900 leading-none">۴</div>
+              <div class="text-[10px] text-slate-400 mt-1">کل کاربران</div>
+            </div>
           </div>
-          <div class="flex flex-col items-center justify-center py-1 px-2">
-            <span class="text-[10px] font-semibold text-indigo-600 flex items-center gap-1">
-              <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>فعال
-            </span>
-            <span id="usrStatActive" class="text-base font-extrabold text-indigo-700 mt-0.5">۳</span>
+
+          <div class="rounded-2xl p-3.5 bg-gradient-to-br from-indigo-50/90 to-white border border-indigo-100/90 shadow-xs flex flex-col justify-between space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div class="w-8 h-8 rounded-xl bg-indigo-100/80 text-indigo-600 flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+            </div>
+            <div>
+              <div id="usrStatActive" class="text-xl font-extrabold text-indigo-700 leading-none">۳</div>
+              <div class="text-[10px] font-semibold text-indigo-600/80 mt-1">کاربران فعال</div>
+            </div>
           </div>
-          <div class="flex flex-col items-center justify-center py-1 px-2">
-            <span class="text-[10px] font-semibold text-emerald-600 flex items-center gap-1">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>آنلاین
-            </span>
-            <span id="usrStatOnline" class="text-base font-extrabold text-emerald-700 mt-0.5">۲</span>
+
+          <div class="rounded-2xl p-3.5 bg-gradient-to-br from-emerald-50/90 to-white border border-emerald-100/90 shadow-xs flex flex-col justify-between space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div class="w-8 h-8 rounded-xl bg-emerald-100/80 text-emerald-600 flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8.288 15.038a5.25 5.25 0 017.424 0M5.106 11.856c3.807-3.808 9.98-3.808 13.788 0M1.924 8.674c5.565-5.565 14.587-5.565 20.152 0M12.53 18.22l-.53.53-.53-.53a.75.75 0 011.06 0z" />
+                </svg>
+              </div>
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            </div>
+            <div>
+              <div id="usrStatOnline" class="text-xl font-extrabold text-emerald-700 leading-none">۲</div>
+              <div class="text-[10px] font-semibold text-emerald-600/80 mt-1">کاربران آنلاین</div>
+            </div>
           </div>
         </div>
 
@@ -390,7 +423,7 @@
             <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
-            <span>گروهی</span>
+            <span>ویرایش گروهی</span>
           </button>
         </div>
 
@@ -687,6 +720,87 @@
             <input id="accPassInput" type="password" dir="ltr" placeholder="••••••••" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-left focus:outline-none focus:border-indigo-500" />
           </div>
           <button onclick="saveAccountProfile()" class="mp-btn-primary w-full rounded-xl py-2.5 text-xs font-bold text-white">ذخیره اطلاعات حساب</button>
+        </div>
+      </div>
+
+      <!-- ==================== PAGE 8.5: SETTINGS & PRESET PACKAGES ==================== -->
+      <div id="page-settings" class="page-view hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">تنظیمات پنل</h2>
+            <p class="text-[11px] text-slate-400">مدیریت بسته‌های آماده، برند و حساب کاربری</p>
+          </div>
+          <button onclick="goPage('account')" class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50 transition">
+            حساب کاربری ›
+          </button>
+        </div>
+
+        <!-- Add New Preset Package Card -->
+        <div class="soft-card rounded-[24px] p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" />
+                </svg>
+              </div>
+              <div>
+                <h3 class="text-xs font-extrabold text-slate-900">ایجاد بسته آماده خرید و تمدید</h3>
+                <p class="text-[10px] text-slate-400">برای انتخاب سریع هنگام ساخت یا تمدید کاربر</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">عنوان بسته</label>
+              <input id="pkgTitleInput" type="text" placeholder="مثلاً: بسته ویژه ماهانه" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">حجم (گیگ)</label>
+                <input id="pkgGbInput" type="number" dir="ltr" value="50" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-left font-bold tabular-nums focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">مدت (روز)</label>
+                <input id="pkgDaysInput" type="number" dir="ltr" value="30" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-left font-bold tabular-nums focus:outline-none focus:border-indigo-500" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-[11px]">
+              <label class="flex items-center justify-between rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 cursor-pointer">
+                <span class="font-semibold text-slate-700">در ساخت کاربر</span>
+                <input id="pkgForCreate" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded" />
+              </label>
+              <label class="flex items-center justify-between rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 cursor-pointer">
+                <span class="font-semibold text-slate-700">در تمدید کاربر</span>
+                <input id="pkgForRenew" type="checkbox" checked class="w-4 h-4 accent-emerald-600 rounded" />
+              </label>
+            </div>
+            <button type="button" onclick="addPresetPackage()" class="mp-btn-primary w-full rounded-xl py-2.5 text-xs font-bold text-white">
+              + افزودن بسته آماده
+            </button>
+          </div>
+        </div>
+
+        <!-- Saved Preset Packages List -->
+        <div class="soft-card rounded-[24px] p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold text-slate-900">بسته‌های تعریف‌شده شما</h3>
+            <span id="pkgCountBadge" class="rounded-lg bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700 tabular-nums">۴ بسته</span>
+          </div>
+          <div id="pkgListContainer" class="space-y-2"></div>
+        </div>
+
+        <!-- Quick Settings Shortcuts -->
+        <div class="soft-card rounded-[24px] p-3 space-y-1">
+          <button onclick="goPage('configs')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-slate-50 text-xs font-bold text-slate-700 transition">
+            <span>برند فروشگاه و ترتیب لینک‌های ساب</span>
+            <span class="text-slate-400">‹</span>
+          </button>
+          <button onclick="openQuickStart()" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-indigo-50 text-xs font-bold text-indigo-700 transition">
+            <span>آموزش و راه‌اندازی سریع پنل</span>
+            <span class="text-indigo-400">‹</span>
+          </button>
         </div>
       </div>
 
@@ -1156,12 +1270,13 @@
         <span class="text-[10.5px] font-medium">کانفینگ‌ها</span>
       </button>
 
-      <button onclick="goPage('support')" data-nav="support" class="nav-btn relative flex flex-col items-center gap-1 py-1 text-slate-400">
+      <button onclick="goPage('settings')" data-nav="settings" class="nav-btn relative flex flex-col items-center gap-1 py-1 text-slate-400">
         <span class="nav-ind hidden absolute -top-2 w-6 h-1 rounded-full bg-indigo-600"></span>
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 9.75a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375m-13.5 3.01c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.184-4.183a1.14 1.14 0 01.778-.332 48.294 48.294 0 005.83-.498c1.585-.233 2.708-1.626 2.708-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
         </svg>
-        <span class="text-[11px] font-medium">پشتیبانی</span>
+        <span class="text-[10.5px] font-medium">تنظیمات</span>
       </button>
     </nav>
 
@@ -1294,12 +1409,7 @@
           <!-- 1-Tap Plan Presets -->
           <div class="space-y-1.5">
             <label class="block text-[11px] font-bold text-slate-600">پکیج آماده (۱ کلیک)</label>
-            <div class="grid grid-cols-4 gap-1.5 text-[10.5px] font-bold tabular-nums">
-              <button type="button" onclick="applyCreatePreset(20, 30)" class="rounded-xl border border-slate-200 bg-[#F8FAFC] hover:border-indigo-300 hover:bg-indigo-50 py-2 text-slate-700 transition">۲۰G • ۳۰روز</button>
-              <button type="button" onclick="applyCreatePreset(50, 30)" class="rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 py-2 transition">۵۰G • ۳۰روز</button>
-              <button type="button" onclick="applyCreatePreset(100, 30)" class="rounded-xl border border-slate-200 bg-[#F8FAFC] hover:border-indigo-300 hover:bg-indigo-50 py-2 text-slate-700 transition">۱۰۰G • ۳۰روز</button>
-              <button type="button" onclick="applyCreatePreset(100, 90)" class="rounded-xl border border-slate-200 bg-[#F8FAFC] hover:border-indigo-300 hover:bg-indigo-50 py-2 text-slate-700 transition">۱۰۰G • ۳ماه</button>
-            </div>
+            <div id="cuPresetsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[10.5px] font-bold tabular-nums"></div>
           </div>
 
           <!-- Traffic & Days -->
@@ -1401,14 +1511,7 @@
         </div>
 
         <!-- Quick Presets -->
-        <div class="grid grid-cols-3 gap-1.5 text-[10.5px] font-bold tabular-nums">
-          <button type="button" onclick="applyRenewPreset(30, 30)" class="rounded-xl border border-indigo-200 bg-indigo-50/70 py-2.5 text-indigo-700 hover:bg-indigo-100 transition">+۳۰ روز / +۳۰G</button>
-          <button type="button" onclick="applyRenewPreset(30, 50)" class="rounded-xl border border-indigo-200 bg-indigo-50/70 py-2.5 text-indigo-700 hover:bg-indigo-100 transition">+۳۰ روز / +۵۰G</button>
-          <button type="button" onclick="applyRenewPreset(30, 100)" class="rounded-xl border border-indigo-200 bg-indigo-50/70 py-2.5 text-indigo-700 hover:bg-indigo-100 transition">+۳۰ روز / +۱۰۰G</button>
-          <button type="button" onclick="applyRenewPreset(0, 20)" class="rounded-xl border border-emerald-200 bg-emerald-50/70 py-2 text-emerald-700 hover:bg-emerald-100 transition">فقط +۲۰ گیگ</button>
-          <button type="button" onclick="applyRenewPreset(30, 0)" class="rounded-xl border border-sky-200 bg-sky-50/70 py-2 text-sky-700 hover:bg-sky-100 transition">فقط +۳۰ روز</button>
-          <button type="button" onclick="resetUserTrafficFromRenew()" class="rounded-xl border border-amber-200 bg-amber-50/80 py-2 text-amber-700 hover:bg-amber-100 transition">ریست مصرف</button>
-        </div>
+        <div id="ruPresetsGrid" class="grid grid-cols-3 gap-1.5 text-[10.5px] font-bold tabular-nums"></div>
 
         <div class="grid grid-cols-2 gap-2.5">
           <div>
@@ -1592,6 +1695,7 @@
       wallet: 'کیف پول و تراکنش‌ها',
       configs: 'ویرایش لینک‌ها',
       account: 'حساب من',
+      settings: 'تنظیمات و بسته‌های آماده',
       sub: 'صفحه اشتراک کاربر',
       auth: 'ورود و درخواست نمایندگی',
       quickstart: 'راه‌اندازی سریع پنل',
@@ -2085,6 +2189,61 @@
       }
     }
 
+    let mpPackages = [
+      { id: 'pkg1', title: 'اقتصادی ماهانه', gb: 20, days: 30, forCreate: true, forRenew: true },
+      { id: 'pkg2', title: 'نقره‌ای ماهانه', gb: 50, days: 30, forCreate: true, forRenew: true },
+      { id: 'pkg3', title: 'طلایی ماهانه', gb: 100, days: 30, forCreate: true, forRenew: true },
+      { id: 'pkg4', title: 'سه‌ماهه ویژه', gb: 100, days: 90, forCreate: true, forRenew: true },
+      { id: 'pkg5', title: 'حجم اضافه ۲۰ گیگ', gb: 20, days: 0, forCreate: false, forRenew: true },
+    ];
+
+    function renderPresetPackages() {
+      const box = document.getElementById('pkgListContainer');
+      const badge = document.getElementById('pkgCountBadge');
+      if (!box) return;
+      if (badge) badge.textContent = `${toFaDigits(mpPackages.length)} بسته`;
+      box.innerHTML = mpPackages.map((pkg) => `
+        <div class="rounded-2xl border border-slate-200 bg-[#F8FAFC] p-3 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-slate-800 truncate">${pkg.title}</div>
+            <div class="flex flex-wrap items-center gap-1.5 mt-1 text-[10px] tabular-nums">
+              <span class="rounded-md bg-indigo-50 px-1.5 py-0.5 font-bold text-indigo-700">${toFaDigits(pkg.gb)} گیگ</span>
+              <span class="rounded-md bg-sky-50 px-1.5 py-0.5 font-bold text-sky-700">${toFaDigits(pkg.days)} روز</span>
+              ${pkg.forCreate ? `<span class="rounded-md bg-emerald-50 px-1.5 py-0.5 font-semibold text-emerald-700">خرید</span>` : ''}
+              ${pkg.forRenew ? `<span class="rounded-md bg-amber-50 px-1.5 py-0.5 font-semibold text-amber-700">تمدید</span>` : ''}
+            </div>
+          </div>
+          <button type="button" onclick="deletePresetPackage('${pkg.id}')" class="rounded-xl bg-rose-50 hover:bg-rose-100 px-2.5 py-1.5 text-[10.5px] font-bold text-rose-600 shrink-0 transition">حذف</button>
+        </div>
+      `).join('') || `<div class="text-center text-xs text-slate-400 py-4">هنوز بسته‌ای تعریف نشده است</div>`;
+    }
+
+    function addPresetPackage() {
+      const title = document.getElementById('pkgTitleInput').value.trim();
+      const gb = Math.max(0, Number(document.getElementById('pkgGbInput').value) || 0);
+      const days = Math.max(0, Number(document.getElementById('pkgDaysInput').value) || 0);
+      const forCreate = document.getElementById('pkgForCreate').checked;
+      const forRenew = document.getElementById('pkgForRenew').checked;
+      if (!title) {
+        showMpToast('لطفاً عنوان بسته را وارد کنید');
+        return;
+      }
+      if (gb === 0 && days === 0) {
+        showMpToast('حداقل حجم یا مدت باید بیشتر از صفر باشد');
+        return;
+      }
+      mpPackages.unshift({ id: 'pkg-' + Date.now(), title, gb, days, forCreate, forRenew });
+      document.getElementById('pkgTitleInput').value = '';
+      renderPresetPackages();
+      showMpToast(`بسته «${title}» اضافه شد`);
+    }
+
+    function deletePresetPackage(id) {
+      mpPackages = mpPackages.filter((p) => p.id !== id);
+      renderPresetPackages();
+      showMpToast('بسته حذف شد');
+    }
+
     function openCreateUser() {
       document.getElementById('cuUsername').value = '';
       document.getElementById('cuNote').value = '';
@@ -2094,6 +2253,15 @@
       sel.innerHTML = mpGroups.map((g, idx) => {
         return `<option value="${g.id}">${toFaDigits(idx + 1)}- ${g.name} (${toFaDigits(g.supplierIds.length)} پنل)</option>`;
       }).join('');
+      const cuGrid = document.getElementById('cuPresetsGrid');
+      if (cuGrid) {
+        const createPkgs = mpPackages.filter((p) => p.forCreate && p.gb > 0 && p.days > 0);
+        cuGrid.innerHTML = createPkgs.map((p) => `
+          <button type="button" onclick="applyCreatePreset(${p.gb}, ${p.days})" class="rounded-xl border border-slate-200 bg-[#F8FAFC] hover:border-indigo-300 hover:bg-indigo-50 py-2 px-1.5 text-slate-700 transition truncate" title="${p.title}">
+            ${toFaDigits(p.gb)}G • ${toFaDigits(p.days)}روز
+          </button>
+        `).join('');
+      }
       updateCreateUserEstimate();
       document.getElementById('createUserSheet').classList.remove('hidden');
     }
@@ -2317,6 +2485,18 @@
       document.getElementById('ruTitle').textContent = u.username;
       document.getElementById('ruDays').value = 30;
       document.getElementById('ruTraffic').value = 50;
+      const ruGrid = document.getElementById('ruPresetsGrid');
+      if (ruGrid) {
+        const renewPkgs = mpPackages.filter((p) => p.forRenew);
+        ruGrid.innerHTML = renewPkgs.map((p) => {
+          const label = p.days > 0 && p.gb > 0
+            ? `+${toFaDigits(p.days)} روز / +${toFaDigits(p.gb)}G`
+            : p.gb > 0
+            ? `فقط +${toFaDigits(p.gb)} گیگ`
+            : `فقط +${toFaDigits(p.days)} روز`;
+          return `<button type="button" onclick="applyRenewPreset(${p.days}, ${p.gb})" class="rounded-xl border border-indigo-200 bg-indigo-50/70 py-2 px-1 text-indigo-700 hover:bg-indigo-100 transition truncate" title="${p.title}">${label}</button>`;
+        }).join('') + `<button type="button" onclick="resetUserTrafficFromRenew()" class="rounded-xl border border-amber-200 bg-amber-50/80 py-2 px-1 text-amber-700 hover:bg-amber-100 transition">ریست مصرف</button>`;
+      }
       updateRenewPreview();
       document.getElementById('renewUserSheet').classList.remove('hidden');
     }
@@ -3123,6 +3303,7 @@
     renderEditLinks();
     renderSupportTickets();
     renderUsers();
+    renderPresetPackages();
   </script>
 </body>
 </html>
