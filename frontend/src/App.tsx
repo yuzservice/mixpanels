@@ -1527,21 +1527,21 @@ export default function App() {
             </div>
 
             {/* 3. Pro Search + Sort + Spin Refresh + Status-Dot Filter Pills */}
-            <div className="soft-card mp-stagger rounded-[22px] p-2.5 space-y-2.5" style={{ animationDelay: '0.08s' }}>
+            <div className="soft-card mp-stagger rounded-[20px] p-2.5 space-y-2" style={{ animationDelay: '0.08s' }}>
               <div className="flex items-center gap-1.5">
                 <div className="relative flex-1 min-w-0">
-                  <Search className="pointer-events-none absolute right-3 top-2.5 h-4 w-4 text-slate-400" />
+                  <Search className="pointer-events-none absolute right-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
                   <input
                     placeholder="جستجوی کاربر یا یادداشت..."
                     value={userSearch}
                     onChange={(e) => setUserSearch(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200/80 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 py-2 pr-9 pl-7 text-xs text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none transition"
+                    className="w-full h-8 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 pr-8 pl-7 text-[11px] text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none transition"
                   />
                   {userSearch && (
                     <button
                       type="button"
                       onClick={() => setUserSearch('')}
-                      className="absolute left-2 top-2 w-5 h-5 rounded-full bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 text-slate-600 dark:text-slate-300 text-[10px] flex items-center justify-center"
+                      className="absolute left-1.5 top-1.5 w-5 h-5 rounded-full bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 text-slate-600 dark:text-slate-300 text-[10px] flex items-center justify-center"
                     >
                       ✕
                     </button>
@@ -1550,7 +1550,7 @@ export default function App() {
                 <select
                   value={userSort}
                   onChange={(e) => setUserSort(e.target.value as typeof userSort)}
-                  className="rounded-xl border border-slate-200/80 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2 py-2 text-[10.5px] font-bold text-slate-600 dark:text-slate-200 focus:border-indigo-500 focus:outline-none shrink-0"
+                  className="h-8 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2 text-[10.5px] font-bold text-slate-600 dark:text-slate-200 focus:border-indigo-500 focus:outline-none shrink-0"
                 >
                   <option value="newest">جدیدترین</option>
                   <option value="low_gb">کمترین حجم</option>
@@ -1564,9 +1564,9 @@ export default function App() {
                     refreshUsersAndWallet().finally(() => setTimeout(() => setRefreshingUsers(false), 500));
                   }}
                   title="به‌روزرسانی"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-slate-600 dark:text-slate-300 hover:bg-indigo-50 hover:text-indigo-600 active:scale-90 transition"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-slate-600 dark:text-slate-300 hover:bg-indigo-50 hover:text-indigo-600 active:scale-90 transition"
                 >
-                  <RefreshCw className={`h-4 w-4 ${refreshingUsers ? 'animate-spin' : ''}`} />
+                  <RefreshCw className={`h-3.5 w-3.5 ${refreshingUsers ? 'animate-spin' : ''}`} />
                 </button>
               </div>
               <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
