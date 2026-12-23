@@ -2894,21 +2894,11 @@ export default function App() {
         </div>
       )}
 
-      {renewUser && (() => {
-        const curRemainGB = renewUser.data_limit_bytes > 0
-          ? Math.max(0, (renewUser.data_limit_bytes - (renewResetTraffic ? 0 : renewUser.used_bytes)) / (1024 * 1024 * 1024))
-          : null;
-        const curDaysLeft = renewUser.expire_at
-          ? Math.max(0, Math.ceil((new Date(renewUser.expire_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
-          : 0;
-        const addGbNum = Math.max(0, Number(renewAddGB) || 0);
-        const addDaysNum = Math.max(0, Number(renewDays) || 0);
-        const nextDays = curDaysLeft + addDaysNum;
-        return (
-          <div
-            onClick={() => setRenewUser(null)}
-            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4 backdrop-blur-xs"
-          >
+      {renewUser && (
+        <div
+          onClick={() => setRenewUser(null)}
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4 backdrop-blur-xs"
+        >
             <form onClick={(e) => e.stopPropagation()} onSubmit={handleRenewSubmit} className="w-full max-w-md space-y-3.5 rounded-t-[28px] sm:rounded-[26px] border border-slate-700 bg-slate-900 p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
               <div className="w-10 h-1 bg-slate-700 rounded-full mx-auto sm:hidden" />
               <div className="flex items-center justify-between">
@@ -2924,34 +2914,6 @@ export default function App() {
                 <button type="button" onClick={() => setRenewUser(null)} className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-xs">
                   <X className="h-4 w-4" />
                 </button>
-              </div>
-
-              {/* Current vs After Summary */}
-              <div className="rounded-2xl border border-emerald-500/25 bg-emerald-950/25 p-3 grid grid-cols-2 gap-2 text-[11px] tabular-nums">
-                <div className="rounded-xl bg-slate-950/80 px-3 py-2">
-                  <div className="text-[10px] text-slate-400">وضعیت فعلی</div>
-                  <div className="font-bold text-slate-200 mt-0.5">
-                    {curRemainGB !== null ? `${toFaDigits(curRemainGB.toFixed(1))} گیگ` : 'نامحدود'} • {toFaDigits(curDaysLeft)} روز
-                  </div>
-                </div>
-                <div className="rounded-xl bg-slate-950 px-3 py-2 border border-emerald-500/40">
-                  <div className="text-[10px] text-emerald-400 font-semibold">
-                    {renewReserve ? 'بسته رزرو (بعد از اتمام فعلی)' : 'پس از تمدید'}
-                  </div>
-                  <div className="font-extrabold text-emerald-300 mt-0.5">
-                    {renewReserve ? (
-                      <>
-                        {addGbNum > 0 ? `${toFaDigits(addGbNum)} گیگ` : 'حجم فعلی'} •{' '}
-                        {renewOnHold && addDaysNum > 0 ? `از اولین اتصال (${toFaDigits(addDaysNum)} روز)` : `${toFaDigits(addDaysNum)} روز`}
-                      </>
-                    ) : (
-                      <>
-                        {curRemainGB !== null ? `${toFaDigits((curRemainGB + addGbNum).toFixed(1))} گیگ` : 'نامحدود'} •{' '}
-                        {renewOnHold && addDaysNum > 0 ? `از اولین اتصال (${toFaDigits(addDaysNum)} روز)` : `${toFaDigits(nextDays)} روز`}
-                      </>
-                    )}
-                  </div>
-                </div>
               </div>
 
               {/* Quick Presets */}
@@ -3014,8 +2976,7 @@ export default function App() {
               </button>
             </form>
           </div>
-        );
-      })()}
+      )}
 
       {editingUser && (
         <div
