@@ -168,7 +168,7 @@ export default function App() {
   const [splashDone, setSplashDone] = useState(false);
 
   useEffect(() => {
-    const t = setTimeout(() => setSplashDone(true), 1500);
+    const t = setTimeout(() => setSplashDone(true), 2000);
     return () => clearTimeout(t);
   }, []);
   const [presetPackages, setPresetPackages] = useState<PresetPackage[]>(() => loadPresetPackages());
@@ -720,9 +720,17 @@ export default function App() {
             </div>
           </div>
 
-          <div className="text-center space-y-1">
-            <div className="text-lg font-extrabold tracking-tight text-white">MixPanels</div>
-            <div className="h-1 w-28 overflow-hidden rounded-full bg-slate-800 mx-auto">
+          <div className="text-center space-y-2">
+            <div
+              dir="ltr"
+              className="bg-gradient-to-r from-indigo-300 via-white to-cyan-300 bg-clip-text text-transparent text-2xl font-black tracking-[0.14em] uppercase drop-shadow-[0_2px_12px_rgba(56,189,248,0.35)]"
+            >
+              MixPanels
+            </div>
+            <p className="text-[11px] font-medium text-sky-100/80">
+              بهترین پنل‌های ایران در یک پنل، صددرصد تحت کنترل تو
+            </p>
+            <div className="h-1 w-32 overflow-hidden rounded-full bg-slate-800/90 mx-auto pt-0">
               <div className="mp-splash-bar h-full w-1/2 rounded-full bg-gradient-to-l from-indigo-500 via-sky-400 to-cyan-300" />
             </div>
           </div>
