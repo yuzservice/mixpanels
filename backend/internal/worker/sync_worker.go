@@ -55,26 +55,5 @@ func (w *SyncWorker) Start(ctx context.Context) {
 }
 
 func (w *SyncWorker) runOnce(ctx context.Context) {
-	rows, err := w.pool.Query(ctx, `SELECT id FROM sub_users WHERE status = 'active'`)
-	if err != nil {
-		log.Printf("[worker] query active users error: %v", err)
-		return
-	}
-	var ids []string
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err == nil {
-			ids = append(ids, id)
-		}
-	}
-	rows.Close()
-
-	for _, id := range ids {
-		if ctx.Err() != nil {
-			return
-		}
-		if _, err := w.syncSvc.SyncUserTraffic(ctx, id); err != nil {
-			log.Printf("[worker] sync user %s error: %v", id, err)
-		}
-	}
+	w.syncSvc.SyncAllPanelsTraffic(ctx)
 }

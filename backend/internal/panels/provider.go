@@ -64,6 +64,7 @@ type PanelProvider interface {
 	UpdateUser(ctx context.Context, req UpdateUserRequest) (*PanelUserResult, error)
 	DeleteUser(ctx context.Context, remoteUserID string, inboundID int) error
 	GetUser(ctx context.Context, remoteUserID string, inboundID int) (*PanelUserResult, error)
+	ListAllUsers(ctx context.Context) ([]PanelUserResult, error)
 	SetUserEnabled(ctx context.Context, remoteUserID string, inboundID int, enabled bool) error
 	GetSubscriptionConfigs(ctx context.Context, subURL string, remoteUserID string) ([]string, error)
 }

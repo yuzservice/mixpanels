@@ -359,6 +359,50 @@ func (x *XUIAdapter) GetUser(ctx context.Context, remoteUserID string, inboundID
 	}, nil
 }
 
+// ListAllUsers fetches traffic for all clients across all inbounds in a single HTTP request.
+func (x *XUIAdapter) ListAllUsers(ctx context.Context) ([]PanelUserResult, error) {
+	data, err := x.doJSON(ctx, http.MethodGet, "/panel/api/inbounds/list", nil)
+	if err != nil {
+		return nil, err
+	}
+	var res struct {
+		Success bool   `json:"success"`
+		Msg     string `json:"msg"`
+		Obj     []struct {
+			ID          int `json:"id"`
+			ClientStats []struct {
+				Email  string `json:"email"`
+				Up     int64  `json:"up"`
+				Down   int64  `json:"down"`
+				Total  int64  `json:"total"`
+				Enable bool   `json:"enable"`
+			} `json:"clientStats"`
+		} `json:"obj"`
+	}
+	if err := json.Unmarshal(data, &res); err != nil {
+		return nil, err
+	}
+	if !res.Success {
+		return nil, fmt.Errorf("3x-ui list users: %s", res.Msg)
+	}
+	var out []PanelUserResult
+	for _, inb := range res.Obj {
+		for _, cs := range inb.ClientStats {
+			if strings.TrimSpace(cs.Email) == "" {
+				continue
+			}
+			out = append(out, PanelUserResult{
+				RemoteUserID: cs.Email,
+				InboundID:    inb.ID,
+				UsedBytes:    cs.Up + cs.Down,
+				LimitBytes:   cs.Total,
+				Status:       statusFromBool(cs.Enable),
+			})
+		}
+	}
+	return out, nil
+}
+
 func (x *XUIAdapter) SetUserEnabled(ctx context.Context, remoteUserID string, inboundID int, enabled bool) error {
 	cur, err := x.GetUser(ctx, remoteUserID, inboundID)
 	if err != nil {

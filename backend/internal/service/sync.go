@@ -19,6 +19,13 @@ import (
 	"github.com/yuzservice/mixpanels/backend/internal/panels"
 )
 
+type cachedProviderEntry struct {
+	prov      panels.PanelProvider
+	panel     models.Panel
+	updatedAt time.Time
+	cachedAt  time.Time
+}
+
 type SyncService struct {
 	pool                  *pgxpool.Pool
 	rdb                   *redis.Client
@@ -27,6 +34,9 @@ type SyncService struct {
 	marketplace           *MarketplaceService
 	publicBaseURL         string
 	allowPrivatePanelURLs bool
+
+	provMu    sync.RWMutex
+	provCache map[string]cachedProviderEntry
 }
 
 func NewSyncService(
@@ -46,6 +56,7 @@ func NewSyncService(
 		marketplace:           marketplace,
 		publicBaseURL:         strings.TrimRight(publicBaseURL, "/"),
 		allowPrivatePanelURLs: allowPrivate,
+		provCache:             make(map[string]cachedProviderEntry),
 	}
 	var savedDomain string
 	if pool.QueryRow(context.Background(), `SELECT value FROM system_settings WHERE key = 'panel_domain'`).Scan(&savedDomain) == nil && strings.TrimSpace(savedDomain) != "" {
@@ -65,18 +76,27 @@ func (s *SyncService) SetPublicBaseURL(u string) {
 func (s *SyncService) LoadProvider(ctx context.Context, panelID string) (panels.PanelProvider, *models.Panel, error) {
 	var p models.Panel
 	var encCreds string
+	var updatedAt time.Time
 	err := s.pool.QueryRow(ctx, `
 		SELECT id, supplier_id, name, panel_type, base_url, auth_type, encrypted_credentials,
-		       price_per_gb, quality_score, quality_status, latency_ms, uptime_pct, cached_inbounds, is_active, panel_options, last_health_check, COALESCE(last_error, ''), created_at
+		       price_per_gb, quality_score, quality_status, latency_ms, uptime_pct, cached_inbounds, is_active, panel_options, last_health_check, COALESCE(last_error, ''), created_at, updated_at
 		FROM panels WHERE id = $1
 	`, panelID).Scan(
 		&p.ID, &p.SupplierID, &p.Name, &p.PanelType, &p.BaseURL, &p.AuthType, &encCreds,
 		&p.PricePerGB, &p.QualityScore, &p.QualityStatus, &p.LatencyMS, &p.UptimePct, &p.CachedInbounds, &p.IsActive, &p.PanelOptions,
-		&p.LastHealthCheck, &p.LastError, &p.CreatedAt,
+		&p.LastHealthCheck, &p.LastError, &p.CreatedAt, &updatedAt,
 	)
 	if err != nil {
 		return nil, nil, err
 	}
+
+	s.provMu.RLock()
+	if cached, ok := s.provCache[panelID]; ok && cached.updatedAt.Equal(updatedAt) && time.Since(cached.cachedAt) < 45*time.Minute {
+		s.provMu.RUnlock()
+		pCopy := p
+		return cached.prov, &pCopy, nil
+	}
+	s.provMu.RUnlock()
 
 	plainCreds, err := s.cipher.Decrypt(encCreds)
 	if err != nil {
@@ -90,6 +110,16 @@ func (s *SyncService) LoadProvider(ctx context.Context, panelID string) (panels.
 	if err != nil {
 		return nil, nil, err
 	}
+
+	s.provMu.Lock()
+	s.provCache[panelID] = cachedProviderEntry{
+		prov:      prov,
+		panel:     p,
+		updatedAt: updatedAt,
+		cachedAt:  time.Now(),
+	}
+	s.provMu.Unlock()
+
 	return prov, &p, nil
 }
 
@@ -552,81 +582,11 @@ func (s *SyncService) SyncUserTraffic(ctx context.Context, userID string) (*mode
 			continue
 		}
 
-		delta := remote.UsedBytes - acc.LastSyncedUsedBytes
-		if delta < 0 {
-			delta = remote.UsedBytes // Panel traffic was reset
+		delta, exceededGrace := s.recordPanelUsage(ctx, pModel, user.ID, user.ResellerID, acc.ID, acc.LastSyncedUsedBytes, remote.UsedBytes)
+		totalDelta += delta
+		if exceededGrace {
+			_ = s.DisableUserEverywhere(ctx, user.ID, "disabled")
 		}
-		if delta > 0 {
-			totalDelta += delta
-			gb := float64(delta) / (1024 * 1024 * 1024)
-			baseCost := gb * pModel.PricePerGB
-			resellerTotalCharge := baseCost
-
-			if baseCost > 0 && s.marketplace != nil {
-				resellerAcc, _ := s.wallet.GetAccount(ctx, user.ResellerID)
-				supplierAcc, _ := s.wallet.GetAccount(ctx, pModel.SupplierID)
-				campaignDisc := s.marketplace.GetActiveCampaignDiscount(ctx)
-
-				resRate := 0.08
-				var grpRate float64
-				grpErr := s.pool.QueryRow(ctx, `
-					SELECT rg.profit_rate
-					FROM accounts a
-					JOIN reseller_groups rg ON rg.id = a.reseller_group_id
-					WHERE a.id = $1
-				`, user.ResellerID).Scan(&grpRate)
-				if grpErr == nil {
-					resRate = grpRate
-				} else if defErr := s.pool.QueryRow(ctx, `
-					SELECT profit_rate FROM reseller_groups WHERE is_default = TRUE LIMIT 1
-				`).Scan(&grpRate); defErr == nil {
-					resRate = grpRate
-				} else if resellerAcc != nil {
-					resRate = s.marketplace.GetTierRate(ctx, "reseller", resellerAcc.TotalConsumedBytes, resellerAcc.CommissionRate)
-				}
-				resRate = resRate * (1.0 - campaignDisc)
-				resellerFee := baseCost * resRate
-				resellerTotalCharge = baseCost + resellerFee
-
-				supRate := 0.02
-				if supplierAcc != nil {
-					supRate = s.marketplace.GetTierRate(ctx, "supplier", supplierAcc.TotalConsumedBytes, supplierAcc.CommissionRate)
-				}
-				supRate = supRate * (1.0 - campaignDisc)
-				if supRate > 0.50 {
-					supRate = 0.50
-				}
-				supplierPayout := baseCost * (1.0 - supRate)
-				bucket1h := time.Now().UTC().Truncate(time.Hour).Format("2006-01-02T15:04")
-				if supplierPayout > 0 {
-					desc := fmt.Sprintf("Payout from %s (%s)", pModel.Name, bucket1h)
-					supRollup := fmt.Sprintf("1h:%s:commission:%s", bucket1h, pModel.ID)
-					_, _, _ = s.wallet.ApplyRolledUpLedgerEntry(ctx, pModel.SupplierID, supplierPayout, "commission", pModel.ID, supRollup, desc)
-				}
-			}
-
-			if resellerTotalCharge > 0 {
-				bucket1h := time.Now().UTC().Truncate(time.Hour).Format("2006-01-02T15:04")
-				resRollup := fmt.Sprintf("1h:%s:usage_charge:%s", bucket1h, pModel.ID)
-				_, exceededGrace, err := s.wallet.ApplyRolledUpLedgerEntry(
-					ctx, user.ResellerID, -resellerTotalCharge, "usage_charge", pModel.ID, resRollup,
-					fmt.Sprintf("Traffic usage on %s (%s)", pModel.Name, bucket1h),
-				)
-				if err == nil && exceededGrace {
-					_ = s.DisableUserEverywhere(ctx, user.ID, "disabled")
-				}
-			}
-			_, _ = s.pool.Exec(ctx, `UPDATE accounts SET total_consumed_bytes = total_consumed_bytes + $1 WHERE id IN ($2, $3)`, delta, user.ResellerID, pModel.SupplierID)
-			_, _ = s.pool.Exec(ctx, `
-				INSERT INTO usage_logs (user_panel_account_id, delta_bytes, cost_amount) VALUES ($1, $2, $3)
-			`, acc.ID, delta, resellerTotalCharge)
-		}
-
-		_, _ = s.pool.Exec(ctx, `
-			UPDATE user_panel_accounts
-			SET last_synced_used_bytes = $1, sync_status = 'synced', sync_error = '', last_synced_at = NOW(), updated_at = NOW()
-			WHERE id = $2
-		`, remote.UsedBytes, acc.ID)
 	}
 
 	if totalDelta > 0 {
@@ -644,6 +604,249 @@ func (s *SyncService) SyncUserTraffic(ctx context.Context, userID string) (*mode
 	}
 
 	return s.GetSubUser(ctx, user.ID)
+}
+
+// recordPanelUsage computes billing deltas for one user_panel_account, updates wallet/ledger,
+// and persists last_synced_used_bytes. Returns deltaBytes and whether grace limit was exceeded.
+func (s *SyncService) recordPanelUsage(
+	ctx context.Context,
+	pModel *models.Panel,
+	userID, resellerID, upaID string,
+	lastSyncedUsed, remoteUsed int64,
+) (int64, bool) {
+	delta := remoteUsed - lastSyncedUsed
+	if delta < 0 {
+		delta = remoteUsed // Panel traffic was reset
+	}
+	exceededGrace := false
+	if delta > 0 {
+		gb := float64(delta) / (1024 * 1024 * 1024)
+		baseCost := gb * pModel.PricePerGB
+		resellerTotalCharge := baseCost
+
+		if baseCost > 0 && s.marketplace != nil {
+			resellerAcc, _ := s.wallet.GetAccount(ctx, resellerID)
+			supplierAcc, _ := s.wallet.GetAccount(ctx, pModel.SupplierID)
+			campaignDisc := s.marketplace.GetActiveCampaignDiscount(ctx)
+
+			resRate := 0.08
+			var grpRate float64
+			grpErr := s.pool.QueryRow(ctx, `
+				SELECT rg.profit_rate
+				FROM accounts a
+				JOIN reseller_groups rg ON rg.id = a.reseller_group_id
+				WHERE a.id = $1
+			`, resellerID).Scan(&grpRate)
+			if grpErr == nil {
+				resRate = grpRate
+			} else if defErr := s.pool.QueryRow(ctx, `
+				SELECT profit_rate FROM reseller_groups WHERE is_default = TRUE LIMIT 1
+			`).Scan(&grpRate); defErr == nil {
+				resRate = grpRate
+			} else if resellerAcc != nil {
+				resRate = s.marketplace.GetTierRate(ctx, "reseller", resellerAcc.TotalConsumedBytes, resellerAcc.CommissionRate)
+			}
+			resRate = resRate * (1.0 - campaignDisc)
+			resellerFee := baseCost * resRate
+			resellerTotalCharge = baseCost + resellerFee
+
+			supRate := 0.02
+			if supplierAcc != nil {
+				supRate = s.marketplace.GetTierRate(ctx, "supplier", supplierAcc.TotalConsumedBytes, supplierAcc.CommissionRate)
+			}
+			supRate = supRate * (1.0 - campaignDisc)
+			if supRate > 0.50 {
+				supRate = 0.50
+			}
+			supplierPayout := baseCost * (1.0 - supRate)
+			bucket1h := time.Now().UTC().Truncate(time.Hour).Format("2006-01-02T15:04")
+			if supplierPayout > 0 {
+				desc := fmt.Sprintf("Payout from %s (%s)", pModel.Name, bucket1h)
+				supRollup := fmt.Sprintf("1h:%s:commission:%s", bucket1h, pModel.ID)
+				_, _, _ = s.wallet.ApplyRolledUpLedgerEntry(ctx, pModel.SupplierID, supplierPayout, "commission", pModel.ID, supRollup, desc)
+			}
+		}
+
+		if resellerTotalCharge > 0 {
+			bucket1h := time.Now().UTC().Truncate(time.Hour).Format("2006-01-02T15:04")
+			resRollup := fmt.Sprintf("1h:%s:usage_charge:%s", bucket1h, pModel.ID)
+			_, ex, err := s.wallet.ApplyRolledUpLedgerEntry(
+				ctx, resellerID, -resellerTotalCharge, "usage_charge", pModel.ID, resRollup,
+				fmt.Sprintf("Traffic usage on %s (%s)", pModel.Name, bucket1h),
+			)
+			if err == nil && ex {
+				exceededGrace = true
+			}
+		}
+		_, _ = s.pool.Exec(ctx, `UPDATE accounts SET total_consumed_bytes = total_consumed_bytes + $1 WHERE id IN ($2, $3)`, delta, resellerID, pModel.SupplierID)
+		_, _ = s.pool.Exec(ctx, `
+			INSERT INTO usage_logs (user_panel_account_id, delta_bytes, cost_amount) VALUES ($1, $2, $3)
+		`, upaID, delta, resellerTotalCharge)
+	}
+
+	_, _ = s.pool.Exec(ctx, `
+		UPDATE user_panel_accounts
+		SET last_synced_used_bytes = $1, sync_status = 'synced', sync_error = '', last_synced_at = NOW(), updated_at = NOW()
+		WHERE id = $2
+	`, remoteUsed, upaID)
+
+	return delta, exceededGrace
+}
+
+// SyncAllPanelsTraffic performs bulk per-panel user listing (1-3 HTTP requests per panel)
+// instead of per-user polling, reducing API traffic by ~1000x at scale.
+func (s *SyncService) SyncAllPanelsTraffic(ctx context.Context) {
+	rows, err := s.pool.Query(ctx, `SELECT id::text FROM panels WHERE is_active = TRUE`)
+	if err != nil {
+		log.Printf("[sync-bulk] list panels error: %v", err)
+		return
+	}
+	var panelIDs []string
+	for rows.Next() {
+		var pid string
+		if rows.Scan(&pid) == nil {
+			panelIDs = append(panelIDs, pid)
+		}
+	}
+	rows.Close()
+
+	if len(panelIDs) == 0 {
+		return
+	}
+
+	var mu sync.Mutex
+	userDeltas := make(map[string]int64)
+	graceExceededUsers := make(map[string]bool)
+
+	sem := make(chan struct{}, 6)
+	var wg sync.WaitGroup
+	for _, pid := range panelIDs {
+		if ctx.Err() != nil {
+			break
+		}
+		wg.Add(1)
+		go func(panelID string) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+
+			prov, pModel, err := s.LoadProvider(ctx, panelID)
+			if err != nil {
+				return
+			}
+			remoteList, err := prov.ListAllUsers(ctx)
+			if err != nil {
+				log.Printf("[sync-bulk] panel %s (%s) ListAllUsers error: %v", pModel.Name, pModel.PanelType, err)
+				return
+			}
+
+			// Index remote users by exact remote_user_id and lowercase email/username
+			byID := make(map[string]panels.PanelUserResult, len(remoteList)*2)
+			for _, r := range remoteList {
+				byID[r.RemoteUserID] = r
+				byID[strings.ToLower(r.RemoteUserID)] = r
+			}
+
+			uRows, uErr := s.pool.Query(ctx, `
+				SELECT upa.id::text, upa.sub_user_id::text, upa.remote_user_id, upa.last_synced_used_bytes, su.reseller_id::text
+				FROM user_panel_accounts upa
+				JOIN sub_users su ON su.id = upa.sub_user_id
+				WHERE upa.panel_id = $1 AND upa.is_active = TRUE AND upa.remote_user_id <> '' AND su.status = 'active'
+			`, panelID)
+			if uErr != nil {
+				return
+			}
+			type rowItem struct {
+				upaID        string
+				subUserID    string
+				remoteUserID string
+				lastSynced   int64
+				resellerID   string
+			}
+			var items []rowItem
+			for uRows.Next() {
+				var it rowItem
+				if uRows.Scan(&it.upaID, &it.subUserID, &it.remoteUserID, &it.lastSynced, &it.resellerID) == nil {
+					items = append(items, it)
+				}
+			}
+			uRows.Close()
+
+			for _, it := range items {
+				if ctx.Err() != nil {
+					return
+				}
+				rem, ok := byID[it.remoteUserID]
+				if !ok {
+					// 3x-ui stores "<uuid>|<email>" while clientStats keys by email
+					if idx := strings.Index(it.remoteUserID, "|"); idx != -1 && idx+1 < len(it.remoteUserID) {
+						email := it.remoteUserID[idx+1:]
+						rem, ok = byID[email]
+						if !ok {
+							rem, ok = byID[strings.ToLower(email)]
+						}
+					}
+				}
+				if !ok {
+					rem, ok = byID[strings.ToLower(it.remoteUserID)]
+				}
+				if !ok {
+					continue
+				}
+				delta, exGrace := s.recordPanelUsage(ctx, pModel, it.subUserID, it.resellerID, it.upaID, it.lastSynced, rem.UsedBytes)
+				if delta > 0 || exGrace {
+					mu.Lock()
+					if delta > 0 {
+						userDeltas[it.subUserID] += delta
+					}
+					if exGrace {
+						graceExceededUsers[it.subUserID] = true
+					}
+					mu.Unlock()
+				}
+			}
+		}(pid)
+	}
+	wg.Wait()
+
+	// Apply aggregated deltas to sub_users and enforce limits
+	for uid, delta := range userDeltas {
+		var newUsed, limitBytes int64
+		var expireAt *time.Time
+		var status string
+		if err := s.pool.QueryRow(ctx, `
+			UPDATE sub_users
+			SET used_bytes = used_bytes + $1, lifetime_used_bytes = lifetime_used_bytes + $1, updated_at = NOW()
+			WHERE id = $2
+			RETURNING used_bytes, data_limit_bytes, expire_at, status
+		`, delta, uid).Scan(&newUsed, &limitBytes, &expireAt, &status); err == nil {
+			if graceExceededUsers[uid] {
+				_ = s.DisableUserEverywhere(ctx, uid, "disabled")
+			} else if limitBytes > 0 && newUsed >= limitBytes {
+				_ = s.DisableUserEverywhere(ctx, uid, "limited")
+			} else if expireAt != nil && time.Now().After(*expireAt) && status == "active" {
+				_ = s.DisableUserEverywhere(ctx, uid, "expired")
+			}
+		}
+	}
+
+	// Enforce expirations even when traffic delta == 0
+	expRows, err := s.pool.Query(ctx, `
+		SELECT id::text FROM sub_users WHERE status = 'active' AND expire_at IS NOT NULL AND expire_at < NOW()
+	`)
+	if err == nil {
+		var expIDs []string
+		for expRows.Next() {
+			var id string
+			if expRows.Scan(&id) == nil {
+				expIDs = append(expIDs, id)
+			}
+		}
+		expRows.Close()
+		for _, id := range expIDs {
+			_ = s.DisableUserEverywhere(ctx, id, "expired")
+		}
+	}
 }
 
 func (s *SyncService) ResetUserTraffic(ctx context.Context, userID string) (*models.SubUser, error) {

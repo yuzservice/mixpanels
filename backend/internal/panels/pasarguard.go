@@ -341,6 +341,60 @@ func (p *PasarGuardAdapter) GetUser(ctx context.Context, remoteUserID string, _ 
 	return p.parseUserResponse(b)
 }
 
+// ListAllUsers paginates /api/users?offset=...&limit=500 to fetch all users in bulk.
+func (p *PasarGuardAdapter) ListAllUsers(ctx context.Context) ([]PanelUserResult, error) {
+	const limit = 500
+	var out []PanelUserResult
+	type pgUser struct {
+		Username    string `json:"username"`
+		UsedTraffic int64  `json:"used_traffic"`
+		DataLimit   int64  `json:"data_limit"`
+		Status      string `json:"status"`
+	}
+	for page := 0; page < 100; page++ {
+		offset := page * limit
+		b, err := p.doJSON(ctx, http.MethodGet, fmt.Sprintf("/api/users?offset=%d&limit=%d", offset, limit), nil)
+		if err != nil {
+			return nil, err
+		}
+		var batch []pgUser
+		var total int
+		var wrapped struct {
+			Users []pgUser `json:"users"`
+			Items []pgUser `json:"items"`
+			Total int      `json:"total"`
+		}
+		if json.Unmarshal(b, &wrapped) == nil && (len(wrapped.Users) > 0 || len(wrapped.Items) > 0 || wrapped.Total > 0) {
+			batch = wrapped.Users
+			if len(batch) == 0 {
+				batch = wrapped.Items
+			}
+			total = wrapped.Total
+		} else {
+			var direct []pgUser
+			if err := json.Unmarshal(b, &direct); err != nil {
+				return nil, err
+			}
+			batch = direct
+		}
+		for _, u := range batch {
+			if u.Username == "" {
+				continue
+			}
+			out = append(out, PanelUserResult{
+				RemoteUserID: u.Username,
+				UsedBytes:    u.UsedTraffic,
+				LimitBytes:   u.DataLimit,
+				Status:       u.Status,
+			})
+		}
+		if len(batch) < limit || (total > 0 && len(out) >= total) {
+			break
+		}
+	}
+	return out, nil
+}
+
 func (p *PasarGuardAdapter) SetUserEnabled(ctx context.Context, remoteUserID string, _ int, enabled bool) error {
 	status := "active"
 	if !enabled {

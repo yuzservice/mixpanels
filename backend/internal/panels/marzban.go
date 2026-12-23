@@ -231,6 +231,46 @@ func (m *MarzbanAdapter) GetUser(ctx context.Context, remoteUserID string, _ int
 	return m.parseUserResponse(b)
 }
 
+// ListAllUsers paginates /api/users?offset=...&limit=500 to fetch all users in bulk.
+func (m *MarzbanAdapter) ListAllUsers(ctx context.Context) ([]PanelUserResult, error) {
+	const limit = 500
+	var out []PanelUserResult
+	for page := 0; page < 100; page++ {
+		offset := page * limit
+		b, err := m.doJSON(ctx, http.MethodGet, fmt.Sprintf("/api/users?offset=%d&limit=%d", offset, limit), nil)
+		if err != nil {
+			return nil, err
+		}
+		var res struct {
+			Users []struct {
+				Username    string `json:"username"`
+				UsedTraffic int64  `json:"used_traffic"`
+				DataLimit   int64  `json:"data_limit"`
+				Status      string `json:"status"`
+			} `json:"users"`
+			Total int `json:"total"`
+		}
+		if err := json.Unmarshal(b, &res); err != nil {
+			return nil, err
+		}
+		for _, u := range res.Users {
+			if u.Username == "" {
+				continue
+			}
+			out = append(out, PanelUserResult{
+				RemoteUserID: u.Username,
+				UsedBytes:    u.UsedTraffic,
+				LimitBytes:   u.DataLimit,
+				Status:       u.Status,
+			})
+		}
+		if len(res.Users) < limit || (res.Total > 0 && len(out) >= res.Total) {
+			break
+		}
+	}
+	return out, nil
+}
+
 func (m *MarzbanAdapter) SetUserEnabled(ctx context.Context, remoteUserID string, _ int, enabled bool) error {
 	status := "active"
 	if !enabled {

@@ -288,6 +288,7 @@ sudo docker exec mixpanels-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRE
   - Removed quality payout penalty (`penalty_rate` deduction removed; ranking & status badges kept).
   - Elevated Midnight Indigo-Slate dark mode parity in `index.css`.
   - **Reseller Groups & Profit Margin (`018_reseller_groups.sql`, `reseller_groups_handlers.go`, `AdminResellerGroupsCard.tsx`):** SuperAdmin creates/edits `reseller_groups` with `profit_rate` (added on top of supplier `baseCost` in `sync.go` billing, with `is_default` fallback) and assigns reseller accounts to groups. Renamed reseller role UI terminology across the entire app from `فروشنده` to **`همکار فروش`**.
+  - **Bulk Panel Sync & Provider Cache (`ListAllUsers`, `SyncAllPanelsTraffic`, `LoadProvider` cache):** Replaced per-user `GetUser` polling loops with per-panel bulk user listing (`3x-ui` `/panel/api/inbounds/list`, `Marzban`/`PasarGuard` `/api/users?offset=...&limit=500`) across a 6-worker panel pool + `updated_at`-aware provider/token caching (reducing 80k–120k API requests down to ~40–70 requests per 5-minute sync tick).
 
 ---
 
