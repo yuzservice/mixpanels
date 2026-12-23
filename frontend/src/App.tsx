@@ -728,7 +728,7 @@ export default function App() {
               MixPanels
             </div>
             <p className="text-[11px] font-medium text-sky-100/80">
-              بهترین پنل‌های ایران در یک پنل، صددرصد تحت کنترل تو
+              بهترین پنل‌های ایران در ساب کاربری شما
             </p>
             <div className="h-1 w-32 overflow-hidden rounded-full bg-slate-800/90 mx-auto pt-0">
               <div className="mp-splash-bar h-full w-1/2 rounded-full bg-gradient-to-l from-indigo-500 via-sky-400 to-cyan-300" />
