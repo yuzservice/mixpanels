@@ -491,8 +491,12 @@ export default function SupplierMarketplace({ panels, panelGroups, onNotify, onR
 
       {/* Edit Group Bottom Sheet */}
       {editingGroup && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4 backdrop-blur-xs">
+        <div
+          onClick={() => setEditingGroup(null)}
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4 backdrop-blur-xs"
+        >
           <form
+            onClick={(e) => e.stopPropagation()}
             onSubmit={handleSaveEditGroup}
             className="w-full max-w-md rounded-t-[28px] sm:rounded-[28px] border border-slate-700 bg-slate-900 p-5 space-y-4 shadow-2xl max-h-[85vh] flex flex-col"
           >

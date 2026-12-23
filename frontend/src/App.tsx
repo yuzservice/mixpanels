@@ -197,7 +197,6 @@ export default function App() {
   const [uGroupId, setUGroupId] = useState('');
   const [uLimitGB, setULimitGB] = useState('50');
   const [uDays, setUDays] = useState('30');
-  const [uIPLimit, setUIPLimit] = useState('2');
   const [uNote, setUNote] = useState('');
   const [selectedPanelIds, setSelectedPanelIds] = useState<string[]>([]);
   const [inboundOverrides, setInboundOverrides] = useState<Record<string, number>>({});
@@ -211,7 +210,6 @@ export default function App() {
   // Edit User modal
   const [editingUser, setEditingUser] = useState<SubUser | null>(null);
   const [editLimitGB, setEditLimitGB] = useState('0');
-  const [editIPLimit, setEditIPLimit] = useState('0');
   const [editStatus, setEditStatus] = useState('active');
   const [editGroupId, setEditGroupId] = useState('');
   const [editNote, setEditNote] = useState('');
@@ -234,7 +232,6 @@ export default function App() {
   const [subPreview, setSubPreview] = useState<{ username: string; url: string; raw: string; links: string[] } | null>(null);
   const [subQrModal, setSubQrModal] = useState<{ username: string; url: string } | null>(null);
   const [configQrPopup, setConfigQrPopup] = useState<{ label: string; link: string } | null>(null);
-  const [showCreateRateDetails, setShowCreateRateDetails] = useState(false);
   const [hideCfgPanel, setHideCfgPanel] = useState<Panel | null>(null);
   const [hideCfgDraft, setHideCfgDraft] = useState<string[]>([]);
 
@@ -456,7 +453,7 @@ export default function App() {
         username: uName,
         data_limit_bytes: Math.round(Number(uLimitGB) * 1024 * 1024 * 1024),
         expire_at: expireAt,
-        ip_limit: Number(uIPLimit) || 0,
+        ip_limit: 0,
         note: uNote,
         panel_ids: selectedPanelIds,
         inbound_overrides: inboundOverrides,
@@ -480,7 +477,6 @@ export default function App() {
   const openEditUser = (u: SubUser) => {
     setEditingUser(u);
     setEditLimitGB(u.data_limit_bytes ? String(Math.round(u.data_limit_bytes / (1024 * 1024 * 1024))) : '0');
-    setEditIPLimit(String(u.ip_limit || 0));
     setEditStatus(u.status || 'active');
     setEditGroupId(u.group_id || '');
     setEditNote(u.note || '');
@@ -500,7 +496,7 @@ export default function App() {
         group_id: editGroupId || null,
         data_limit_bytes: Math.round(Number(editLimitGB) * 1024 * 1024 * 1024),
         expire_at: editingUser.expire_at || null,
-        ip_limit: Number(editIPLimit) || 0,
+        ip_limit: editingUser.ip_limit || 0,
         status: editStatus,
         note: editNote,
         sync_panels: true,
@@ -1800,8 +1796,15 @@ export default function App() {
 
             {/* Create User Modal */}
             {showCreateUserModal && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-                <form onSubmit={handleCreateUser} className="w-full max-w-lg space-y-3 rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
+              <div
+                onClick={() => setShowCreateUserModal(false)}
+                className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+              >
+                <form
+                  onClick={(e) => e.stopPropagation()}
+                  onSubmit={handleCreateUser}
+                  className="w-full max-w-lg space-y-3 rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl"
+                >
                   <div className="flex items-center justify-between">
                     <h3 className="flex items-center gap-2 text-base font-bold text-white">
                       <Plus className="h-4 w-4 text-indigo-400" /> افزودن کاربر جدید
@@ -1818,7 +1821,7 @@ export default function App() {
                     onChange={(e) => setUName(e.target.value)}
                     className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left"
                   />
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-2 gap-2">
                     <div>
                       <label className="text-[11px] font-medium text-slate-400">حجم (گیگ)</label>
                       <input
@@ -1836,16 +1839,6 @@ export default function App() {
                         type="number"
                         value={uDays}
                         onChange={(e) => setUDays(e.target.value)}
-                        className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm text-left tabular-nums"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-medium text-slate-400">محدودیت IP</label>
-                      <input
-                        dir="ltr"
-                        type="number"
-                        value={uIPLimit}
-                        onChange={(e) => setUIPLimit(e.target.value)}
                         className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm text-left tabular-nums"
                       />
                     </div>
@@ -1884,52 +1877,12 @@ export default function App() {
                       className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs font-semibold text-slate-100 focus:border-indigo-500 focus:outline-none"
                     >
                       <option value="">-- انتخاب گروه --</option>
-                      {panelGroups.map((pg, idx) => {
-                        const members = panels.filter((p) => pg.panel_ids.includes(p.id));
-                        const maxP = members.length ? Math.max(...members.map((m) => m.price_per_gb || 0)) : 0;
-                        return (
-                          <option key={pg.id} value={pg.id}>
-                            {toFaDigits(idx + 1)}- {pg.name} ( {toFaDigits(pg.panel_ids.length)} پنل - حداکثر هر گیگ {faSlashMoney(maxP)} تومان )
-                          </option>
-                        );
-                      })}
+                      {panelGroups.map((pg, idx) => (
+                        <option key={pg.id} value={pg.id}>
+                          {toFaDigits(idx + 1)}- {pg.name} ({toFaDigits(pg.panel_ids.length)} پنل)
+                        </option>
+                      ))}
                     </select>
-
-                    {/* Ceiling Invoice Summary + Prominent Per-Panel Rate Details */}
-                    {(() => {
-                      const selPanels = panels.filter((p) => selectedPanelIds.includes(p.id));
-                      const maxP = selPanels.length ? Math.max(...selPanels.map((p) => p.price_per_gb || 0)) : 0;
-                      const gbVal = Math.max(0, Number(uLimitGB) || 0);
-                      const estMax = gbVal * maxP;
-                      return (
-                        <div className="rounded-2xl border border-indigo-500/25 bg-indigo-500/10 p-3.5 space-y-2.5 tabular-nums">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-bold text-indigo-200">حداکثر مبلغ کل (در صورت مصرف کامل حجم):</span>
-                            <span className="text-xs font-extrabold text-indigo-300 shrink-0">{faSlashMoney(estMax)} تومان</span>
-                          </div>
-                          {selPanels.length > 0 && (
-                            <button
-                              type="button"
-                              onClick={() => setShowCreateRateDetails((v) => !v)}
-                              className="w-full rounded-xl border border-indigo-400/30 bg-slate-950/70 py-2 px-3 text-[11px] font-bold text-indigo-300 hover:bg-slate-900 transition flex items-center justify-center gap-1.5"
-                            >
-                              <span>مشاهده جزئیات نرخ پنل‌های این گروه</span>
-                              <span>{showCreateRateDetails ? '▴' : '▾'}</span>
-                            </button>
-                          )}
-                          {showCreateRateDetails && selPanels.length > 0 && (
-                            <div className="space-y-1">
-                              {selPanels.map((m) => (
-                                <div key={m.id} className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/80 px-2.5 py-1.5 text-[11px]">
-                                  <span className="font-semibold text-slate-200">{m.name}</span>
-                                  <span className="font-bold text-emerald-300">هر گیگ {faSlashMoney(m.price_per_gb || 0)} تومان</span>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })()}
 
                     {showManualPanels && (
                       <div className="max-h-40 space-y-1.5 overflow-y-auto pt-1">
@@ -1963,7 +1916,7 @@ export default function App() {
 
                   <div className="flex gap-2 pt-2">
                     <button type="submit" className="flex-1 rounded-xl bg-indigo-600 py-2.5 text-xs font-semibold text-white hover:bg-indigo-500">
-                      ساخت و سینک هم‌زمان
+                      ایجاد کاربر
                     </button>
                     <button type="button" onClick={() => setShowCreateUserModal(false)} className="rounded-xl border border-slate-700 px-4 py-2.5 text-xs text-slate-300 hover:bg-slate-800">
                       انصراف
@@ -2512,8 +2465,11 @@ export default function App() {
       </main>
 
       {editingPanel && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <form onSubmit={handleSaveEditPanel} className="w-full max-w-md space-y-3 rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl">
+        <div
+          onClick={() => setEditingPanel(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+        >
+          <form onClick={(e) => e.stopPropagation()} onSubmit={handleSaveEditPanel} className="w-full max-w-md space-y-3 rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h3 className="text-base font-bold">ویرایش پنل — {editingPanel.name}</h3>
               <button type="button" onClick={() => setEditingPanel(null)} className="rounded-lg border border-slate-700 px-3 py-1 text-xs">
@@ -2553,8 +2509,11 @@ export default function App() {
       )}
 
       {showPanelGroupModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="w-full max-w-md space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl">
+        <div
+          onClick={() => setShowPanelGroupModal(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+        >
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h3 className="text-base font-bold">گروه‌بندی پنل‌های تامین‌کننده</h3>
               <button onClick={() => setShowPanelGroupModal(false)} className="rounded-lg border border-slate-700 px-3 py-1 text-xs">
@@ -2608,8 +2567,11 @@ export default function App() {
       )}
 
       {renewUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <form onSubmit={handleRenewSubmit} className="w-full max-w-md space-y-3 rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl">
+        <div
+          onClick={() => setRenewUser(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+        >
+          <form onClick={(e) => e.stopPropagation()} onSubmit={handleRenewSubmit} className="w-full max-w-md space-y-3 rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h3 className="text-base font-bold">تمدید اشتراک — <span dir="ltr">{renewUser.username}</span></h3>
               <button type="button" onClick={() => setRenewUser(null)} className="rounded-lg border border-slate-700 px-3 py-1 text-xs">
@@ -2642,32 +2604,25 @@ export default function App() {
       )}
 
       {editingUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <form onSubmit={handleSaveEditUser} className="w-full max-w-lg space-y-3 rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl">
+        <div
+          onClick={() => setEditingUser(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+        >
+          <form onClick={(e) => e.stopPropagation()} onSubmit={handleSaveEditUser} className="w-full max-w-lg space-y-3 rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h3 className="text-base font-bold">ویرایش کاربر — <span dir="ltr">{editingUser.username}</span></h3>
               <button type="button" onClick={() => setEditingUser(null)} className="rounded-lg border border-slate-700 px-3 py-1 text-xs">
                 بستن
               </button>
             </div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="text-[11px] font-medium text-slate-400">سقف حجم (GB)</label>
+                <label className="text-[11px] font-medium text-slate-400">سقف حجم (گیگ)</label>
                 <input
                   dir="ltr"
                   type="number"
                   value={editLimitGB}
                   onChange={(e) => setEditLimitGB(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm text-left tabular-nums"
-                />
-              </div>
-              <div>
-                <label className="text-[11px] font-medium text-slate-400">محدودیت IP</label>
-                <input
-                  dir="ltr"
-                  type="number"
-                  value={editIPLimit}
-                  onChange={(e) => setEditIPLimit(e.target.value)}
                   className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm text-left tabular-nums"
                 />
               </div>
@@ -2779,8 +2734,11 @@ export default function App() {
       )}
 
       {showGroupModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="w-full max-w-md space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl">
+        <div
+          onClick={() => setShowGroupModal(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+        >
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h3 className="text-base font-bold">مدیریت گروه‌های کاربری</h3>
               <button onClick={() => setShowGroupModal(false)} className="rounded-lg border border-slate-700 px-3 py-1 text-xs">
@@ -2827,8 +2785,11 @@ export default function App() {
       )}
 
       {subPreview && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="w-full max-w-2xl rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl">
+        <div
+          onClick={() => setSubPreview(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+        >
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-2xl rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div>
                 <h3 className="text-base font-bold">پیش‌نمایش ساب تلفیقی — <span dir="ltr">{subPreview.username}</span></h3>
@@ -2879,8 +2840,11 @@ export default function App() {
 
       {/* Dedicated Sub Link & Large QR Modal */}
       {subQrModal && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 p-0 sm:p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-t-[28px] sm:rounded-[28px] border border-slate-700 bg-slate-900 p-5 space-y-4 shadow-2xl">
+        <div
+          onClick={() => setSubQrModal(null)}
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 p-0 sm:p-4 backdrop-blur-xs"
+        >
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-t-[28px] sm:rounded-[28px] border border-slate-700 bg-slate-900 p-5 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-white">
                 لینک اشتراک (ساب) — <span dir="ltr" className="text-indigo-400">{subQrModal.username}</span>
@@ -2922,8 +2886,11 @@ export default function App() {
 
       {/* Large Config QR Popup */}
       {configQrPopup && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-xs rounded-[28px] border border-slate-700 bg-slate-900 p-5 space-y-4 text-center shadow-2xl">
+        <div
+          onClick={() => setConfigQrPopup(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs"
+        >
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-xs rounded-[28px] border border-slate-700 bg-slate-900 p-5 space-y-4 text-center shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-bold text-white">{configQrPopup.label}</h3>
               <button onClick={() => setConfigQrPopup(null)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-800">
@@ -2951,8 +2918,11 @@ export default function App() {
 
       {/* SuperAdmin Hide Panel Configs Modal (On/Off Toggle per Config) */}
       {hideCfgPanel && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 p-0 sm:p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-t-[28px] sm:rounded-[28px] border border-slate-700 bg-slate-900 p-5 space-y-4 shadow-2xl max-h-[85vh] flex flex-col">
+        <div
+          onClick={() => setHideCfgPanel(null)}
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 p-0 sm:p-4 backdrop-blur-xs"
+        >
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-lg rounded-t-[28px] sm:rounded-[28px] border border-slate-700 bg-slate-900 p-5 space-y-4 shadow-2xl max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between shrink-0">
               <div>
                 <h3 className="text-sm font-bold text-white">مخفی‌سازی کانفیگ‌های پنل — {hideCfgPanel.name}</h3>

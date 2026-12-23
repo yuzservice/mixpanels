@@ -549,8 +549,12 @@ export default function ResellerDashboard({
 
       {/* Topup Request Modal / Sheet (Full Card-to-Card Form) */}
       {showTopupModal && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4 backdrop-blur-xs">
+        <div
+          onClick={() => setShowTopupModal(false)}
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4 backdrop-blur-xs"
+        >
           <form
+            onClick={(e) => e.stopPropagation()}
             onSubmit={handleTopupSubmit}
             className="w-full max-w-md space-y-3.5 rounded-t-[28px] sm:rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl max-h-[90vh] overflow-y-auto"
           >
@@ -643,8 +647,14 @@ export default function ResellerDashboard({
 
       {/* Full Announcement Detail Modal */}
       {showAnnModal && currentAnn && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 p-0 sm:p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-t-[28px] sm:rounded-[28px] bg-white border border-slate-200 shadow-2xl overflow-hidden max-h-[88vh] flex flex-col">
+        <div
+          onClick={() => setShowAnnModal(false)}
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 p-0 sm:p-4 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-t-[28px] sm:rounded-[28px] bg-white border border-slate-200 shadow-2xl overflow-hidden max-h-[88vh] flex flex-col"
+          >
             <div className="mp-wave-card px-5 py-4 text-white flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2">
                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-300/25 border border-amber-200/40 px-2.5 py-0.5 text-[10px] font-bold text-amber-100">
