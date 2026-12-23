@@ -1297,9 +1297,6 @@ func (s *SyncService) SyncPanelGroupUsers(ctx context.Context, panelGroupID stri
 }
 
 func (s *SyncService) DisableUserEverywhere(ctx context.Context, userID, newStatus string) error {
-	if in.PanelGroupID != nil && *in.PanelGroupID != "" {
-		_, _ = s.pool.Exec(ctx, `UPDATE sub_users SET panel_group_id = $1 WHERE id = $2`, *in.PanelGroupID, userID)
-	}
 	var subToken string
 	err := s.pool.QueryRow(ctx, `UPDATE sub_users SET status = $1, updated_at = NOW() WHERE id = $2 RETURNING sub_token`, newStatus, userID).Scan(&subToken)
 	if err != nil {
