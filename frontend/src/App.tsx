@@ -331,6 +331,7 @@ export default function App() {
   const [renewAddGB, setRenewAddGB] = useState('0');
   const [renewOnHold, setRenewOnHold] = useState(false);
   const [renewReserve, setRenewReserve] = useState(false);
+  const [deletingUser, setDeletingUser] = useState<SubUser | null>(null);
 
   const notify = (type: 'ok' | 'err' | 'warn', msg: string) => {
     setBanner({ type, msg });
@@ -1962,6 +1963,14 @@ export default function App() {
                               >
                                 <Pencil className="h-3.5 w-3.5" />
                               </button>
+                              <button
+                                type="button"
+                                title="حذف کاربر"
+                                onClick={() => setDeletingUser(u)}
+                                className="w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-100 text-rose-600 dark:text-rose-400 flex items-center justify-center active:scale-90 transition"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
                             </div>
                           </div>
                         </div>
@@ -2136,7 +2145,7 @@ export default function App() {
                                 </button>
                                 <button
                                   title="حذف"
-                                  onClick={() => api.deleteUser(u.id).then(() => loadAll())}
+                                  onClick={() => setDeletingUser(u)}
                                   className="rounded-lg p-1.5 text-rose-400 hover:bg-rose-500/15"
                                 >
                                   <Trash2 className="h-4 w-4" />
@@ -3243,6 +3252,58 @@ export default function App() {
               </button>
             </form>
           </div>
+      )}
+
+      {deletingUser && (
+        <div
+          onClick={() => setDeletingUser(null)}
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="mp-sheet-up w-full max-w-sm space-y-4 rounded-t-[28px] sm:rounded-[26px] border border-slate-700 bg-slate-900 p-5 shadow-2xl"
+          >
+            <div className="w-10 h-1 bg-slate-700 rounded-full mx-auto sm:hidden" />
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 shrink-0">
+                <Trash2 className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-extrabold text-white">حذف کاربر</h3>
+                <p dir="ltr" className="text-xs font-bold text-rose-400 text-right">{deletingUser.username}</p>
+              </div>
+            </div>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              آیا از حذف کامل این کاربر مطمئن هستید؟ اشتراک کاربر از سیستم و تمام پنل‌های تامین‌کننده متصل حذف خواهد شد.
+            </p>
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setDeletingUser(null)}
+                className="flex-1 h-10 rounded-2xl border border-slate-700 bg-slate-800 text-xs font-bold text-slate-200 hover:bg-slate-700 transition"
+              >
+                انصراف
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = deletingUser;
+                  setDeletingUser(null);
+                  api
+                    .deleteUser(target.id)
+                    .then(() => {
+                      notify('ok', `کاربر ${target.username} حذف شد.`);
+                      refreshUsersAndWallet();
+                    })
+                    .catch((err) => notify('err', err instanceof Error ? err.message : 'خطا در حذف کاربر'));
+                }}
+                className="flex-1 h-10 rounded-2xl bg-rose-600 hover:bg-rose-500 text-xs font-extrabold text-white shadow-lg shadow-rose-600/25 transition active:scale-95"
+              >
+                بله، حذف شود
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {editingUser && (
