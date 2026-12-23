@@ -1590,7 +1590,7 @@ export default function App() {
             />
 
             {/* 1. Spacious & Polished 3-Card KPI Grid */}
-            <div className="grid grid-cols-3 gap-2.5 tabular-nums mp-stagger" style={{ animationDelay: '0.03s' }}>
+            <div className="grid grid-cols-[0.85fr_0.95fr_1.45fr] gap-2 tabular-nums mp-stagger" style={{ animationDelay: '0.03s' }}>
               <div className="soft-card rounded-2xl p-3.5 flex flex-col justify-between space-y-2.5 hover:-translate-y-0.5">
                 <div className="flex items-center justify-between">
                   <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center">
@@ -1627,7 +1627,7 @@ export default function App() {
                   <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
                 </div>
                 <div>
-                  <div className="text-sm font-extrabold text-emerald-700 dark:text-emerald-300 leading-tight truncate">
+                  <div className="text-[12.5px] font-extrabold text-emerald-700 dark:text-emerald-300 leading-tight whitespace-nowrap">
                     {formatBytes(users.reduce((acc, u) => acc + (u.used_bytes || 0), 0))}
                   </div>
                   <div className="text-[10px] font-semibold text-emerald-600/80 dark:text-emerald-300/80 mt-1">مصرف دوره</div>
