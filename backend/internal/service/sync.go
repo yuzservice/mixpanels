@@ -126,6 +126,7 @@ func (s *SyncService) LoadProvider(ctx context.Context, panelID string) (panels.
 type CreateMultiPanelUserInput struct {
 	ResellerID           string         `json:"reseller_id"`
 	GroupID              *string        `json:"group_id,omitempty"`
+	PanelGroupID         *string        `json:"panel_group_id,omitempty"`
 	Username             string         `json:"username"`
 	DataLimitBytes       int64          `json:"data_limit_bytes"`
 	ExpireAt             *time.Time     `json:"expire_at"`
@@ -155,6 +156,10 @@ func (s *SyncService) CreateMultiPanelUser(ctx context.Context, in CreateMultiPa
 	if in.GroupID != nil && *in.GroupID != "" {
 		groupID = in.GroupID
 	}
+	var panelGroupID *string
+	if in.PanelGroupID != nil && *in.PanelGroupID != "" {
+		panelGroupID = in.PanelGroupID
+	}
 
 	subDomain := s.pickSubDomain(ctx)
 	finalUsername := s.resolveFinalUsername(ctx, in.ResellerID, in.Username)
@@ -167,11 +172,11 @@ func (s *SyncService) CreateMultiPanelUser(ctx context.Context, in CreateMultiPa
 
 	var user models.SubUser
 	err := s.pool.QueryRow(ctx, `
-		INSERT INTO sub_users (reseller_id, group_id, username, sub_token, sub_domain, data_limit_bytes, expire_at, on_hold_days, status, ip_limit, note, panel_specific_options)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'active', $9, $10, $11)
-		RETURNING id, reseller_id, group_id, username, sub_token, sub_domain, data_limit_bytes, used_bytes, expire_at, on_hold_days, status, ip_limit, note, panel_specific_options, created_at, updated_at
-	`, in.ResellerID, groupID, finalUsername, subToken, subDomain, in.DataLimitBytes, expireAt, onHoldDays, in.IPLimit, in.Note, optsBytes).Scan(
-		&user.ID, &user.ResellerID, &user.GroupID, &user.Username, &user.SubToken, &user.SubDomain, &user.DataLimitBytes,
+		INSERT INTO sub_users (reseller_id, group_id, panel_group_id, username, sub_token, sub_domain, data_limit_bytes, expire_at, on_hold_days, status, ip_limit, note, panel_specific_options)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'active', $10, $11, $12)
+		RETURNING id, reseller_id, group_id, panel_group_id, username, sub_token, sub_domain, data_limit_bytes, used_bytes, expire_at, on_hold_days, status, ip_limit, note, panel_specific_options, created_at, updated_at
+	`, in.ResellerID, groupID, panelGroupID, finalUsername, subToken, subDomain, in.DataLimitBytes, expireAt, onHoldDays, in.IPLimit, in.Note, optsBytes).Scan(
+		&user.ID, &user.ResellerID, &user.GroupID, &user.PanelGroupID, &user.Username, &user.SubToken, &user.SubDomain, &user.DataLimitBytes,
 		&user.UsedBytes, &user.ExpireAt, &user.OnHoldDays, &user.Status, &user.IPLimit, &user.Note,
 		&user.PanelSpecificOptions, &user.CreatedAt, &user.UpdatedAt,
 	)
@@ -1084,6 +1089,77 @@ func (s *SyncService) activateReservedPackageIfNeeded(ctx context.Context, userI
 	return true
 }
 
+func (s *SyncService) SyncPanelGroupUsers(ctx context.Context, panelGroupID string, newPanelIDs, oldPanelIDs []string, ownerID string) {
+	if len(newPanelIDs) == 0 {
+		return
+	}
+	userIDs := make(map[string]bool)
+
+	rows, err := s.pool.Query(ctx, `SELECT id::text FROM sub_users WHERE panel_group_id = $1`, panelGroupID)
+	if err == nil {
+		for rows.Next() {
+			var id string
+			if rows.Scan(&id) == nil {
+				userIDs[id] = true
+			}
+		}
+		rows.Close()
+	}
+
+	// Fallback for legacy users created before panel_group_id column existed:
+	// match users of the same reseller whose active panels match oldPanelIDs
+	if ownerID != "" && len(oldPanelIDs) > 0 {
+		oldSet := make(map[string]bool, len(oldPanelIDs))
+		for _, pid := range oldPanelIDs {
+			oldSet[pid] = true
+		}
+		legRows, lerr := s.pool.Query(ctx, `
+			SELECT su.id::text, COALESCE(array_agg(upa.panel_id::text) FILTER (WHERE upa.is_active), '{}')
+			FROM sub_users su
+			LEFT JOIN user_panel_accounts upa ON upa.sub_user_id = su.id
+			WHERE su.reseller_id = $1 AND su.panel_group_id IS NULL
+			GROUP BY su.id
+		`, ownerID)
+		if lerr == nil {
+			for legRows.Next() {
+				var uid string
+				var activePIDs []string
+				if legRows.Scan(&uid, &activePIDs) == nil && len(activePIDs) == len(oldSet) {
+					allMatch := true
+					for _, ap := range activePIDs {
+						if !oldSet[ap] {
+							allMatch = false
+							break
+						}
+					}
+					if allMatch {
+						userIDs[uid] = true
+						_, _ = s.pool.Exec(ctx, `UPDATE sub_users SET panel_group_id = $1 WHERE id = $2`, panelGroupID, uid)
+					}
+				}
+			}
+			legRows.Close()
+		}
+	}
+
+	for uid := range userIDs {
+		u, uerr := s.GetSubUser(ctx, uid)
+		if uerr != nil {
+			continue
+		}
+		_, _ = s.UpdateMultiPanelUser(ctx, uid, UpdateMultiPanelUserInput{
+			GroupID:        u.GroupID,
+			DataLimitBytes: u.DataLimitBytes,
+			ExpireAt:       u.ExpireAt,
+			IPLimit:        u.IPLimit,
+			Status:         u.Status,
+			Note:           u.Note,
+			SyncPanels:     true,
+			PanelIDs:       newPanelIDs,
+		})
+	}
+}
+
 func (s *SyncService) DisableUserEverywhere(ctx context.Context, userID, newStatus string) error {
 	var subToken string
 	err := s.pool.QueryRow(ctx, `UPDATE sub_users SET status = $1, updated_at = NOW() WHERE id = $2 RETURNING sub_token`, newStatus, userID).Scan(&subToken)
@@ -1303,11 +1379,11 @@ func (s *SyncService) pickSubDomain(ctx context.Context) string {
 func (s *SyncService) scanSubUser(ctx context.Context, whereClause, arg string) (*models.SubUser, error) {
 	var u models.SubUser
 	err := s.pool.QueryRow(ctx, `
-		SELECT su.id, su.reseller_id, su.group_id, COALESCE(ug.name, ''), COALESCE(ug.color, ''),
+		SELECT su.id, su.reseller_id, su.group_id, su.panel_group_id, COALESCE(ug.name, ''), COALESCE(ug.color, ''),
 		       su.username, su.sub_token, COALESCE(su.sub_domain, ''), su.data_limit_bytes, su.used_bytes, su.lifetime_used_bytes, su.expire_at, su.on_hold_days, su.reserved_days, su.reserved_gb, su.reserved_on_hold, su.status, su.ip_limit, su.note, su.panel_specific_options, su.created_at, su.updated_at
 		FROM sub_users su
 		LEFT JOIN user_groups ug ON ug.id = su.group_id `+whereClause, arg).Scan(
-		&u.ID, &u.ResellerID, &u.GroupID, &u.GroupName, &u.GroupColor,
+		&u.ID, &u.ResellerID, &u.GroupID, &u.PanelGroupID, &u.GroupName, &u.GroupColor,
 		&u.Username, &u.SubToken, &u.SubDomain, &u.DataLimitBytes,
 		&u.UsedBytes, &u.LifetimeUsedBytes, &u.ExpireAt, &u.OnHoldDays, &u.ReservedDays, &u.ReservedGB, &u.ReservedOnHold, &u.Status, &u.IPLimit, &u.Note,
 		&u.PanelSpecificOptions, &u.CreatedAt, &u.UpdatedAt,
@@ -1516,7 +1592,7 @@ func (s *SyncService) EvaluatePanelQuality(ctx context.Context) {
 
 func (s *SyncService) ListSubUsers(ctx context.Context, resellerID string) ([]models.SubUser, error) {
 	query := `
-		SELECT su.id, su.reseller_id, su.group_id, COALESCE(ug.name, ''), COALESCE(ug.color, ''),
+		SELECT su.id, su.reseller_id, su.group_id, su.panel_group_id, COALESCE(ug.name, ''), COALESCE(ug.color, ''),
 		       su.username, su.sub_token, COALESCE(su.sub_domain, ''), su.data_limit_bytes, su.used_bytes, su.lifetime_used_bytes, su.expire_at, su.on_hold_days, su.reserved_days, su.reserved_gb, su.reserved_on_hold, su.status, su.ip_limit, su.note, su.panel_specific_options, su.created_at, su.updated_at
 		FROM sub_users su
 		LEFT JOIN user_groups ug ON ug.id = su.group_id `
@@ -1535,7 +1611,7 @@ func (s *SyncService) ListSubUsers(ctx context.Context, resellerID string) ([]mo
 	for rows.Next() {
 		var u models.SubUser
 		if err := rows.Scan(
-			&u.ID, &u.ResellerID, &u.GroupID, &u.GroupName, &u.GroupColor,
+			&u.ID, &u.ResellerID, &u.GroupID, &u.PanelGroupID, &u.GroupName, &u.GroupColor,
 			&u.Username, &u.SubToken, &u.SubDomain, &u.DataLimitBytes,
 			&u.UsedBytes, &u.LifetimeUsedBytes, &u.ExpireAt, &u.OnHoldDays, &u.ReservedDays, &u.ReservedGB, &u.ReservedOnHold, &u.Status, &u.IPLimit, &u.Note,
 			&u.PanelSpecificOptions, &u.CreatedAt, &u.UpdatedAt,

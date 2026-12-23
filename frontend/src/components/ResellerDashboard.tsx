@@ -94,6 +94,7 @@ export default function ResellerDashboard({
         expire_at: expireAt,
         ip_limit: 0,
         note: 'ساخت سریع کاربر',
+        panel_group_id: grp.id,
         panel_ids: grp.panel_ids,
       });
       setQsUsername('');

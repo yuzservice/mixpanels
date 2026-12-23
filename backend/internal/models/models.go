@@ -83,6 +83,7 @@ type SubUser struct {
 	ID                   string             `json:"id"`
 	ResellerID           string             `json:"reseller_id"`
 	GroupID              *string            `json:"group_id,omitempty"`
+	PanelGroupID         *string            `json:"panel_group_id,omitempty"`
 	GroupName            string             `json:"group_name,omitempty"`
 	GroupColor           string             `json:"group_color,omitempty"`
 	Username             string              `json:"username"`

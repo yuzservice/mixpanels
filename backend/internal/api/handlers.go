@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -761,12 +762,28 @@ func (h *Handler) UpdatePanelGroup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	var ownerID string
+	_ = h.pool.QueryRow(r.Context(), `SELECT owner_id::text FROM panel_groups WHERE id = $1`, id).Scan(&ownerID)
+
+	oldRows, _ := h.pool.Query(r.Context(), `SELECT panel_id::text FROM panel_group_members WHERE group_id = $1`, id)
+	var oldPanelIDs []string
+	if oldRows != nil {
+		for oldRows.Next() {
+			var pid string
+			if oldRows.Scan(&pid) == nil {
+				oldPanelIDs = append(oldPanelIDs, pid)
+			}
+		}
+		oldRows.Close()
+	}
+
 	_, _ = h.pool.Exec(r.Context(), `DELETE FROM panel_group_members WHERE group_id = $1`, id)
 	for _, pid := range req.PanelIDs {
 		_, _ = h.pool.Exec(r.Context(), `
 			INSERT INTO panel_group_members (group_id, panel_id) VALUES ($1, $2) ON CONFLICT DO NOTHING
 		`, id, pid)
 	}
+	go h.syncSvc.SyncPanelGroupUsers(context.Background(), id, req.PanelIDs, oldPanelIDs, ownerID)
 	writeJSON(w, http.StatusOK, map[string]string{"updated": id})
 }
 

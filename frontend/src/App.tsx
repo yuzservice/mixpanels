@@ -516,9 +516,16 @@ export default function App() {
         !uOnHold && daysNum > 0
           ? new Date(Date.now() + daysNum * 86400 * 1000).toISOString()
           : null;
+      const matchedGroup = panelGroups.find(
+        (pg) =>
+          pg.panel_ids.length > 0 &&
+          pg.panel_ids.length === selectedPanelIds.length &&
+          pg.panel_ids.every((id) => selectedPanelIds.includes(id)),
+      );
       await api.createUser({
         reseller_id: me?.id || DEFAULT_RESELLER_ID,
         group_id: uGroupId || null,
+        panel_group_id: matchedGroup?.id || null,
         username: uName,
         data_limit_bytes: Math.round(Number(uLimitGB) * 1024 * 1024 * 1024),
         expire_at: expireAt,
