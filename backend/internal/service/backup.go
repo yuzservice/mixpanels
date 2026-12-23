@@ -282,16 +282,19 @@ func (s *BackupService) ListBackups() ([]BackupFileInfo, error) {
 }
 
 func (s *BackupService) sendBackupToTelegram(ctx context.Context, filePath string, info *BackupFileInfo, overrideChatID string) error {
-	var raw string
-	if err := s.pool.QueryRow(ctx, `SELECT value FROM system_settings WHERE key = 'telegram_bot'`).Scan(&raw); err != nil {
-		return err
+	var token, apiBase string
+	_ = s.pool.QueryRow(ctx, `SELECT value FROM system_settings WHERE key = 'telegram_bot_token'`).Scan(&token)
+	token = strings.TrimSpace(token)
+	if token == "" {
+		token = strings.TrimSpace(os.Getenv("TELEGRAM_BOT_TOKEN"))
 	}
-	var botCfg struct {
-		BotToken string `json:"bot_token"`
-		Enabled  bool   `json:"enabled"`
+	_ = s.pool.QueryRow(ctx, `SELECT value FROM system_settings WHERE key = 'telegram_api_base'`).Scan(&apiBase)
+	apiBase = strings.TrimRight(strings.TrimSpace(apiBase), "/")
+	if apiBase == "" {
+		apiBase = "https://api.telegram.org"
 	}
-	if json.Unmarshal([]byte(raw), &botCfg) != nil || !botCfg.Enabled || strings.TrimSpace(botCfg.BotToken) == "" {
-		return fmt.Errorf("telegram bot is disabled or unconfigured")
+	if token == "" {
+		return fmt.Errorf("telegram bot token is unconfigured")
 	}
 
 	var chatIDs []string
@@ -328,14 +331,14 @@ func (s *BackupService) sendBackupToTelegram(ctx context.Context, filePath strin
 	)
 
 	for _, chatID := range chatIDs {
-		if err := s.uploadDocument(ctx, strings.TrimSpace(botCfg.BotToken), chatID, filePath, info.Name, caption); err != nil {
+		if err := s.uploadDocument(ctx, apiBase, token, chatID, filePath, info.Name, caption); err != nil {
 			log.Printf("[backup] failed sending backup to chat %s: %v", chatID, err)
 		}
 	}
 	return nil
 }
 
-func (s *BackupService) uploadDocument(ctx context.Context, token, chatID, filePath, fileName, caption string) error {
+func (s *BackupService) uploadDocument(ctx context.Context, apiBase, token, chatID, filePath, fileName, caption string) error {
 	f, err := os.Open(filePath)
 	if err != nil {
 		return err
@@ -355,7 +358,7 @@ func (s *BackupService) uploadDocument(ctx context.Context, token, chatID, fileP
 	}
 	_ = writer.Close()
 
-	url := fmt.Sprintf("https://api.telegram.org/bot%s/sendDocument", token)
+	url := fmt.Sprintf("%s/bot%s/sendDocument", apiBase, token)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, &body)
 	if err != nil {
 		return err

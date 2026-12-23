@@ -9,6 +9,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -28,6 +29,7 @@ type TelegramBot struct {
 	offset    int64
 	lastMenu  string
 	lastToken string
+	apiBase   string
 
 	mu     sync.Mutex
 	states map[int64]*botSession
@@ -125,20 +127,42 @@ func (b *TelegramBot) Start(ctx context.Context) {
 }
 
 func (b *TelegramBot) loadConfig(ctx context.Context) (token, miniAppURL string, enabled bool) {
-	var raw string
-	err := b.pool.QueryRow(ctx, `SELECT value FROM system_settings WHERE key = 'telegram_bot'`).Scan(&raw)
-	if err != nil {
-		return "", "", false
+	getSetting := func(k string) string {
+		var v string
+		if err := b.pool.QueryRow(ctx, `SELECT value FROM system_settings WHERE key = $1`, k).Scan(&v); err == nil {
+			return strings.TrimSpace(v)
+		}
+		return ""
 	}
-	var cfg struct {
-		BotToken   string `json:"bot_token"`
-		MiniAppURL string `json:"miniapp_url"`
-		Enabled    bool   `json:"enabled"`
+
+	token = getSetting("telegram_bot_token")
+	if token == "" {
+		token = strings.TrimSpace(os.Getenv("TELEGRAM_BOT_TOKEN"))
 	}
-	if json.Unmarshal([]byte(raw), &cfg) != nil {
-		return "", "", false
+	miniAppURL = getSetting("telegram_miniapp_url")
+	apiBase := strings.TrimRight(getSetting("telegram_api_base"), "/")
+	if apiBase == "" {
+		apiBase = "https://api.telegram.org"
 	}
-	return strings.TrimSpace(cfg.BotToken), strings.TrimSpace(cfg.MiniAppURL), cfg.Enabled
+	b.apiBase = apiBase
+
+	if token == "" {
+		if raw := getSetting("telegram_bot"); raw != "" {
+			var cfg struct {
+				BotToken   string `json:"bot_token"`
+				MiniAppURL string `json:"miniapp_url"`
+				Enabled    bool   `json:"enabled"`
+			}
+			if json.Unmarshal([]byte(raw), &cfg) == nil && cfg.Enabled {
+				token = strings.TrimSpace(cfg.BotToken)
+				if miniAppURL == "" {
+					miniAppURL = strings.TrimSpace(cfg.MiniAppURL)
+				}
+			}
+		}
+	}
+
+	return token, miniAppURL, token != ""
 }
 
 func (b *TelegramBot) setMenuButton(ctx context.Context, token, miniAppURL string) error {
@@ -1244,7 +1268,11 @@ func (b *TelegramBot) answerCallback(ctx context.Context, token, cbID string) {
 
 func (b *TelegramBot) callMethod(ctx context.Context, token, method string, payload any, out any) error {
 	body, _ := json.Marshal(payload)
-	url := fmt.Sprintf("https://api.telegram.org/bot%s/%s", token, method)
+	base := strings.TrimRight(b.apiBase, "/")
+	if base == "" {
+		base = "https://api.telegram.org"
+	}
+	url := fmt.Sprintf("%s/bot%s/%s", base, token, method)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {
 		return err
