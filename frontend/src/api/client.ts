@@ -82,6 +82,7 @@ export interface SubUser {
   used_bytes: number;
   lifetime_used_bytes: number;
   expire_at?: string;
+  on_hold_days?: number;
   status: string;
   ip_limit: number;
   note: string;

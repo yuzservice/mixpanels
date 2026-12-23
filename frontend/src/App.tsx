@@ -237,6 +237,7 @@ export default function App() {
   const [uGroupId, setUGroupId] = useState('');
   const [uLimitGB, setULimitGB] = useState('50');
   const [uDays, setUDays] = useState('30');
+  const [uOnHold, setUOnHold] = useState(false);
   const [uNote, setUNote] = useState('');
   const [selectedPanelIds, setSelectedPanelIds] = useState<string[]>([]);
   const [inboundOverrides, setInboundOverrides] = useState<Record<string, number>>({});
@@ -298,6 +299,7 @@ export default function App() {
   const [renewResetTraffic, setRenewResetTraffic] = useState(true);
   const [renewAddGB, setRenewAddGB] = useState('0');
   const [renewStartFromNow, setRenewStartFromNow] = useState(false);
+  const [renewOnHold, setRenewOnHold] = useState(false);
 
   const notify = (type: 'ok' | 'err', msg: string) => {
     setBanner({ type, msg });
@@ -487,9 +489,10 @@ export default function App() {
       return;
     }
     try {
+      const daysNum = Number(uDays) || 0;
       const expireAt =
-        Number(uDays) > 0
-          ? new Date(Date.now() + Number(uDays) * 86400 * 1000).toISOString()
+        !uOnHold && daysNum > 0
+          ? new Date(Date.now() + daysNum * 86400 * 1000).toISOString()
           : null;
       await api.createUser({
         reseller_id: me?.id || DEFAULT_RESELLER_ID,
@@ -497,6 +500,7 @@ export default function App() {
         username: uName,
         data_limit_bytes: Math.round(Number(uLimitGB) * 1024 * 1024 * 1024),
         expire_at: expireAt,
+        on_hold_days: uOnHold && daysNum > 0 ? daysNum : 0,
         ip_limit: 0,
         note: uNote,
         panel_ids: selectedPanelIds,
@@ -504,6 +508,7 @@ export default function App() {
       });
       setUName('');
       setUNote('');
+      setUOnHold(false);
       setShowCreateUserModal(false);
       notify('ok', 'کاربر ساخته شد و هم‌زمان روی پنل‌های انتخابی سینک گردید.');
       refreshUsersAndWallet();
@@ -677,7 +682,9 @@ export default function App() {
         reset_traffic: renewResetTraffic,
         add_gb: Number(renewAddGB) || 0,
         start_from_now: renewStartFromNow,
+        on_hold: renewOnHold,
       });
+      setRenewOnHold(false);
       setRenewUser(null);
       notify('ok', 'اشتراک کاربر تمدید و روی همه پنل‌ها سینک شد.');
       refreshUsersAndWallet();
@@ -1737,7 +1744,11 @@ export default function App() {
                                     : 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300'
                                 }`}
                               >
-                                {u.status === 'active' && daysLeft !== null ? `${toFaDigits(daysLeft)} روز` : statusLabel(u.status)}
+                                {u.status === 'active' && u.on_hold_days && u.on_hold_days > 0 && !u.expire_at
+                                  ? `در انتظار اتصال (${toFaDigits(u.on_hold_days)} روز)`
+                                  : u.status === 'active' && daysLeft !== null
+                                  ? `${toFaDigits(daysLeft)} روز`
+                                  : statusLabel(u.status)}
                               </span>
                             </div>
                             <span className="text-[11px] font-extrabold text-indigo-700 dark:text-indigo-300 tabular-nums shrink-0">
@@ -2227,6 +2238,19 @@ export default function App() {
                         />
                       </div>
                     </div>
+
+                    <label className="flex items-center justify-between gap-2 rounded-xl border border-indigo-500/25 bg-indigo-950/25 px-3 py-2 text-xs text-slate-200 cursor-pointer">
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={uOnHold}
+                          onChange={(e) => setUOnHold(e.target.checked)}
+                          className="accent-indigo-600 rounded"
+                        />
+                        <span className="font-bold">محاسبه زمان از اولین اتصال</span>
+                      </div>
+                      <span className="text-[10px] text-indigo-300">شروع پس از اولین مصرف</span>
+                    </label>
 
                     <div>
                       <label className="block text-[11px] font-bold text-slate-300 mb-1">یادداشت (اختیاری)</label>
@@ -2936,7 +2960,8 @@ export default function App() {
                 <div className="rounded-xl bg-slate-950 px-3 py-2 border border-emerald-500/40">
                   <div className="text-[10px] text-emerald-400 font-semibold">پس از تمدید</div>
                   <div className="font-extrabold text-emerald-300 mt-0.5">
-                    {curRemainGB !== null ? `${toFaDigits((curRemainGB + addGbNum).toFixed(1))} گیگ` : 'نامحدود'} • {toFaDigits(nextDays)} روز
+                    {curRemainGB !== null ? `${toFaDigits((curRemainGB + addGbNum).toFixed(1))} گیگ` : 'نامحدود'} •{' '}
+                    {renewOnHold && addDaysNum > 0 ? `از اولین اتصال (${toFaDigits(addDaysNum)} روز)` : `${toFaDigits(nextDays)} روز`}
                   </div>
                 </div>
               </div>
@@ -2978,13 +3003,20 @@ export default function App() {
                   <input dir="ltr" type="number" value={renewAddGB} onChange={(e) => setRenewAddGB(e.target.value)} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-left font-bold text-white tabular-nums focus:border-indigo-500 focus:outline-none" />
                 </div>
               </div>
-              <label className="flex items-center gap-2 text-xs text-slate-300">
+              <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
                 <input type="checkbox" checked={renewResetTraffic} onChange={(e) => setRenewResetTraffic(e.target.checked)} className="accent-indigo-600 rounded" />
-                ریست کردن مصرف دوره فعلی (کل تاریخچه حفظ می‌شود)
+                صفر کردن حجم مصرف‌شده (تاریخچه کل حفظ می‌شود)
               </label>
-              <label className="flex items-center gap-2 text-xs text-slate-300">
-                <input type="checkbox" checked={renewStartFromNow} onChange={(e) => setRenewStartFromNow(e.target.checked)} className="accent-indigo-600 rounded" />
+              <label className={`flex items-center gap-2 text-xs cursor-pointer ${renewOnHold ? 'opacity-45 pointer-events-none' : 'text-slate-300'}`}>
+                <input type="checkbox" disabled={renewOnHold} checked={renewStartFromNow} onChange={(e) => setRenewStartFromNow(e.target.checked)} className="accent-indigo-600 rounded" />
                 محاسبه تاریخ انقضای جدید از همین لحظه
+              </label>
+              <label className="flex items-center justify-between gap-2 rounded-xl border border-indigo-500/25 bg-indigo-950/25 px-3 py-2 text-xs text-slate-200 cursor-pointer">
+                <div className="flex items-center gap-2">
+                  <input type="checkbox" checked={renewOnHold} onChange={(e) => setRenewOnHold(e.target.checked)} className="accent-indigo-600 rounded" />
+                  <span className="font-bold">محاسبه زمان از اولین اتصال</span>
+                </div>
+                <span className="text-[10px] text-indigo-300">شروع پس از اولین مصرف</span>
               </label>
               <button className="mp-btn-primary w-full rounded-2xl py-3 text-xs font-bold text-white">
                 تایید و اعمال تمدید
