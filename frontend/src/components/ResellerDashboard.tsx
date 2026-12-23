@@ -87,12 +87,14 @@ export default function ResellerDashboard({
     const cleanName = qsUsername.trim() || `user_${Math.floor(1000 + Math.random() * 9000)}`;
     setQsCreating(true);
     try {
+      const expireAt = new Date(Date.now() + 30 * 86400 * 1000).toISOString();
       await api.createUser({
         username: cleanName,
-        data_limit_bytes: qsGb * 1024 * 1024 * 1024,
-        expire_days: 30,
+        data_limit_bytes: Math.round(qsGb * 1024 * 1024 * 1024),
+        expire_at: expireAt,
+        ip_limit: 0,
         note: 'ساخت سریع کاربر',
-        panels: grp.panel_ids.map((panel_id) => ({ panel_id })),
+        panel_ids: grp.panel_ids,
       });
       setQsUsername('');
       onNotify('ok', `کاربر ${cleanName} ساخته شد`);
