@@ -67,7 +67,7 @@ func main() {
 	syncWorker := worker.NewSyncWorker(pool, syncSvc, cfg.SyncInterval)
 	go syncWorker.Start(ctx)
 
-	tgBot := bot.NewTelegramBot(pool, syncSvc)
+	tgBot := bot.NewTelegramBot(pool, syncSvc, walletSvc)
 	go tgBot.Start(ctx)
 
 	router := api.NewRouter(pool, cipher, syncSvc, walletSvc, marketplaceSvc, cfg.JWTSecret, cfg.AllowPrivatePanelURLs)
