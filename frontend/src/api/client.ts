@@ -350,6 +350,7 @@ export const api = {
   listPanelGroups: () => req<PanelGroup[]>('/api/panel-groups').then((d) => d || []),
   createPanelGroup: (payload: unknown) => req<{ id: string }>('/api/panel-groups', { method: 'POST', body: JSON.stringify(payload) }),
   updatePanelGroup: (id: string, payload: unknown) => req<{ updated: string }>('/api/panel-groups/' + id, { method: 'PUT', body: JSON.stringify(payload) }),
+  syncPanelGroup: (id: string) => req<{ synced: boolean }>('/api/panel-groups/' + id + '/sync', { method: 'POST' }),
   deletePanelGroup: (id: string) => req('/api/panel-groups/' + id, { method: 'DELETE' }),
 
   listUsers: () => req<SubUser[]>('/api/users').then((d) => d || []),

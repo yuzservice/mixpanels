@@ -103,6 +103,7 @@ func NewRouter(
 			r.Get("/panel-groups", h.ListPanelGroups)
 			r.Post("/panel-groups", h.CreatePanelGroup)
 			r.Put("/panel-groups/{id}", h.UpdatePanelGroup)
+			r.Post("/panel-groups/{id}/sync", h.SyncPanelGroup)
 			r.Delete("/panel-groups/{id}", h.DeletePanelGroup)
 
 			r.Get("/reseller/stats", h.ResellerStats)
@@ -796,6 +797,50 @@ func (h *Handler) UpdatePanelGroup(w http.ResponseWriter, r *http.Request) {
 	}
 	go h.syncSvc.SyncPanelGroupUsers(context.Background(), id, req.PanelIDs, oldPanelIDs, ownerID)
 	writeJSON(w, http.StatusOK, map[string]string{"updated": id})
+}
+
+func (h *Handler) SyncPanelGroup(w http.ResponseWriter, r *http.Request) {
+	claims := auth.ClaimsFromContext(r.Context())
+	id := chi.URLParam(r, "id")
+
+	var ownerID string
+	var isRec bool
+	err := h.pool.QueryRow(r.Context(), `
+		SELECT COALESCE(owner_id::text, ''), COALESCE(is_recommended, FALSE)
+		FROM panel_groups WHERE id = $1
+	`, id).Scan(&ownerID, &isRec)
+	if err != nil {
+		writeError(w, http.StatusNotFound, "group not found")
+		return
+	}
+	if claims != nil && claims.Role != "superadmin" && ownerID != claims.AccountID && !isRec {
+		writeError(w, http.StatusForbidden, "access denied")
+		return
+	}
+
+	rows, err := h.pool.Query(r.Context(), `SELECT panel_id::text FROM panel_group_members WHERE group_id = $1`, id)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	var panelIDs []string
+	for rows.Next() {
+		var pid string
+		if rows.Scan(&pid) == nil {
+			panelIDs = append(panelIDs, pid)
+		}
+	}
+	rows.Close()
+
+	if len(panelIDs) == 0 {
+		writeError(w, http.StatusBadRequest, "group has no panels")
+		return
+	}
+
+	syncCtx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
+	defer cancel()
+	h.syncSvc.SyncPanelGroupUsers(syncCtx, id, panelIDs, panelIDs, ownerID)
+	writeJSON(w, http.StatusOK, map[string]bool{"synced": true})
 }
 
 func (h *Handler) DeletePanelGroup(w http.ResponseWriter, r *http.Request) {

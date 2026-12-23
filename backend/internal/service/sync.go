@@ -409,7 +409,7 @@ func (s *SyncService) UpdateMultiPanelUser(ctx context.Context, userID string, i
 	// 2. Add newly selected (or previously archived) panels
 	if in.SyncPanels {
 		for _, pid := range in.PanelIDs {
-			if existing, exists := existingByPanel[pid]; exists && existing.IsActive {
+			if existing, exists := existingByPanel[pid]; exists && existing.IsActive && existing.RemoteUserID != "" {
 				continue
 			}
 			wg.Add(1)
@@ -578,6 +578,45 @@ func (s *SyncService) SyncUserTraffic(ctx context.Context, userID string) (*mode
 	user, err := s.GetSubUser(ctx, userID)
 	if err != nil {
 		return nil, err
+	}
+
+	if user.PanelGroupID != nil && *user.PanelGroupID != "" {
+		pgRows, pgErr := s.pool.Query(ctx, `SELECT panel_id::text FROM panel_group_members WHERE group_id = $1`, *user.PanelGroupID)
+		if pgErr == nil {
+			var grpPIDs []string
+			for pgRows.Next() {
+				var pid string
+				if pgRows.Scan(&pid) == nil {
+					grpPIDs = append(grpPIDs, pid)
+				}
+			}
+			pgRows.Close()
+			if len(grpPIDs) > 0 {
+				existingMap := make(map[string]models.UserPanelAccount, len(user.PanelAccounts))
+				for _, a := range user.PanelAccounts {
+					existingMap[a.PanelID] = a
+				}
+				changed := false
+				for _, pid := range grpPIDs {
+					acc, has := existingMap[pid]
+					if has && acc.RemoteUserID != "" {
+						if !acc.IsActive {
+							_, _ = s.pool.Exec(ctx, `UPDATE user_panel_accounts SET is_active = TRUE, updated_at = NOW() WHERE id = $1`, acc.ID)
+							if prov, _, perr := s.LoadProvider(ctx, pid); perr == nil {
+								_ = prov.SetUserEnabled(ctx, acc.RemoteUserID, acc.InboundID, user.Status == "active")
+							}
+							changed = true
+						}
+					} else {
+						_ = s.createOnSinglePanel(ctx, *user, pid, 0, nil)
+						changed = true
+					}
+				}
+				if changed {
+					s.invalidateSubCache(ctx, user.SubToken)
+				}
+			}
+		}
 	}
 
 	var totalDelta int64
