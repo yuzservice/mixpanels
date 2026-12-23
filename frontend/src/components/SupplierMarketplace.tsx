@@ -32,7 +32,7 @@ function panelTypeLabel(t: string): string {
   }
 }
 
-export default function SupplierMarketplace({ panels, panelGroups, onNotify, onRefresh }: Props) {
+export default function SupplierMarketplace({ me, panels, panelGroups, onNotify, onRefresh }: Props) {
   const [subTab, setSubTab] = useState<'suppliers' | 'groups'>('suppliers');
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | '3x-ui' | 'marzban' | 'pasarguard'>('all');
@@ -465,11 +465,19 @@ export default function SupplierMarketplace({ panels, panelGroups, onNotify, onR
                   ? Math.round(members.reduce((sum, s) => sum + (s.price_per_gb || 0), 0) / members.length)
                   : 0;
 
+                const canManageGroup = me.role === 'superadmin' || !pg.is_recommended;
                 return (
                   <div key={pg.id} className="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <h3 className="text-sm font-bold text-white">{pg.name}</h3>
+                        <div className="flex items-center gap-1.5">
+                          <h3 className="text-sm font-bold text-white">{pg.name}</h3>
+                          {pg.is_recommended && (
+                            <span className="rounded-full bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 text-[9.5px] font-bold text-amber-300">
+                              پیشنهادی
+                            </span>
+                          )}
+                        </div>
                         <p className="mt-0.5 text-[11px] text-slate-400 tabular-nums">
                           {toFaDigits(members.length)} تامین‌کننده • {toFaDigits(totalCfg)} کانفیگ • میانگین{' '}
                           {faSlash(avgPrice)} ت/گیگ
@@ -491,27 +499,33 @@ export default function SupplierMarketplace({ panels, panelGroups, onNotify, onR
                       ))}
                     </div>
 
-                    <div className="flex items-center gap-2 border-t border-slate-800 pt-2.5">
-                      <button
-                        type="button"
-                        onClick={() => openEditGroup(pg)}
-                        className="flex-1 rounded-xl bg-indigo-500/15 py-2 text-xs font-bold text-indigo-300 hover:bg-indigo-500/25 transition"
-                      >
-                        ویرایش گروه
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          api.deletePanelGroup(pg.id).then(() => {
-                            onNotify('ok', 'گروه حذف شد.');
-                            onRefresh();
-                          })
-                        }
-                        className="flex items-center gap-1 rounded-xl bg-rose-500/15 px-3.5 py-2 text-xs font-bold text-rose-400 hover:bg-rose-500/25 transition"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" /> حذف
-                      </button>
-                    </div>
+                    {canManageGroup ? (
+                      <div className="flex items-center gap-2 border-t border-slate-800 pt-2.5">
+                        <button
+                          type="button"
+                          onClick={() => openEditGroup(pg)}
+                          className="flex-1 rounded-xl bg-indigo-500/15 py-2 text-xs font-bold text-indigo-300 hover:bg-indigo-500/25 transition"
+                        >
+                          ویرایش گروه
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            api.deletePanelGroup(pg.id).then(() => {
+                              onNotify('ok', 'گروه حذف شد.');
+                              onRefresh();
+                            })
+                          }
+                          className="flex items-center gap-1 rounded-xl bg-rose-500/15 px-3.5 py-2 text-xs font-bold text-rose-400 hover:bg-rose-500/25 transition"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" /> حذف
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="border-t border-slate-800 pt-2 text-[10.5px] text-slate-400">
+                        گروه پیشنهادی مدیریت (قابل استفاده در ساخت کاربر، غیرقابل ویرایش)
+                      </div>
+                    )}
                   </div>
                 );
               })}
