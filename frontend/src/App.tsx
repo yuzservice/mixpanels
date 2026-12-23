@@ -725,7 +725,7 @@ export default function App() {
 
   if (!authChecked || !splashDone) {
     return (
-      <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-slate-950 px-6">
+      <div className="mp-splash-screen relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-slate-950 px-6">
         <div className="pointer-events-none absolute h-64 w-64 rounded-full bg-indigo-600/20 blur-3xl" />
         <div className="pointer-events-none absolute h-48 w-48 translate-y-8 rounded-full bg-cyan-500/15 blur-3xl" />
 
@@ -740,14 +740,14 @@ export default function App() {
           <div className="text-center space-y-2">
             <div
               dir="ltr"
-              className="bg-gradient-to-r from-indigo-300 via-white to-cyan-300 bg-clip-text text-transparent text-2xl font-black tracking-[0.14em] uppercase drop-shadow-[0_2px_12px_rgba(56,189,248,0.35)]"
+              className="mp-splash-title bg-gradient-to-r from-indigo-300 via-white to-cyan-300 bg-clip-text text-transparent text-2xl font-black tracking-[0.14em] uppercase drop-shadow-[0_2px_12px_rgba(56,189,248,0.35)]"
             >
               MixPanels
             </div>
-            <p className="text-[11px] font-medium text-sky-100/80">
+            <p className="mp-splash-slogan text-[11px] font-medium text-sky-100/80">
               بهترین پنل‌های ایران در ساب کاربری شما
             </p>
-            <div className="h-1 w-32 overflow-hidden rounded-full bg-slate-800/90 mx-auto pt-0">
+            <div className="mp-splash-track h-1 w-32 overflow-hidden rounded-full bg-slate-800/90 mx-auto pt-0">
               <div className="mp-splash-bar h-full w-1/2 rounded-full bg-gradient-to-l from-indigo-500 via-sky-400 to-cyan-300" />
             </div>
           </div>
@@ -1110,35 +1110,38 @@ export default function App() {
             </button>
 
             {userMenuOpen && (
-              <div className="absolute left-0 top-11 z-50 w-52 rounded-2xl border border-slate-800 bg-slate-900 p-2 shadow-2xl space-y-1">
-                <div className="border-b border-slate-800 px-3 py-2">
-                  <div className="text-xs font-extrabold text-white truncate">{me.name}</div>
-                  <div dir="ltr" className="text-[10.5px] text-slate-400 truncate text-right">{me.email}</div>
-                </div>
-                <button
-                  onClick={() => { setTab('account'); setUserMenuOpen(false); }}
-                  className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800"
-                >
-                  <span>اطلاعات حساب کاربری</span>
-                  <span className="text-slate-500">‹</span>
-                </button>
-                <button
-                  onClick={() => { setTab('wallet'); setUserMenuOpen(false); }}
-                  className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800"
-                >
-                  <span>کیف پول</span>
-                  <span className="text-slate-500">‹</span>
-                </button>
-                <div className="border-t border-slate-800 pt-1">
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setUserMenuOpen(false)} />
+                <div className="mp-sheet-up absolute left-0 top-11 z-50 w-52 rounded-2xl border border-slate-800 bg-slate-900 p-2 shadow-2xl space-y-1">
+                  <div className="border-b border-slate-800 px-3 py-2">
+                    <div className="text-xs font-extrabold text-white truncate">{me.name}</div>
+                    <div dir="ltr" className="text-[10.5px] text-slate-400 truncate text-right">{me.email}</div>
+                  </div>
                   <button
-                    onClick={() => { setUserMenuOpen(false); handleLogout(); }}
-                    className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-rose-400 hover:bg-rose-500/10"
+                    onClick={() => { setTab('account'); setUserMenuOpen(false); }}
+                    className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800"
                   >
-                    <span>خروج از حساب</span>
-                    <span>↪</span>
+                    <span>تنظیمات</span>
+                    <span className="text-slate-500">‹</span>
                   </button>
+                  <button
+                    onClick={() => { setTab('wallet'); setUserMenuOpen(false); }}
+                    className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800"
+                  >
+                    <span>کیف پول</span>
+                    <span className="text-slate-500">‹</span>
+                  </button>
+                  <div className="border-t border-slate-800 pt-1">
+                    <button
+                      onClick={() => { setUserMenuOpen(false); handleLogout(); }}
+                      className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-rose-400 hover:bg-rose-500/10"
+                    >
+                      <span>خروج از حساب</span>
+                      <span>↪</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
+              </>
             )}
           </div>
         </div>

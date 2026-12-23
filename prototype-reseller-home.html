@@ -835,41 +835,90 @@
       </div>
 
       <!-- ==================== PAGE 6: EDIT LINKS (DRAG & DROP) ==================== -->
-      <div id="page-configs" class="page-view hidden space-y-3.5">
+      <div id="page-configs" class="page-view hidden space-y-3">
         <div class="flex items-center justify-between gap-2">
           <h2 class="text-base font-extrabold text-slate-900">ویرایش لینک‌ها</h2>
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1.5">
             <button type="button" onclick="openSectionTutorial('configs')" class="shrink-0 inline-flex items-center gap-1.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-1.5 text-[11px] font-extrabold text-indigo-700 transition active:scale-95">
               <span>▶</span>
               <span>آموزش این بخش</span>
             </button>
-            <button onclick="saveLinkEdits()" class="mp-btn-primary rounded-xl px-3 py-1.5 text-xs font-bold text-white shrink-0">ذخیره</button>
-          </div>
-        </div>
-        <div class="rounded-xl bg-indigo-50/70 border border-indigo-100 px-3 py-2 text-[11px] text-indigo-900 truncate">
-          تنظیم عنوان ساب، ترتیب نمایش و نام کانفیگ‌های داخل اشتراک مشتریان.
-        </div>
-
-        <!-- Sub Title Field -->
-        <div class="soft-card rounded-2xl p-3.5 space-y-1.5">
-          <div class="flex items-center justify-between">
-            <label class="text-[11px] font-bold text-slate-700">عنوان ساب (نام نمایشی در اپلیکیشن مشتری)</label>
-            <span class="text-[10px] text-slate-400">Profile Title</span>
-          </div>
-          <input id="cfgSubTitleInput" type="text" value="MixShop VIP" placeholder="مثلاً: فروشگاه من • اشتراک اختصاصی" class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500" />
-        </div>
-
-        <div id="linkGroupPills" class="flex gap-2 overflow-x-auto pb-1"></div>
-
-        <div class="rounded-xl bg-indigo-50/70 border border-indigo-100 px-3 py-2 flex items-center justify-between text-[10.5px] text-indigo-900">
-          <span>متغیرهای قابل استفاده در نام:</span>
-          <div dir="ltr" class="flex items-center gap-1 font-mono text-[10px]">
-            <span class="rounded bg-white px-1.5 py-0.5 border border-indigo-100">{USERNAME}</span>
-            <span class="rounded bg-white px-1.5 py-0.5 border border-indigo-100">{DATA_LEFT}</span>
+            <button onclick="saveLinkEdits()" class="mp-btn-primary rounded-2xl px-3.5 py-1.5 text-xs font-bold text-white shrink-0">ذخیره</button>
           </div>
         </div>
 
-        <div id="linkEditList" class="space-y-2.5"></div>
+        <!-- 3 Compact Summary KPI Cards -->
+        <div class="grid grid-cols-3 gap-2 mp-stagger">
+          <div class="rounded-2xl p-3 bg-gradient-to-br from-emerald-50/90 to-white border border-emerald-100 shadow-xs flex flex-col justify-between space-y-1.5">
+            <div class="flex items-center justify-between">
+              <div class="w-7 h-7 rounded-xl bg-emerald-100/80 text-emerald-600 flex items-center justify-center text-xs mp-float">⚡</div>
+              <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            </div>
+            <div>
+              <div id="cfgStatActive" class="text-base font-extrabold text-emerald-700 leading-none tabular-nums">۰ / ۰</div>
+              <div class="text-[10px] font-semibold text-emerald-600/80 mt-1">لینک‌های روشن</div>
+            </div>
+          </div>
+          <div class="rounded-2xl p-3 bg-gradient-to-br from-indigo-50/90 to-white border border-indigo-100 shadow-xs flex flex-col justify-between space-y-1.5">
+            <div class="flex items-center justify-between">
+              <div class="w-7 h-7 rounded-xl bg-indigo-100/80 text-indigo-600 flex items-center justify-center text-xs mp-float">🏷️</div>
+              <span class="text-[9px] font-bold text-indigo-400">Title</span>
+            </div>
+            <div>
+              <div id="cfgStatSubTitle" class="text-xs font-extrabold text-indigo-700 leading-tight truncate">MixShop VIP</div>
+              <div class="text-[10px] font-semibold text-indigo-600/80 mt-1">عنوان ساب</div>
+            </div>
+          </div>
+          <div class="rounded-2xl p-3 bg-gradient-to-br from-slate-50 to-white border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-1.5">
+            <div class="flex items-center justify-between">
+              <div class="w-7 h-7 rounded-xl bg-slate-900 text-white flex items-center justify-center text-xs mp-float">🧩</div>
+              <span id="cfgStatGroupPanels" class="text-[9px] font-bold text-slate-400 tabular-nums">۲ پنل</span>
+            </div>
+            <div>
+              <div id="cfgStatGroupName" class="text-xs font-extrabold text-slate-800 leading-tight truncate">پکیج ضدقطعی</div>
+              <div class="text-[10px] font-semibold text-slate-500 mt-1">گروه فعال</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Compact Sub Title + Variable Chips + Quick Actions -->
+        <div class="soft-card mp-stagger rounded-[22px] p-3 space-y-2.5">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-bold text-slate-600 shrink-0">عنوان ساب:</span>
+            <input id="cfgSubTitleInput" type="text" value="MixShop VIP" oninput="document.getElementById('cfgStatSubTitle').textContent = this.value || '—'" placeholder="نام نمایشی در اپ مشتری" class="flex-1 min-w-0 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
+            <div class="flex items-center gap-1 text-[10px]" dir="ltr">
+              <button type="button" onclick="copyProtoVar('{USERNAME}')" class="rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200/70 px-1.5 py-0.5 font-mono font-bold text-sky-700 transition">{USERNAME}</button>
+              <button type="button" onclick="copyProtoVar('{DATA_LEFT}')" class="rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/70 px-1.5 py-0.5 font-mono font-bold text-emerald-700 transition">{DATA_LEFT}</button>
+              <button type="button" onclick="copyProtoVar('{DAYS_LEFT}')" class="rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200/70 px-1.5 py-0.5 font-mono font-bold text-amber-700 transition">{DAYS_LEFT}</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="showMpToast('کانفیگ‌ها و پینگ‌ها بروزرسانی شد')" class="rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200/80 px-2.5 py-1 text-[10.5px] font-bold text-sky-700 transition active:scale-95">↻ بروزرسانی</button>
+              <button type="button" onclick="showMpToast('به حالت پیش‌فرض بازگشت')" class="rounded-xl bg-slate-100 hover:bg-slate-200 px-2.5 py-1 text-[10.5px] font-bold text-slate-600 transition active:scale-95">بازنشانی</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pro Search + Group & Status Filter Pills -->
+        <div class="soft-card mp-stagger rounded-[22px] p-2.5 space-y-2">
+          <div class="flex items-center gap-1.5">
+            <div class="relative flex-1">
+              <input id="cfgSearchInput" type="text" oninput="renderEditLinks()" placeholder="جستجوی کانفیگ یا پنل..." class="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] py-1.5 pr-8 pl-7 text-xs focus:outline-none focus:border-indigo-500" />
+              <span class="absolute right-2.5 top-2 text-slate-400 text-xs">🔍</span>
+              <button type="button" onclick="document.getElementById('cfgSearchInput').value=''; renderEditLinks()" class="absolute left-2 top-1.5 text-slate-400 hover:text-slate-600 text-xs px-1">✕</button>
+            </div>
+            <select id="cfgStatusFilter" onchange="renderEditLinks()" class="rounded-xl border border-slate-200 bg-[#F8FAFC] px-2 py-1.5 text-[11px] font-bold text-slate-600 focus:outline-none">
+              <option value="all">همه</option>
+              <option value="on">روشن</option>
+              <option value="off">خاموش</option>
+            </select>
+          </div>
+          <div id="linkGroupPills" class="flex gap-1.5 overflow-x-auto pb-0.5"></div>
+        </div>
+
+        <!-- Apple-Style Unified Compact Configs List -->
+        <div id="linkEditList" class="soft-card mp-stagger rounded-[24px] overflow-hidden divide-y divide-slate-100"></div>
       </div>
 
       <!-- ==================== PAGE 7: ACCOUNT (Screenshot 1 & 4 Style) ==================== -->
@@ -3273,30 +3322,81 @@
       showMpToast('ترتیب و نام لینک‌ها در ساب ذخیره شد');
     }
 
+    function copyProtoVar(v) {
+      navigator.clipboard?.writeText(v).catch(() => {});
+      showMpToast('متغیر ' + v + ' کپی شد');
+    }
+
+    function moveLinkOrder(idx, dir) {
+      const list = linkEditsByGroup[activeLinkGroupId] || [];
+      const target = idx + dir;
+      if (target < 0 || target >= list.length) return;
+      const [moved] = list.splice(idx, 1);
+      list.splice(target, 0, moved);
+      renderEditLinks();
+    }
+
     function renderEditLinks() {
+      const activeGroup = mpGroups.find((g) => g.id === activeLinkGroupId) || mpGroups[0];
+      const allList = linkEditsByGroup[activeLinkGroupId] || [];
+      const enabledCount = allList.filter((i) => i.enabled).length;
+
+      const statActiveEl = document.getElementById('cfgStatActive');
+      if (statActiveEl) statActiveEl.textContent = `${toFaDigits(enabledCount)} / ${toFaDigits(allList.length)}`;
+      const statGroupName = document.getElementById('cfgStatGroupName');
+      if (statGroupName && activeGroup) statGroupName.textContent = activeGroup.name;
+      const statGroupPanels = document.getElementById('cfgStatGroupPanels');
+      if (statGroupPanels && activeGroup) statGroupPanels.textContent = `${toFaDigits(activeGroup.supplierIds.length)} پنل`;
+
       document.getElementById('linkGroupPills').innerHTML = mpGroups.map((g) => {
         const active = g.id === activeLinkGroupId;
         return `
-          <button onclick="selectLinkGroup('${g.id}')" class="shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${active ? 'bg-indigo-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}">
+          <button onclick="selectLinkGroup('${g.id}')" class="shrink-0 rounded-xl px-2.5 py-1 text-[11px] font-bold transition ${active ? 'mp-btn-primary text-white shadow-xs' : 'bg-[#F8FAFC] border border-slate-200 text-slate-600 hover:bg-slate-100'}">
             ${g.name} (${toFaDigits(g.supplierIds.length)})
           </button>
         `;
       }).join('');
 
-      const list = linkEditsByGroup[activeLinkGroupId] || [];
-      document.getElementById('linkEditList').innerHTML = list.map((item, idx) => `
-        <div draggable="true" ondragstart="onLinkDragStart(${idx})" ondragover="event.preventDefault()" ondrop="onLinkDrop(${idx})" class="soft-card rounded-2xl p-3.5 space-y-2 transition ${item.enabled ? '' : 'opacity-60'}">
-          <div class="flex items-center gap-2">
-            <span class="text-slate-400 cursor-grab select-none px-1" title="بکشید و رها کنید">⋮⋮</span>
-            <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold tabular-nums">#${toFaDigits(idx + 1)}</span>
-            <input dir="ltr" value="${item.name.replace(/"/g, '&quot;')}" oninput="updateLinkName(${idx}, this.value)" class="flex-1 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500" />
+      const q = (document.getElementById('cfgSearchInput')?.value || '').trim().toLowerCase();
+      const stFilter = document.getElementById('cfgStatusFilter')?.value || 'all';
+      const filtered = allList
+        .map((item, idx) => ({ item, idx }))
+        .filter(({ item }) => {
+          if (stFilter === 'on' && !item.enabled) return false;
+          if (stFilter === 'off' && item.enabled) return false;
+          if (!q) return true;
+          return item.name.toLowerCase().includes(q) || item.panel.toLowerCase().includes(q);
+        });
+
+      const container = document.getElementById('linkEditList');
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">کانفیگی مطابق فیلتر یافت نشد.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(({ item, idx }) => `
+        <div draggable="true" ondragstart="onLinkDragStart(${idx})" ondragover="event.preventDefault()" ondrop="onLinkDrop(${idx})" class="px-3 py-2.5 transition hover:bg-slate-50/80 ${item.enabled ? '' : 'opacity-55 bg-slate-50/50'}">
+          <div class="flex items-center gap-1.5">
+            <span class="text-slate-300 cursor-grab select-none text-xs px-0.5" title="بکشید و رها کنید">⋮⋮</span>
+            <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[9.5px] font-extrabold text-slate-600 tabular-nums shrink-0">#${toFaDigits(idx + 1)}</span>
+            <input dir="ltr" value="${item.name.replace(/"/g, '&quot;')}" oninput="updateLinkName(${idx}, this.value)" class="flex-1 min-w-0 rounded-lg border border-transparent hover:border-slate-200 focus:border-indigo-400 bg-[#F8FAFC] focus:bg-white px-2.5 py-1 text-[11.5px] font-semibold text-slate-800 focus:outline-none transition" />
+            <div class="flex items-center gap-0.5 shrink-0">
+              <button type="button" onclick="moveLinkOrder(${idx}, -1)" title="بالا" class="w-6 h-6 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-500 hover:text-indigo-600 text-[10px] font-bold transition">↑</button>
+              <button type="button" onclick="moveLinkOrder(${idx}, 1)" title="پایین" class="w-6 h-6 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-500 hover:text-indigo-600 text-[10px] font-bold transition">↓</button>
+            </div>
           </div>
-          <div class="flex items-center justify-between text-[11px]">
-            <span class="text-slate-400">${item.panel} • ${item.ping ? toFaDigits(item.ping) + ' ms' : 'بدون پاسخ'}</span>
-            <button type="button" onclick="toggleLinkEnabled(${idx})" class="flex items-center gap-2 cursor-pointer">
-              <span class="text-[10.5px] font-bold ${item.enabled ? 'text-emerald-700' : 'text-slate-400'}">${item.enabled ? 'روشن' : 'خاموش'}</span>
-              <span dir="ltr" class="w-9 h-5 rounded-full p-0.5 transition flex items-center ${item.enabled ? 'bg-emerald-500 justify-end' : 'bg-slate-300 justify-start'}">
-                <span class="w-4 h-4 rounded-full bg-white shadow-xs"></span>
+          <div class="flex items-center justify-between mt-1.5 pr-5">
+            <div class="flex items-center gap-1.5 text-[10px] text-slate-400">
+              <span class="rounded-md bg-indigo-50 text-indigo-700 px-1.5 py-0.5 font-bold">${item.panel}</span>
+              <span class="inline-flex items-center gap-1 tabular-nums ${item.ping ? 'text-emerald-600' : 'text-amber-500'}">
+                <span class="w-1.5 h-1.5 rounded-full ${item.ping ? 'bg-emerald-500' : 'bg-amber-400'}"></span>
+                ${item.ping ? toFaDigits(item.ping) + ' ms' : 'Timeout'}
+              </span>
+            </div>
+            <button type="button" onclick="toggleLinkEnabled(${idx})" class="flex items-center gap-1.5 cursor-pointer">
+              <span class="text-[10px] font-bold ${item.enabled ? 'text-emerald-600' : 'text-slate-400'}">${item.enabled ? 'روشن' : 'خاموش'}</span>
+              <span dir="ltr" class="w-8 h-4 rounded-full p-0.5 transition flex items-center ${item.enabled ? 'bg-emerald-500 justify-end' : 'bg-slate-300 justify-start'}">
+                <span class="w-3 h-3 rounded-full bg-white shadow-xs"></span>
               </span>
             </button>
           </div>

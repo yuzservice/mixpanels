@@ -547,3 +547,28 @@ html.light textarea {
   color: #0f172a !important;
   border-color: #cbd5e1 !important;
 }
+
+/* Splash Screen — Always keep rich dark navy backdrop and legible brand/slogan in both light & dark modes */
+.mp-splash-screen {
+  background: radial-gradient(circle at 50% 35%, #1e1b4b 0%, #0b1124 65%, #060916 100%) !important;
+  color: #f8fafc !important;
+}
+
+html.light .mp-splash-screen .mp-splash-title {
+  background-image: linear-gradient(to right, #a5b4fc, #ffffff, #67e8f9) !important;
+  color: transparent !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+}
+
+html.light .mp-splash-screen .mp-splash-slogan {
+  color: rgba(224, 242, 254, 0.88) !important;
+}
+
+html.light .mp-splash-screen .mp-splash-track {
+  background-color: rgba(30, 41, 59, 0.9) !important;
+}
+
+html.light .mp-splash-screen .mp-splash-bar {
+  background-image: linear-gradient(to left, #6366f1, #38bdf8, #67e8f9) !important;
+}
