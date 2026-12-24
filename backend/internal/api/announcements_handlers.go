@@ -375,3 +375,66 @@ func normalizeMediaType(mediaType, mediaURL string) string {
 	}
 	return "image"
 }
+
+func (h *Handler) saveUploadedImage(w http.ResponseWriter, r *http.Request) (string, bool) {
+	const maxSize = 5 << 20 // 5MB
+	r.Body = http.MaxBytesReader(w, r.Body, maxSize+1024)
+	if err := r.ParseMultipartForm(maxSize); err != nil {
+		writeError(w, http.StatusBadRequest, "حجم تصویر نباید بیشتر از ۵ مگابایت باشد")
+		return "", false
+	}
+	file, header, err := r.FormFile("file")
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "فایل تصویر ارسال نشده است")
+		return "", false
+	}
+	defer file.Close()
+
+	data, err := io.ReadAll(io.LimitReader(file, maxSize+1))
+	if err != nil || len(data) == 0 || int64(len(data)) > maxSize {
+		writeError(w, http.StatusBadRequest, "تصویر نامعتبر یا حجیم‌تر از ۵ مگابایت است")
+		return "", false
+	}
+	ct := http.DetectContentType(data)
+	if !strings.HasPrefix(ct, "image/") {
+		writeError(w, http.StatusBadRequest, "فقط فایل تصویری مجاز است")
+		return "", false
+	}
+	var id string
+	err = h.pool.QueryRow(r.Context(), `
+		INSERT INTO uploaded_media (filename, content_type, data, size_bytes)
+		VALUES ($1, $2, $3, $4) RETURNING id
+	`, filepath.Base(header.Filename), ct, data, int64(len(data))).Scan(&id)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return "", false
+	}
+	return fmt.Sprintf("/api/media/%s", id), true
+}
+
+func (h *Handler) UploadMyAvatar(w http.ResponseWriter, r *http.Request) {
+	claims := auth.ClaimsFromContext(r.Context())
+	if claims == nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	mediaURL, ok := h.saveUploadedImage(w, r)
+	if !ok {
+		return
+	}
+	_, _ = h.pool.Exec(r.Context(), `UPDATE accounts SET avatar_url = $1, updated_at = NOW() WHERE id = $2`, mediaURL, claims.AccountID)
+	writeJSON(w, http.StatusOK, map[string]string{"avatar_url": mediaURL})
+}
+
+func (h *Handler) UploadTopupReceipt(w http.ResponseWriter, r *http.Request) {
+	claims := auth.ClaimsFromContext(r.Context())
+	if claims == nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	mediaURL, ok := h.saveUploadedImage(w, r)
+	if !ok {
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]string{"url": mediaURL})
+}

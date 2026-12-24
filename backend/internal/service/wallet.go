@@ -20,10 +20,10 @@ func NewWalletService(pool *pgxpool.Pool) *WalletService {
 func (w *WalletService) GetAccount(ctx context.Context, accountID string) (*models.Account, error) {
 	var a models.Account
 	err := w.pool.QueryRow(ctx, `
-		SELECT id, name, COALESCE(email, ''), role, wallet_balance, negative_grace_limit, commission_rate, total_consumed_bytes, quality_score, is_active, created_at
+		SELECT id, name, COALESCE(email, ''), COALESCE(mobile, ''), COALESCE(avatar_url, ''), role, wallet_balance, negative_grace_limit, commission_rate, total_consumed_bytes, quality_score, is_active, created_at
 		FROM accounts WHERE id = $1
 	`, accountID).Scan(
-		&a.ID, &a.Name, &a.Email, &a.Role, &a.WalletBalance, &a.NegativeGraceLimit,
+		&a.ID, &a.Name, &a.Email, &a.Mobile, &a.AvatarURL, &a.Role, &a.WalletBalance, &a.NegativeGraceLimit,
 		&a.CommissionRate, &a.TotalConsumedBytes, &a.QualityScore, &a.IsActive, &a.CreatedAt,
 	)
 	if err != nil {

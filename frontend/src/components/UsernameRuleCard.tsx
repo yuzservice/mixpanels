@@ -11,7 +11,7 @@ interface Props {
 export default function UsernameRuleCard({ scope, title, subtitle, onNotify }: Props) {
   const [rule, setRule] = useState<UsernameRule>({
     prefix: '',
-    suffix_mode: 'random4',
+    suffix_mode: 'random_digits',
     suffix_value: '',
   });
   const [saving, setSaving] = useState(false);
@@ -23,7 +23,7 @@ export default function UsernameRuleCard({ scope, title, subtitle, onNotify }: P
         if (res) {
           setRule({
             prefix: res.prefix || '',
-            suffix_mode: res.suffix_mode || 'random4',
+            suffix_mode: res.suffix_mode || 'random_digits',
             suffix_value: res.suffix_value || '',
           });
         }
@@ -43,6 +43,10 @@ export default function UsernameRuleCard({ scope, title, subtitle, onNotify }: P
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!rule.prefix.trim()) {
+      onNotify?.('err', 'وارد کردن پیشوند نام کاربری اجباری است.');
+      return;
+    }
     setSaving(true);
     try {
       await api.saveUsernameRule({ ...rule, scope });

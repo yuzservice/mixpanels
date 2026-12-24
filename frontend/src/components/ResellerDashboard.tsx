@@ -68,8 +68,17 @@ export default function ResellerDashboard({
   const [hideBalance, setHideBalance] = useState(false);
   const [showTopupModal, setShowTopupModal] = useState(false);
   const [tAmount, setTAmount] = useState('500000');
-  const [tMethod, setTMethod] = useState<'card_to_card' | 'usdt_trc20' | 'gateway'>('card_to_card');
   const [tRef, setTRef] = useState('');
+  const [tReceiptUrl, setTReceiptUrl] = useState('');
+  const [tUploadingReceipt, setTUploadingReceipt] = useState(false);
+  const [rotatingCard, setRotatingCard] = useState<{ card_number: string; owner_name: string; bank_name: string } | null>(null);
+
+  useEffect(() => {
+    if (!showTopupModal) return;
+    api.getRotatingPaymentCard()
+      .then((res) => setRotatingCard(res.card))
+      .catch(() => setRotatingCard(null));
+  }, [showTopupModal]);
   const [qsGroupId, setQsGroupId] = useState<string>('');
   const [qsGb, setQsGb] = useState<number>(50);
   const [qsDays, setQsDays] = useState<number>(30);
@@ -174,13 +183,19 @@ export default function ResellerDashboard({
 
   const handleTopupSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!tRef.trim() && !tReceiptUrl.trim()) {
+      onNotify('err', 'لطفاً کد پیگیری یا تصویر رسید واریز را وارد کنید');
+      return;
+    }
     try {
       await api.createResellerTopup({
         amount: Number(tAmount),
-        method: tMethod,
-        reference_code: tRef,
-      });
+        method: 'card_to_card',
+        reference_code: tRef.trim(),
+        receipt_url: tReceiptUrl.trim(),
+      } as unknown as { amount: number; method: string; reference_code: string });
       setTRef('');
+      setTReceiptUrl('');
       setShowTopupModal(false);
       onNotify('ok', 'درخواست شارژ ثبت شد و پس از تایید سوپرادمین به کیف پول اضافه می‌شود.');
       loadReseller();
@@ -1002,31 +1017,22 @@ export default function ResellerDashboard({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div>
-              <label className="text-[11px] font-medium text-slate-400">روش پرداخت</label>
-              <select
-                value={tMethod}
-                onChange={(e) => setTMethod(e.target.value as 'card_to_card' | 'usdt_trc20' | 'gateway')}
-                className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs font-medium"
-              >
-                <option value="card_to_card">کارت به کارت (تایید سریع)</option>
-                <option value="usdt_trc20">تتر (USDT - TRC20)</option>
-                <option value="gateway">درگاه پرداخت آنلاین</option>
-              </select>
-            </div>
-
-            {tMethod === 'card_to_card' && (
-              <div className="rounded-2xl border border-indigo-500/25 bg-indigo-500/10 p-3.5 space-y-2">
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="font-bold text-indigo-300">شماره کارت مقصد</span>
-                  <span className="text-slate-400">قابل تنظیم در پنل مدیریت</span>
-                </div>
+            <div className="rounded-2xl border border-indigo-500/25 bg-indigo-500/10 p-3.5 space-y-2">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="font-bold text-indigo-300">کارت به کارت (مقصد چرخشی)</span>
+                <span className="text-slate-300 font-semibold">
+                  {rotatingCard ? `${rotatingCard.bank_name} • ${rotatingCard.owner_name}` : 'کارت از پنل مدیریت تنظیم نشده'}
+                </span>
+              </div>
+              {rotatingCard && (
                 <div className="flex items-center justify-between rounded-xl border border-slate-700 bg-slate-950 px-3 py-2">
-                  <span dir="ltr" className="text-xs font-extrabold tracking-wider text-white tabular-nums">6037-9975-9012-4810</span>
+                  <span dir="ltr" className="text-xs font-extrabold tracking-wider text-white tabular-nums">
+                    {rotatingCard.card_number}
+                  </span>
                   <button
                     type="button"
                     onClick={() => {
-                      navigator.clipboard?.writeText('6037997590124810');
+                      navigator.clipboard?.writeText(rotatingCard.card_number.replace(/[^0-9]/g, ''));
                       onNotify('ok', 'شماره کارت کپی شد');
                     }}
                     className="rounded-lg bg-indigo-600 px-2.5 py-1 text-[10.5px] font-bold text-white hover:bg-indigo-500"
@@ -1034,8 +1040,8 @@ export default function ResellerDashboard({
                     کپی
                   </button>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
 
             <div className="grid grid-cols-3 gap-1.5 tabular-nums">
               {[500000, 1000000, 2000000].map((preset) => (
@@ -1064,17 +1070,41 @@ export default function ResellerDashboard({
             </div>
 
             <div>
-              <label className="text-[11px] font-medium text-slate-400">
-                {tMethod === 'card_to_card' ? 'کد پیگیری / ۴ رقم آخر کارت' : 'شماره پیگیری / هش تراکنش (TxHash)'}
-              </label>
+              <label className="text-[11px] font-medium text-slate-400">کد پیگیری / ۴ رقم آخر کارت (متنی)</label>
               <input
-                required
                 dir="ltr"
-                placeholder={tMethod === 'card_to_card' ? 'Ref / Last 4 digits' : 'Ref / TxHash'}
+                placeholder="Ref / Last 4 digits"
                 value={tRef}
                 onChange={(e) => setTRef(e.target.value)}
                 className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-left"
               />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-medium text-slate-400 block">آپلود تصویر رسید (اختیاری در صورت وارد کردن کد پیگیری)</label>
+              <label className="flex items-center justify-between rounded-xl border border-dashed border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-slate-300 cursor-pointer hover:border-indigo-500">
+                <span>{tUploadingReceipt ? 'در حال آپلود...' : tReceiptUrl ? '✅ تصویر رسید پیوست شد (تغییر)' : '📷 انتخاب تصویر رسید واریز'}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  disabled={tUploadingReceipt}
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    if (!f) return;
+                    setTUploadingReceipt(true);
+                    try {
+                      const res = await api.uploadTopupReceipt(f);
+                      setTReceiptUrl(res.url);
+                      onNotify('ok', 'تصویر رسید آپلود شد');
+                    } catch (err) {
+                      onNotify('err', err instanceof Error ? err.message : 'خطا در آپلود رسید');
+                    } finally {
+                      setTUploadingReceipt(false);
+                    }
+                  }}
+                />
+              </label>
             </div>
             <button className="mp-btn-primary w-full rounded-2xl py-3 text-xs font-bold text-white">
               ثبت درخواست شارژ

@@ -20,6 +20,7 @@ import AdminResellerGroupsCard from './AdminResellerGroupsCard';
 import AdminAnnouncementsCard from './AdminAnnouncementsCard';
 import AdminBackupCard from './AdminBackupCard';
 import AdminSupportContactsCard from './AdminSupportContactsCard';
+import AdminPaymentCardsCard from './AdminPaymentCardsCard';
 import UsernameRuleCard from './UsernameRuleCard';
 
 interface SyncErrItem {
@@ -758,6 +759,7 @@ export default function SuperAdminView({
 
           <AdminBackupCard onNotify={onNotify} />
           <AdminSupportContactsCard onNotify={onNotify} />
+          <AdminPaymentCardsCard onNotify={onNotify} />
 
           <UsernameRuleCard
             scope="global"

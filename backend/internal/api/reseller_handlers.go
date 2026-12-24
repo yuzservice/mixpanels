@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -17,11 +18,22 @@ type TopupRequest struct {
 	Amount        float64    `json:"amount"`
 	Method        string     `json:"method"`
 	ReferenceCode string     `json:"reference_code"`
+	ReceiptURL    string     `json:"receipt_url"`
 	Status        string     `json:"status"`
 	AdminNote     string     `json:"admin_note"`
 	CreatedAt     time.Time  `json:"created_at"`
 	ProcessedAt   *time.Time `json:"processed_at,omitempty"`
 }
+
+type PaymentCard struct {
+	ID         string `json:"id"`
+	CardNumber string `json:"card_number"`
+	OwnerName  string `json:"owner_name"`
+	BankName   string `json:"bank_name"`
+	IsActive   bool   `json:"is_active"`
+}
+
+var paymentCardRR uint64
 
 func (h *Handler) UpdatePanelPrice(w http.ResponseWriter, r *http.Request) {
 	claims := auth.ClaimsFromContext(r.Context())
@@ -105,7 +117,7 @@ func (h *Handler) ListResellerTopups(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rows, err := h.pool.Query(r.Context(), `
-		SELECT id, reseller_id, amount, method, reference_code, status, admin_note, created_at, processed_at
+		SELECT id, reseller_id, amount, method, reference_code, COALESCE(receipt_url, ''), status, admin_note, created_at, processed_at
 		FROM topup_requests WHERE reseller_id = $1 ORDER BY created_at DESC LIMIT 50
 	`, claims.AccountID)
 	if err != nil {
@@ -116,7 +128,7 @@ func (h *Handler) ListResellerTopups(w http.ResponseWriter, r *http.Request) {
 	var out []TopupRequest
 	for rows.Next() {
 		var t TopupRequest
-		if rows.Scan(&t.ID, &t.ResellerID, &t.Amount, &t.Method, &t.ReferenceCode, &t.Status, &t.AdminNote, &t.CreatedAt, &t.ProcessedAt) == nil {
+		if rows.Scan(&t.ID, &t.ResellerID, &t.Amount, &t.Method, &t.ReferenceCode, &t.ReceiptURL, &t.Status, &t.AdminNote, &t.CreatedAt, &t.ProcessedAt) == nil {
 			out = append(out, t)
 		}
 	}
@@ -133,19 +145,18 @@ func (h *Handler) CreateResellerTopup(w http.ResponseWriter, r *http.Request) {
 		Amount        float64 `json:"amount"`
 		Method        string  `json:"method"`
 		ReferenceCode string  `json:"reference_code"`
+		ReceiptURL    string  `json:"receipt_url"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Amount <= 0 || strings.TrimSpace(req.ReferenceCode) == "" {
-		writeError(w, http.StatusBadRequest, "amount > 0 and reference_code are required")
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Amount <= 0 || (strings.TrimSpace(req.ReferenceCode) == "" && strings.TrimSpace(req.ReceiptURL) == "") {
+		writeError(w, http.StatusBadRequest, "مبلغ و کد پیگیری یا تصویر رسید الزامی است")
 		return
 	}
-	if req.Method != "usdt_trc20" && req.Method != "card_to_card" && req.Method != "gateway" {
-		req.Method = "card_to_card"
-	}
+	req.Method = "card_to_card"
 	var id string
 	err := h.pool.QueryRow(r.Context(), `
-		INSERT INTO topup_requests (reseller_id, amount, method, reference_code, status)
-		VALUES ($1, $2, $3, $4, 'pending') RETURNING id
-	`, claims.AccountID, req.Amount, req.Method, strings.TrimSpace(req.ReferenceCode)).Scan(&id)
+		INSERT INTO topup_requests (reseller_id, amount, method, reference_code, receipt_url, status)
+		VALUES ($1, $2, $3, $4, $5, 'pending') RETURNING id
+	`, claims.AccountID, req.Amount, req.Method, strings.TrimSpace(req.ReferenceCode), strings.TrimSpace(req.ReceiptURL)).Scan(&id)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
@@ -159,7 +170,7 @@ func (h *Handler) AdminListTopups(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rows, err := h.pool.Query(r.Context(), `
-		SELECT tr.id, tr.reseller_id, a.name, tr.amount, tr.method, tr.reference_code, tr.status, tr.admin_note, tr.created_at, tr.processed_at
+		SELECT tr.id, tr.reseller_id, a.name, tr.amount, tr.method, tr.reference_code, COALESCE(tr.receipt_url, ''), tr.status, tr.admin_note, tr.created_at, tr.processed_at
 		FROM topup_requests tr
 		JOIN accounts a ON a.id = tr.reseller_id
 		ORDER BY tr.created_at DESC LIMIT 100
@@ -172,7 +183,7 @@ func (h *Handler) AdminListTopups(w http.ResponseWriter, r *http.Request) {
 	var out []TopupRequest
 	for rows.Next() {
 		var t TopupRequest
-		if rows.Scan(&t.ID, &t.ResellerID, &t.ResellerName, &t.Amount, &t.Method, &t.ReferenceCode, &t.Status, &t.AdminNote, &t.CreatedAt, &t.ProcessedAt) == nil {
+		if rows.Scan(&t.ID, &t.ResellerID, &t.ResellerName, &t.Amount, &t.Method, &t.ReferenceCode, &t.ReceiptURL, &t.Status, &t.AdminNote, &t.CreatedAt, &t.ProcessedAt) == nil {
 			out = append(out, t)
 		}
 	}
@@ -213,4 +224,65 @@ func (h *Handler) AdminResolveTopup(w http.ResponseWriter, r *http.Request) {
 		_, _, _ = h.walletSvc.ApplyLedgerEntry(r.Context(), resellerID, amount, "topup", id, "Approved wallet topup ("+method+")")
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": req.Status})
+}
+
+func (h *Handler) loadPaymentCards(r *http.Request) []PaymentCard {
+	var raw string
+	if err := h.pool.QueryRow(r.Context(), `SELECT value FROM system_settings WHERE key = 'payment_cards'`).Scan(&raw); err != nil {
+		return nil
+	}
+	var cards []PaymentCard
+	_ = json.Unmarshal([]byte(raw), &cards)
+	return cards
+}
+
+func (h *Handler) GetRotatingPaymentCard(w http.ResponseWriter, r *http.Request) {
+	cards := h.loadPaymentCards(r)
+	var active []PaymentCard
+	for _, c := range cards {
+		if c.IsActive && strings.TrimSpace(c.CardNumber) != "" {
+			active = append(active, c)
+		}
+	}
+	if len(active) == 0 {
+		writeJSON(w, http.StatusOK, map[string]any{"card": nil})
+		return
+	}
+	idx := atomic.AddUint64(&paymentCardRR, 1) - 1
+	chosen := active[idx%uint64(len(active))]
+	writeJSON(w, http.StatusOK, map[string]any{"card": chosen})
+}
+
+func (h *Handler) AdminGetPaymentCards(w http.ResponseWriter, r *http.Request) {
+	if !auth.HasRole(r.Context(), "superadmin") {
+		writeError(w, http.StatusForbidden, "superadmin only")
+		return
+	}
+	cards := h.loadPaymentCards(r)
+	if cards == nil {
+		cards = []PaymentCard{}
+	}
+	writeJSON(w, http.StatusOK, cards)
+}
+
+func (h *Handler) AdminSavePaymentCards(w http.ResponseWriter, r *http.Request) {
+	if !auth.HasRole(r.Context(), "superadmin") {
+		writeError(w, http.StatusForbidden, "superadmin only")
+		return
+	}
+	var cards []PaymentCard
+	if err := json.NewDecoder(r.Body).Decode(&cards); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	b, _ := json.Marshal(cards)
+	_, err := h.pool.Exec(r.Context(), `
+		INSERT INTO system_settings (key, value, updated_at) VALUES ('payment_cards', $1, NOW())
+		ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
+	`, string(b))
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, cards)
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Package, Sparkles, Tag, Trash2, User } from 'lucide-react';
+import { Camera, Package, Sparkles, Tag, Trash2, User } from 'lucide-react';
 import { api, WalletAccount, PanelGroup } from '../api/client';
 import UsernameRuleCard from './UsernameRuleCard';
 import { SectionHeaderWithTutorial } from './SectionTutorialModal';
@@ -39,7 +39,10 @@ export default function AccountView({ me, panelGroups, onNotify }: Props) {
   })();
 
   const [displayName, setDisplayName] = useState<string>(savedProfile.name || me.name || '');
-  const [mobile, setMobile] = useState<string>(savedProfile.mobile || '');
+  const [mobile, setMobile] = useState<string>(me.mobile || savedProfile.mobile || '');
+  const [avatarUrl, setAvatarUrl] = useState<string>(me.avatar_url || '');
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState<string>('');
   const [newPassword, setNewPassword] = useState<string>('');
   const [statusMsg, setStatusMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
@@ -104,19 +107,31 @@ export default function AccountView({ me, panelGroups, onNotify }: Props) {
       onNotify?.('err', msg);
       return;
     }
+    if (newPassword.trim() && !currentPassword) {
+      const errMsg = 'برای تغییر رمز عبور، وارد کردن رمز عبور فعلی الزامی است';
+      setStatusMsg({ type: 'err', text: errMsg });
+      onNotify?.('err', errMsg);
+      return;
+    }
     try {
+      await api.updateMe({
+        name: displayName.trim() || me.name,
+        mobile: cleanMobile,
+        current_password: currentPassword || undefined,
+        password: newPassword.trim() || undefined,
+      });
       localStorage.setItem(
         storageKey,
         JSON.stringify({ name: displayName.trim() || me.name, mobile: cleanMobile }),
       );
-      await persistAllToServer({ mobile: cleanMobile, display_name: displayName.trim() || me.name });
-      await api.updateMe({
-        name: displayName.trim() || me.name,
-        password: newPassword.trim() || undefined,
-      });
-    } catch {
-      // ignore storage/network fallback errors
+      await persistAllToServer({ mobile: cleanMobile, display_name: displayName.trim() || me.name }).catch(() => {});
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : 'خطا در ذخیره اطلاعات حساب';
+      setStatusMsg({ type: 'err', text: errMsg });
+      onNotify?.('err', errMsg);
+      return;
     }
+    setCurrentPassword('');
     setNewPassword('');
     const okMsg = 'اطلاعات حساب کاربری ذخیره شد';
     setStatusMsg({ type: 'ok', text: okMsg });
@@ -354,9 +369,36 @@ export default function AccountView({ me, panelGroups, onNotify }: Props) {
         <div className="space-y-3.5 mp-stagger">
           <div className="soft-card rounded-[24px] overflow-hidden">
             <div className="p-4 flex items-center gap-3 border-b border-slate-100 dark:border-slate-800">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-indigo-500/30 bg-indigo-500/15 text-lg font-extrabold text-indigo-600 dark:text-indigo-300">
-                {initial}
-              </div>
+              <label className="relative flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-2xl border border-indigo-500/30 bg-indigo-500/15 text-lg font-extrabold text-indigo-600 dark:text-indigo-300 overflow-hidden group">
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt={me.name} className="h-full w-full object-cover" />
+                ) : (
+                  initial
+                )}
+                <span className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
+                  <Camera className="h-4 w-4 text-white" />
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  disabled={uploadingAvatar}
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    if (!f) return;
+                    setUploadingAvatar(true);
+                    try {
+                      const res = await api.uploadMyAvatar(f);
+                      setAvatarUrl(res.avatar_url);
+                      onNotify?.('ok', 'عکس پروفایل بروزرسانی شد');
+                    } catch (err) {
+                      onNotify?.('err', err instanceof Error ? err.message : 'خطا در آپلود عکس');
+                    } finally {
+                      setUploadingAvatar(false);
+                    }
+                  }}
+                />
+              </label>
               <div className="min-w-0 flex-1">
                 <h2 className="text-sm font-extrabold text-slate-900 dark:text-white truncate">{displayName || me.name}</h2>
               </div>
@@ -379,10 +421,6 @@ export default function AccountView({ me, panelGroups, onNotify }: Props) {
                 <span className="font-bold text-slate-800 dark:text-slate-200 tabular-nums">
                   {toFaDigits(me.negative_grace_limit.toLocaleString('en-US')).replace(/,/g, '/')} تومان
                 </span>
-              </div>
-              <div className="flex justify-between px-4 py-2.5">
-                <span className="text-slate-400">نرخ کارمزد پایه</span>
-                <span className="font-bold text-indigo-600 dark:text-indigo-300 tabular-nums">{toFaDigits((me.commission_rate * 100).toFixed(1))}٪</span>
               </div>
               <div className="flex justify-between px-4 py-2.5">
                 <span className="text-slate-400">گروه‌های تامین‌کننده فعال</span>
@@ -443,16 +481,29 @@ export default function AccountView({ me, panelGroups, onNotify }: Props) {
               </div>
             </div>
 
-            <div>
-              <label className="block text-[10.5px] font-semibold text-slate-400 mb-1">رمز عبور جدید (اختیاری)</label>
-              <input
-                type="password"
-                dir="ltr"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950/70 px-2.5 text-[11px] text-left text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label className="block text-[10.5px] font-semibold text-slate-400 mb-1">رمز عبور فعلی (برای تغییر رمز)</label>
+                <input
+                  type="password"
+                  dir="ltr"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950/70 px-2.5 text-[11px] text-left text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-[10.5px] font-semibold text-slate-400 mb-1">رمز عبور جدید (اختیاری)</label>
+                <input
+                  type="password"
+                  dir="ltr"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950/70 px-2.5 text-[11px] text-left text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
             </div>
 
             <button type="submit" className="mp-btn-primary w-full h-9 rounded-xl text-[11.5px] font-bold text-white">

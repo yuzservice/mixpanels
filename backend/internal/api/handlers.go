@@ -79,6 +79,11 @@ func NewRouter(
 
 			r.Get("/auth/me", h.Me)
 			r.Put("/auth/me", h.UpdateMe)
+			r.Post("/auth/me/avatar", h.UploadMyAvatar)
+			r.Post("/wallet/receipt", h.UploadTopupReceipt)
+			r.Get("/reseller/payment-card", h.GetRotatingPaymentCard)
+			r.Get("/admin/payment-cards", h.AdminGetPaymentCards)
+			r.Put("/admin/payment-cards", h.AdminSavePaymentCards)
 
 			r.Get("/panels", h.ListPanels)
 			r.Post("/panels", h.CreatePanel)
@@ -506,7 +511,7 @@ func (h *Handler) GetUsernameRule(w http.ResponseWriter, r *http.Request) {
 	if scope == "global" && claims.Role == "superadmin" {
 		key = "username_rule_global"
 	}
-	rule := usernameRulePayload{SuffixMode: "random4"}
+	rule := usernameRulePayload{SuffixMode: "random_digits"}
 	var raw string
 	if err := h.pool.QueryRow(r.Context(), `SELECT value FROM system_settings WHERE key = $1`, key).Scan(&raw); err == nil && raw != "" {
 		_ = json.Unmarshal([]byte(raw), &rule)
@@ -530,10 +535,15 @@ func (h *Handler) SaveUsernameRule(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid JSON")
 		return
 	}
+	req.Prefix = strings.TrimSpace(req.Prefix)
+	if req.Prefix == "" {
+		writeError(w, http.StatusBadRequest, "پیشوند نام کاربری اجباری است")
+		return
+	}
 	switch req.SuffixMode {
 	case "none", "random4", "random_digits", "custom":
 	default:
-		req.SuffixMode = "random4"
+		req.SuffixMode = "random_digits"
 	}
 	key := "username_rule_" + claims.AccountID
 	if req.Scope == "global" {

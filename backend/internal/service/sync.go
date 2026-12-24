@@ -1598,7 +1598,7 @@ func (s *SyncService) resolveFinalUsername(ctx context.Context, resellerID, rawU
 		SuffixMode  string `json:"suffix_mode"` // none | random4 | random_digits | custom
 		SuffixValue string `json:"suffix_value"`
 	}
-	rule := usernameRule{SuffixMode: "random4"}
+	rule := usernameRule{SuffixMode: "random_digits"}
 	loadRule := func(key string) bool {
 		var val string
 		if err := s.pool.QueryRow(ctx, `SELECT value FROM system_settings WHERE key = $1`, key).Scan(&val); err == nil && strings.TrimSpace(val) != "" {
@@ -1612,6 +1612,18 @@ func (s *SyncService) resolveFinalUsername(ctx context.Context, resellerID, rawU
 	}
 	if resellerID == "" || !loadRule("username_rule_"+resellerID) {
 		loadRule("username_rule_global")
+	}
+	if strings.TrimSpace(rule.Prefix) == "" {
+		var gVal string
+		if err := s.pool.QueryRow(ctx, `SELECT value FROM system_settings WHERE key = 'username_rule_global'`).Scan(&gVal); err == nil {
+			var gp usernameRule
+			if json.Unmarshal([]byte(gVal), &gp) == nil && strings.TrimSpace(gp.Prefix) != "" {
+				rule.Prefix = gp.Prefix
+			}
+		}
+		if strings.TrimSpace(rule.Prefix) == "" {
+			rule.Prefix = "mp"
+		}
 	}
 
 	name := strings.TrimSpace(rule.Prefix) + strings.TrimSpace(rawUsername)

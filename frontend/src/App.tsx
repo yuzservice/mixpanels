@@ -192,6 +192,8 @@ export default function App() {
   const [presetPackages, setPresetPackages] = useState<PresetPackage[]>(() => loadPresetPackages());
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [mobileLockVal, setMobileLockVal] = useState('');
+  const [mobileLockBusy, setMobileLockBusy] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const [notifMenuOpen, setNotifMenuOpen] = useState(false);
   const notifMenuRef = useRef<HTMLDivElement>(null);
@@ -1310,16 +1312,24 @@ export default function App() {
                 type="button"
                 onClick={() => setUserMenuOpen((o) => !o)}
                 title="منوی کاربری"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-indigo-500/40 bg-indigo-500/15 text-sm font-bold text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/25 transition active:scale-95"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-indigo-500/40 bg-indigo-500/15 text-sm font-bold text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/25 transition active:scale-95 overflow-hidden"
               >
-                {(me.name || 'M').slice(0, 1).toUpperCase()}
+                {me.avatar_url ? (
+                  <img src={me.avatar_url} alt={me.name} className="h-full w-full object-cover" />
+                ) : (
+                  (me.name || 'M').slice(0, 1).toUpperCase()
+                )}
               </button>
 
               {userMenuOpen && (
                 <div className="mp-sheet-up soft-card absolute left-0 top-11 z-50 w-60 rounded-[22px] overflow-hidden shadow-2xl border border-slate-200/80 dark:border-slate-700/80">
                   <div className="p-3 bg-gradient-to-br from-indigo-50/80 to-white dark:from-indigo-950/50 dark:to-slate-900 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2.5">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white text-xs font-black shadow-sm">
-                      {(me.name || 'M').slice(0, 1).toUpperCase()}
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white text-xs font-black shadow-sm overflow-hidden">
+                      {me.avatar_url ? (
+                        <img src={me.avatar_url} alt={me.name} className="h-full w-full object-cover" />
+                      ) : (
+                        (me.name || 'M').slice(0, 1).toUpperCase()
+                      )}
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
@@ -2723,7 +2733,19 @@ export default function App() {
                             <div className="font-bold truncate">
                               {tp.reseller_name} • <span className="text-emerald-600 dark:text-emerald-400 tabular-nums">{tp.amount.toLocaleString()} ت</span>
                             </div>
-                            <div dir="ltr" className="text-[10px] text-slate-400 truncate text-right">{tp.method} • {tp.reference_code}</div>
+                            <div dir="ltr" className="text-[10px] text-slate-400 truncate text-right">
+                              {tp.method} • {tp.reference_code || 'رسید تصویری'}
+                            </div>
+                            {tp.receipt_url && (
+                              <a
+                                href={tp.receipt_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-block mt-0.5 text-[10px] font-bold text-indigo-400 hover:underline"
+                              >
+                                📷 مشاهده تصویر رسید
+                              </a>
+                            )}
                           </div>
                           {tp.status === 'pending' ? (
                             <div className="flex items-center gap-1 shrink-0">
@@ -3698,6 +3720,58 @@ export default function App() {
             <span className="text-[10.5px] font-semibold">پشتیبانی</span>
           </button>
         </nav>
+      )}
+
+      {/* Mandatory Mobile Verification Lock Modal */}
+      {me && me.role !== 'superadmin' && !me.mobile?.trim() && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const clean = mobileLockVal.trim();
+              if (!/^09\d{9}$/.test(clean)) {
+                notify('err', 'لطفاً شماره موبایل معتبر ۱۱ رقمی (با شروع ۰۹) وارد کنید');
+                return;
+              }
+              setMobileLockBusy(true);
+              try {
+                const updated = await api.updateMe({ mobile: clean });
+                setMe(updated);
+                notify('ok', 'شماره موبایل ثبت شد و پنل باز شد');
+              } catch (err) {
+                notify('err', err instanceof Error ? err.message : 'خطا در ثبت شماره موبایل');
+              } finally {
+                setMobileLockBusy(false);
+              }
+            }}
+            className="w-full max-w-sm rounded-[26px] border border-slate-700 bg-slate-900 p-5 shadow-2xl space-y-3.5 text-center"
+          >
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-400">
+              <Phone className="h-6 w-6" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-sm font-black text-white">تکمیل شماره موبایل (اجباری)</h3>
+              <p className="text-[11px] text-slate-400 leading-relaxed">
+                برای امنیت حساب و فعال‌سازی کامل پنل همکاری، لطفاً شماره موبایل معتبر خود را ثبت کنید.
+              </p>
+            </div>
+            <input
+              required
+              dir="ltr"
+              type="tel"
+              placeholder="09123456789"
+              value={mobileLockVal}
+              onChange={(e) => setMobileLockVal(e.target.value)}
+              className="w-full h-10 rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-center font-bold text-white tabular-nums focus:border-indigo-500 focus:outline-none"
+            />
+            <button
+              disabled={mobileLockBusy}
+              className="mp-btn-primary w-full h-10 rounded-xl text-xs font-bold text-white disabled:opacity-50"
+            >
+              {mobileLockBusy ? 'در حال ثبت...' : 'تایید و ورود به پنل'}
+            </button>
+          </form>
+        </div>
       )}
     </div>
   );

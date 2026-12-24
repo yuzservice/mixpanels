@@ -97,6 +97,8 @@ export interface WalletAccount {
   id: string;
   name: string;
   email: string;
+  mobile?: string;
+  avatar_url?: string;
   role: 'superadmin' | 'supplier' | 'reseller';
   wallet_balance: number;
   negative_grace_limit: number;
@@ -161,6 +163,7 @@ export interface TopupRequest {
   amount: number;
   method: 'usdt_trc20' | 'card_to_card' | 'gateway';
   reference_code: string;
+  receipt_url?: string;
   status: 'pending' | 'approved' | 'rejected';
   admin_note: string;
   created_at: string;
@@ -338,8 +341,43 @@ export const api = {
       body: JSON.stringify({ init_data }),
     }),
   me: () => req<WalletAccount>('/api/auth/me'),
-  updateMe: (payload: { name?: string; password?: string }) =>
+  updateMe: (payload: { name?: string; mobile?: string; avatar_url?: string; current_password?: string; password?: string }) =>
     req<WalletAccount>('/api/auth/me', { method: 'PUT', body: JSON.stringify(payload) }),
+  uploadMyAvatar: async (file: File): Promise<{ avatar_url: string }> => {
+    const token = getStoredToken();
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch('/api/auth/me/avatar', {
+      method: 'POST',
+      headers: token ? { Authorization: 'Bearer ' + token } : {},
+      body: form,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'خطا در آپلود عکس پروفایل');
+    return data;
+  },
+  uploadTopupReceipt: async (file: File): Promise<{ url: string }> => {
+    const token = getStoredToken();
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch('/api/wallet/receipt', {
+      method: 'POST',
+      headers: token ? { Authorization: 'Bearer ' + token } : {},
+      body: form,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'خطا در آپلود تصویر رسید');
+    return data;
+  },
+  getRotatingPaymentCard: () =>
+    req<{ card: { id: string; card_number: string; owner_name: string; bank_name: string; is_active: boolean } | null }>('/api/reseller/payment-card'),
+  adminGetPaymentCards: () =>
+    req<Array<{ id: string; card_number: string; owner_name: string; bank_name: string; is_active: boolean }>>('/api/admin/payment-cards').then((d) => d || []),
+  adminSavePaymentCards: (cards: Array<{ id: string; card_number: string; owner_name: string; bank_name: string; is_active: boolean }>) =>
+    req<Array<{ id: string; card_number: string; owner_name: string; bank_name: string; is_active: boolean }>>('/api/admin/payment-cards', {
+      method: 'PUT',
+      body: JSON.stringify(cards),
+    }),
   listPanels: () => req<Panel[]>('/api/panels').then((d) => d || []),
   createPanel: (payload: unknown) => req<{ id: string }>('/api/panels', { method: 'POST', body: JSON.stringify(payload) }),
   updatePanel: (id: string, payload: unknown) => req<{ updated: string }>('/api/panels/' + id, { method: 'PUT', body: JSON.stringify(payload) }),

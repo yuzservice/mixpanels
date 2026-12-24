@@ -167,8 +167,11 @@ func (h *Handler) UpdateMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Name     string `json:"name"`
-		Password string `json:"password"`
+		Name            string `json:"name"`
+		Mobile          string `json:"mobile"`
+		AvatarURL       string `json:"avatar_url"`
+		CurrentPassword string `json:"current_password"`
+		Password        string `json:"password"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid JSON")
@@ -181,9 +184,24 @@ func (h *Handler) UpdateMe(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	cleanMobile := strings.TrimSpace(req.Mobile)
+	if cleanMobile != "" {
+		if _, err := h.pool.Exec(r.Context(), `UPDATE accounts SET mobile = $1, updated_at = NOW() WHERE id = $2`, cleanMobile, claims.AccountID); err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+	}
+	if strings.TrimSpace(req.AvatarURL) != "" {
+		_, _ = h.pool.Exec(r.Context(), `UPDATE accounts SET avatar_url = $1, updated_at = NOW() WHERE id = $2`, strings.TrimSpace(req.AvatarURL), claims.AccountID)
+	}
 	if req.Password != "" {
 		if len(req.Password) < 6 {
 			writeError(w, http.StatusBadRequest, "رمز عبور جدید باید حداقل ۶ کاراکتر باشد")
+			return
+		}
+		var curHash string
+		if err := h.pool.QueryRow(r.Context(), `SELECT COALESCE(password_hash, '') FROM accounts WHERE id = $1`, claims.AccountID).Scan(&curHash); err != nil || curHash == "" || !auth.CheckPassword(curHash, req.CurrentPassword) {
+			writeError(w, http.StatusBadRequest, "رمز عبور فعلی اشتباه است")
 			return
 		}
 		pwHash, err := auth.HashPassword(req.Password)

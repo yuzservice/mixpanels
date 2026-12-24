@@ -9,6 +9,8 @@ type Account struct {
 	ID                  string    `json:"id"`
 	Name                string    `json:"name"`
 	Email               string    `json:"email"`
+	Mobile              string    `json:"mobile"`
+	AvatarURL           string    `json:"avatar_url"`
 	Role                string    `json:"role"`
 	WalletBalance       float64   `json:"wallet_balance"`
 	NegativeGraceLimit  float64   `json:"negative_grace_limit"`
