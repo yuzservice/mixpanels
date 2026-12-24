@@ -192,7 +192,11 @@ func (h *Handler) SaveResellerHosts(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	h.syncSvc.InvalidateResellerSubCache(r.Context(), claims.AccountID)
+	if claims.Role == "superadmin" {
+		h.syncSvc.InvalidateAllSubCache(r.Context())
+	} else {
+		h.syncSvc.InvalidateResellerSubCache(r.Context(), claims.AccountID)
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"saved": len(req.Hosts)})
 }
 

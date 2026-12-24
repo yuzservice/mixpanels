@@ -468,7 +468,9 @@ func ResolveResellerProfitRate(baseRate float64, overrides map[string]float64, p
 
 func ApplyHostOverrides(items []PanelLinkItem, overrides map[string]HostOverride, username, dataLeft, daysLeft string) []string {
 	// Build secondary lookup for dynamic info lines per panel (applies both enabled/disabled and sort_order)
+	// and prefix lookup for 3x-ui per-user remarks (e.g. "🇩🇪 المان-MIXuser_2128_0933" -> prefix "🇩🇪 المان").
 	dynamicByKey := make(map[string]HostOverride)
+	prefixByKey := make(map[string]HostOverride)
 	for k, ov := range overrides {
 		parts := strings.SplitN(k, "|", 2)
 		if len(parts) != 2 {
@@ -481,6 +483,14 @@ func ApplyHostOverrides(items []PanelLinkItem, overrides map[string]HostOverride
 			if !exists || ov.SortOrder < prev.SortOrder {
 				dynamicByKey[fullKey] = ov
 			}
+		} else if dashIdx := strings.LastIndex(parts[1], "-"); dashIdx > 0 {
+			suffix := parts[1][dashIdx+1:]
+			if len(suffix) >= 3 && !strings.ContainsAny(suffix, " \t") {
+				prefKey := parts[0] + "|" + parts[1][:dashIdx]
+				if _, exists := prefixByKey[prefKey]; !exists {
+					prefixByKey[prefKey] = ov
+				}
+			}
 		}
 	}
 	lookupOverride := func(panelID, remark string) (HostOverride, bool, bool) {
@@ -490,6 +500,12 @@ func ApplyHostOverrides(items []PanelLinkItem, overrides map[string]HostOverride
 		if dk := DynamicRemarkKey(remark); dk != "" {
 			if ov, ok := dynamicByKey[panelID+"|"+dk]; ok {
 				return ov, true, true
+			}
+		}
+		if username != "" && strings.HasSuffix(remark, "-"+username) {
+			prefix := strings.TrimSuffix(remark, "-"+username)
+			if ov, ok := prefixByKey[panelID+"|"+prefix]; ok {
+				return ov, true, false
 			}
 		}
 		return HostOverride{}, false, false

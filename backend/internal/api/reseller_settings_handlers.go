@@ -164,7 +164,11 @@ func (h *Handler) SaveResellerSettings(w http.ResponseWriter, r *http.Request) {
 		_, _ = h.pool.Exec(r.Context(), `UPDATE accounts SET name = $1 WHERE id = $2`, strings.TrimSpace(req.DisplayName), claims.AccountID)
 	}
 	if h.syncSvc != nil {
-		h.syncSvc.InvalidateResellerSubCache(r.Context(), claims.AccountID)
+		if claims.Role == "superadmin" {
+			h.syncSvc.InvalidateAllSubCache(r.Context())
+		} else {
+			h.syncSvc.InvalidateResellerSubCache(r.Context(), claims.AccountID)
+		}
 	}
 
 	writeJSON(w, http.StatusOK, req)

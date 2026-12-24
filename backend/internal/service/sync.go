@@ -1374,6 +1374,23 @@ func (s *SyncService) InvalidateResellerSubCache(ctx context.Context, resellerID
 	}
 }
 
+func (s *SyncService) InvalidateAllSubCache(ctx context.Context) {
+	if s.rdb == nil {
+		return
+	}
+	var cursor uint64
+	for {
+		keys, next, err := s.rdb.Scan(ctx, cursor, "mixpanels:sub:*", 200).Result()
+		if err == nil && len(keys) > 0 {
+			_ = s.rdb.Del(ctx, keys...).Err()
+		}
+		cursor = next
+		if err != nil || cursor == 0 {
+			break
+		}
+	}
+}
+
 func (s *SyncService) InvalidateGroupSubCache(ctx context.Context, groupID string) {
 	if s.rdb == nil || groupID == "" {
 		return
@@ -1560,6 +1577,25 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 			}
 		}
 		ovRows.Close()
+	}
+	if len(overrides) == 0 {
+		adminRows, adminErr := s.pool.Query(ctx, `
+			SELECT o.panel_id::text, o.original_remark, o.custom_remark, o.is_enabled, o.sort_order
+			FROM reseller_host_overrides o
+			JOIN accounts a ON a.id = o.reseller_id
+			WHERE a.role = 'superadmin'
+		`)
+		if adminErr == nil {
+			for adminRows.Next() {
+				var pid, orig, cust string
+				var en bool
+				var ord int
+				if adminRows.Scan(&pid, &orig, &cust, &en, &ord) == nil {
+					overrides[pid+"|"+orig] = HostOverride{CustomRemark: cust, IsEnabled: en, SortOrder: ord}
+				}
+			}
+			adminRows.Close()
+		}
 	}
 
 	dataLeft := "Unlimited"
