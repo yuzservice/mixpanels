@@ -65,9 +65,13 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 				_, _ = h.pool.Exec(r.Context(), `
 					UPDATE accounts
 					SET telegram_id = $1,
-					    telegram_username = CASE WHEN $2 <> '' THEN $2 ELSE telegram_username END
+					    telegram_username = CASE WHEN $2 <> '' THEN $2 ELSE telegram_username END,
+					    name = CASE WHEN $2 <> '' AND role <> 'superadmin' THEN $2 ELSE name END
 					WHERE id = $3
 				`, tgID, tgUser, acc.ID)
+				if tgUser != "" && acc.Role != "superadmin" {
+					acc.Name = tgUser
+				}
 			}
 		}
 	}
@@ -100,7 +104,21 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 	}
 	cleanMobile := strings.TrimSpace(req.Mobile)
 	cleanTG := strings.TrimPrefix(strings.TrimSpace(req.TelegramUsername), "@")
-	if strings.TrimSpace(req.Name) == "" {
+	var verifiedTGID int64
+	if strings.TrimSpace(req.InitData) != "" {
+		botToken := h.getSetting(r, "telegram_bot_token", os.Getenv("TELEGRAM_BOT_TOKEN"))
+		if botToken != "" {
+			if tgID, tgUser, _, ok := verifyTelegramInitData(req.InitData, botToken); ok && tgID > 0 {
+				verifiedTGID = tgID
+				if tgUser != "" {
+					cleanTG = tgUser
+				}
+			}
+		}
+	}
+	if cleanTG != "" {
+		req.Name = cleanTG
+	} else if strings.TrimSpace(req.Name) == "" {
 		req.Name = cleanMobile
 	}
 	pwHash, err := auth.HashPassword(req.Password)
@@ -126,13 +144,8 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "این شماره موبایل قبلاً ثبت شده یا اطلاعات نامعتبر است")
 		return
 	}
-	if strings.TrimSpace(req.InitData) != "" {
-		botToken := h.getSetting(r, "telegram_bot_token", os.Getenv("TELEGRAM_BOT_TOKEN"))
-		if botToken != "" {
-			if tgID, _, _, ok := verifyTelegramInitData(req.InitData, botToken); ok && tgID > 0 {
-				_, _ = h.pool.Exec(r.Context(), `UPDATE accounts SET telegram_id = $1 WHERE id = $2 AND telegram_id IS NULL`, tgID, acc.ID)
-			}
-		}
+	if verifiedTGID > 0 {
+		_, _ = h.pool.Exec(r.Context(), `UPDATE accounts SET telegram_id = $1 WHERE id = $2 AND telegram_id IS NULL`, verifiedTGID, acc.ID)
 	}
 	_, _ = h.pool.Exec(r.Context(), `
 		INSERT INTO reseller_settings (account_id, mobile, display_name)

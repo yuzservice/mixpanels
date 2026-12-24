@@ -129,7 +129,12 @@ func (h *Handler) TelegramMiniAppAuth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if tgUser != "" {
-		_, _ = h.pool.Exec(r.Context(), `UPDATE accounts SET telegram_username = $1 WHERE id = $2`, tgUser, acc.ID)
+		if acc.Role != "superadmin" {
+			_, _ = h.pool.Exec(r.Context(), `UPDATE accounts SET telegram_username = $1, name = $1 WHERE id = $2`, tgUser, acc.ID)
+			acc.Name = tgUser
+		} else {
+			_, _ = h.pool.Exec(r.Context(), `UPDATE accounts SET telegram_username = $1 WHERE id = $2`, tgUser, acc.ID)
+		}
 	}
 
 	if !acc.IsActive {
