@@ -191,8 +191,6 @@ export default function App() {
   const [presetPackages, setPresetPackages] = useState<PresetPackage[]>(() => loadPresetPackages());
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const [mobileLockVal, setMobileLockVal] = useState('');
-  const [mobileLockBusy, setMobileLockBusy] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -3538,58 +3536,6 @@ export default function App() {
             <span className="text-[10.5px] font-semibold">پشتیبانی</span>
           </button>
         </nav>
-      )}
-
-      {/* Mandatory Mobile Verification Lock Modal */}
-      {me && me.role !== 'superadmin' && !me.mobile?.trim() && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const clean = mobileLockVal.trim();
-              if (!/^09\d{9}$/.test(clean)) {
-                notify('err', 'لطفاً شماره موبایل معتبر ۱۱ رقمی (با شروع ۰۹) وارد کنید');
-                return;
-              }
-              setMobileLockBusy(true);
-              try {
-                const updated = await api.updateMe({ mobile: clean });
-                setMe(updated);
-                notify('ok', 'شماره موبایل ثبت شد و پنل باز شد');
-              } catch (err) {
-                notify('err', err instanceof Error ? err.message : 'خطا در ثبت شماره موبایل');
-              } finally {
-                setMobileLockBusy(false);
-              }
-            }}
-            className="w-full max-w-sm rounded-[26px] border border-slate-700 bg-slate-900 p-5 shadow-2xl space-y-3.5 text-center"
-          >
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-400">
-              <Phone className="h-6 w-6" />
-            </div>
-            <div className="space-y-1">
-              <h3 className="text-sm font-black text-white">تکمیل شماره موبایل (اجباری)</h3>
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                برای امنیت حساب و فعال‌سازی کامل پنل همکاری، لطفاً شماره موبایل معتبر خود را ثبت کنید.
-              </p>
-            </div>
-            <input
-              required
-              dir="ltr"
-              type="tel"
-              placeholder="09123456789"
-              value={mobileLockVal}
-              onChange={(e) => setMobileLockVal(e.target.value)}
-              className="w-full h-10 rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-center font-bold text-white tabular-nums focus:border-indigo-500 focus:outline-none"
-            />
-            <button
-              disabled={mobileLockBusy}
-              className="mp-btn-primary w-full h-10 rounded-xl text-xs font-bold text-white disabled:opacity-50"
-            >
-              {mobileLockBusy ? 'در حال ثبت...' : 'تایید و ورود به پنل'}
-            </button>
-          </form>
-        </div>
       )}
     </div>
   );
