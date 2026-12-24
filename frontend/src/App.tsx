@@ -1062,6 +1062,32 @@ export default function App() {
               <button className="mp-btn-primary w-full h-10 rounded-2xl text-xs font-extrabold text-white">
                 {authMode === 'login' ? 'ورود به حساب کاربری' : 'ثبت درخواست نمایندگی'}
               </button>
+
+              {authMode === 'login' && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const initData = window.Telegram?.WebApp?.initData || '';
+                    if (!initData) {
+                      setAuthErr('برای ورود سریع با تلگرام، مینی‌اپ را از داخل ربات تلگرام باز کنید.');
+                      return;
+                    }
+                    setAuthErr('');
+                    try {
+                      const res = await api.telegramAuth(initData);
+                      setStoredToken(res.token);
+                      setMe(res.account);
+                      loadAll();
+                    } catch (err: unknown) {
+                      setAuthErr(err instanceof Error ? err.message : 'حساب فعالی برای تلگرام شما یافت نشد؛ ابتدا درخواست نمایندگی بدهید.');
+                    }
+                  }}
+                  className="w-full h-10 rounded-2xl border border-sky-500/35 bg-sky-500/10 hover:bg-sky-500/20 text-xs font-extrabold text-sky-600 dark:text-sky-300 flex items-center justify-center gap-2 transition"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  ورود با تلگرام (اکانت‌های ثبت‌شده)
+                </button>
+              )}
             </form>
           </div>
         </div>
