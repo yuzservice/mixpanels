@@ -11,7 +11,7 @@ import {
   Upload,
   Wallet,
 } from 'lucide-react';
-import { api, WalletAccount, WalletLedgerEntry } from '../api/client';
+import { api, TopupRequest, WalletAccount, WalletLedgerEntry } from '../api/client';
 import { SectionHeaderWithTutorial } from './SectionTutorialModal';
 
 interface Props {
@@ -71,6 +71,10 @@ export default function WalletView({
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [expandedSlot, setExpandedSlot] = useState<number | null>(null);
+  const [ledgerTab, setLedgerTab] = useState<'ledger' | 'requests'>('ledger');
+  const [ledgerFilter, setLedgerFilter] = useState<'all' | 'usage' | 'credit'>('all');
+  const [ledgerPage, setLedgerPage] = useState(1);
+  const [topups, setTopups] = useState<TopupRequest[]>([]);
   const [rotatingCard, setRotatingCard] = useState<{
     card_number: string;
     owner_name: string;
@@ -81,7 +85,12 @@ export default function WalletView({
     api.getRotatingPaymentCard()
       .then((res) => setRotatingCard(res.card))
       .catch(() => setRotatingCard(null));
-  }, []);
+    if (me.role === 'reseller') {
+      api.listResellerTopups()
+        .then((res) => setTopups(res || []))
+        .catch(() => setTopups([]));
+    }
+  }, [me.role, wallet.account.wallet_balance]);
 
   // Group ledger entries into 15-minute collapsible rows
   const buckets15m = useMemo(() => {
@@ -116,6 +125,41 @@ export default function WalletView({
     }
     return Array.from(map.values()).sort((a, b) => b.bucketStart - a.bucketStart);
   }, [wallet.ledger]);
+
+  const financialStats = useMemo(() => {
+    const entries = wallet.ledger || [];
+    const todayKey = new Date().toDateString();
+    let todayOut = 0;
+    let totalCredit = 0;
+    for (const e of entries) {
+      if (e.amount < 0 && new Date(e.created_at).toDateString() === todayKey) {
+        todayOut += Math.abs(e.amount);
+      }
+      if (e.amount > 0) {
+        totalCredit += e.amount;
+      }
+    }
+    const todayBuckets = buckets15m.filter((b) => new Date(b.bucketStart).toDateString() === todayKey).length;
+    const pendingTopups = topups.filter((t) => t.status === 'pending').length;
+    return { todayOut, todayBuckets, totalCredit, pendingTopups };
+  }, [wallet.ledger, buckets15m, topups]);
+
+  const filteredBuckets = useMemo(() => {
+    return buckets15m.filter((b) => {
+      const net = b.totalIn - b.totalOut;
+      if (ledgerFilter === 'usage') return net < 0;
+      if (ledgerFilter === 'credit') return net >= 0;
+      return true;
+    });
+  }, [buckets15m, ledgerFilter]);
+
+  const pageSize = 8;
+  const totalPages = Math.max(1, Math.ceil(filteredBuckets.length / pageSize));
+  const safePage = Math.min(ledgerPage, totalPages);
+  const pagedBuckets = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return filteredBuckets.slice(start, start + pageSize);
+  }, [filteredBuckets, safePage]);
 
   const handleSubmitTopup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -168,34 +212,103 @@ export default function WalletView({
         </div>
       )}
 
-      {/* Desktop 2-Column Split: Hero + Topup (Left/Right) & 15m Ledger */}
-      <div className="grid lg:grid-cols-12 gap-5 items-start">
-      <div className="lg:col-span-5 space-y-4">
-      {/* Hero Wallet Card */}
-      <div className="mp-wave-card mp-stagger relative overflow-hidden rounded-[24px] p-5 text-white space-y-3" style={{ animationDelay: '0.04s' }}>
-        <div className="mp-orb-float pointer-events-none absolute -top-8 -left-8 w-28 h-28 rounded-full bg-cyan-300/20 blur-xl" />
-        <div className="relative z-10 flex items-center justify-between gap-3">
-          <div>
-            <p className="text-[11px] text-white/80 font-semibold">موجودی قابل استفاده • {wallet.account.name}</p>
-            <p className="mt-1 text-2xl font-black tabular-nums">
-              {formatToman(wallet.account.wallet_balance)} <span className="text-xs font-bold">تومان</span>
-            </p>
+      {/* TOP ROW: Hero Wallet Card (5 cols) + 3 Financial KPIs (7 cols on Desktop) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-stretch">
+        {/* Hero Wallet Card */}
+        <div className="lg:col-span-5 mp-wave-card mp-stagger relative overflow-hidden rounded-[24px] p-5 text-white flex flex-col justify-between space-y-3" style={{ animationDelay: '0.04s' }}>
+          <div className="mp-orb-float pointer-events-none absolute -top-8 -left-8 w-28 h-28 rounded-full bg-cyan-300/20 blur-xl" />
+          <div className="relative z-10 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-[11px] text-white/80 font-semibold">موجودی قابل استفاده • {wallet.account.name}</p>
+              <p className="mt-1 text-2xl lg:text-3xl font-black tabular-nums">
+                {formatToman(wallet.account.wallet_balance)} <span className="text-xs font-bold">تومان</span>
+              </p>
+            </div>
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 backdrop-blur shrink-0">
+              <Wallet className="h-6 w-6 text-white mp-float" />
+            </div>
           </div>
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 backdrop-blur">
-            <Wallet className="h-6 w-6 text-white mp-float" />
+          <div className="relative z-10 flex flex-wrap items-center gap-2 text-[10.5px] font-bold pt-2 border-t border-white/15">
+            <span className="inline-flex items-center gap-1 rounded-xl bg-white/15 px-2.5 py-1 tabular-nums">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-200" />
+              سقف اعتبار منفی: {formatToman(wallet.account.negative_grace_limit)} تومان
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-xl bg-white/15 px-2.5 py-1">
+              <Clock className="h-3.5 w-3.5 text-cyan-200" />
+              تجمیع هر ۱۵ دقیقه
+            </span>
           </div>
         </div>
-        <div className="relative z-10 flex flex-wrap items-center gap-2 text-[10.5px] font-bold">
-          <span className="inline-flex items-center gap-1 rounded-xl bg-white/15 px-2.5 py-1 tabular-nums">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-200" />
-            سقف اعتبار منفی: {formatToman(wallet.account.negative_grace_limit)} تومان
-          </span>
-          <span className="inline-flex items-center gap-1 rounded-xl bg-white/15 px-2.5 py-1">
-            <Clock className="h-3.5 w-3.5 text-cyan-200" />
-            تجمیع هر ۱۵ دقیقه
-          </span>
+
+        {/* 3 Compact Financial KPI Cards (Desktop) */}
+        <div className="hidden lg:grid lg:col-span-7 grid-cols-3 gap-4 mp-stagger" style={{ animationDelay: '0.06s' }}>
+          <div className="soft-card rounded-[24px] p-4 flex flex-col justify-between">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">مصرف امروز</span>
+              <span className="w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300 flex items-center justify-center">
+                <ArrowUpRight className="h-4 w-4" />
+              </span>
+            </div>
+            <div className="my-2">
+              <div className="text-xl font-black text-slate-900 dark:text-white tabular-nums">
+                {formatToman(financialStats.todayOut)} <span className="text-xs font-bold text-slate-400">تومان</span>
+              </div>
+              <div className="text-[10.5px] text-slate-400 mt-1 tabular-nums">
+                در {toFaDigits(financialStats.todayBuckets)} بازه ۱۵ دقیقه‌ای
+              </div>
+            </div>
+            <div className="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <div className="h-full w-2/5 rounded-full bg-rose-500" />
+            </div>
+          </div>
+
+          <div className="soft-card rounded-[24px] p-4 flex flex-col justify-between">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">مجموع شارژ و هدیه</span>
+              <span className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 flex items-center justify-center">
+                <ArrowDownLeft className="h-4 w-4" />
+              </span>
+            </div>
+            <div className="my-2">
+              <div className="text-xl font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
+                {formatToman(financialStats.totalCredit)} <span className="text-xs font-bold text-slate-400">تومان</span>
+              </div>
+              <div className="text-[10.5px] text-slate-400 mt-1">کل واریزی‌ها و اعتبارهای تاییدشده</div>
+            </div>
+            <div className="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <div className="h-full w-4/5 rounded-full bg-emerald-500" />
+            </div>
+          </div>
+
+          <div className="soft-card rounded-[24px] p-4 flex flex-col justify-between">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">درخواست‌های شارژ</span>
+              <span className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-300 flex items-center justify-center">
+                <Clock className="h-4 w-4" />
+              </span>
+            </div>
+            <div className="my-2">
+              <div className="text-xl font-black text-amber-600 dark:text-amber-400 tabular-nums">
+                {toFaDigits(financialStats.pendingTopups)} <span className="text-xs font-bold text-slate-400">در انتظار</span>
+              </div>
+              <div className="text-[10.5px] text-slate-400 mt-1 tabular-nums">
+                از مجموع {toFaDigits(topups.length)} فیش ثبت‌شده
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setLedgerTab('requests')}
+              className="text-right text-[11px] font-extrabold text-indigo-600 dark:text-indigo-400 hover:underline"
+            >
+              مشاهده وضعیت فیش‌ها ←
+            </button>
+          </div>
         </div>
       </div>
+
+      {/* Desktop 2-Column Split: Sticky Topup Form (5 cols) & Unified Ledger/Requests (7 cols) */}
+      <div className="grid lg:grid-cols-12 gap-5 items-start">
+      <div className="lg:col-span-5 lg:sticky lg:top-20 space-y-4">
 
       {/* Card-to-Card Top-Up Form */}
       <form onSubmit={handleSubmitTopup} className="soft-card mp-stagger rounded-[24px] p-4 space-y-3" style={{ animationDelay: '0.08s' }}>
@@ -235,19 +348,19 @@ export default function WalletView({
           )}
         </div>
 
-        <div className="grid grid-cols-3 gap-1.5 tabular-nums">
-          {[500000, 1000000, 2000000].map((preset) => (
+        <div className="grid grid-cols-4 gap-1.5 tabular-nums">
+          {[500000, 1000000, 2000000, 5000000].map((preset) => (
             <button
               key={preset}
               type="button"
               onClick={() => setTAmount(String(preset))}
-              className={`rounded-xl border py-2 text-[11px] font-bold transition ${
+              className={`rounded-xl border py-2 text-[10.5px] font-bold transition ${
                 Number(tAmount) === preset
                   ? 'border-indigo-400 bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-200'
                   : 'border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-slate-700 dark:text-slate-300'
               }`}
             >
-              {formatToman(preset)} ت
+              {preset >= 1000000 ? `${toFaDigits(preset / 1000000)} م` : '۵۰۰ هـ'}
             </button>
           ))}
         </div>
@@ -351,28 +464,116 @@ export default function WalletView({
       </form>
       </div>
 
-      {/* Collapsible 15-Minute Persian Financial Ledger */}
+      {/* Collapsible 15-Minute Persian Financial Ledger & Top-Up Requests */}
       <div className="lg:col-span-7 soft-card mp-stagger rounded-[24px] overflow-hidden" style={{ animationDelay: '0.12s' }}>
-        <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Receipt className="h-4 w-4 text-indigo-500" />
-            <div>
-              <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">دفتر کل مالی (تجمیع ۱۵ دقیقه‌ای)</h3>
-              <p className="text-[10px] text-slate-400">برای مشاهده ریز تامین‌کننده‌ها روی هر ردیف بزنید</p>
+        <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Receipt className="h-4 w-4 text-indigo-500 shrink-0" />
+              <div>
+                <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">گردش حساب و درخواست‌ها</h3>
+                <p className="text-[10px] text-slate-400">تجمیع خودکار هر ۱۵ دقیقه • کلیک روی هر ردیف برای جزئیات</p>
+              </div>
+            </div>
+            <div className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-[10.5px] font-bold">
+              <button
+                type="button"
+                onClick={() => setLedgerTab('ledger')}
+                className={`rounded-lg px-2.5 py-1 transition ${
+                  ledgerTab === 'ledger'
+                    ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-xs'
+                    : 'text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                دفتر کل ({toFaDigits(buckets15m.length)})
+              </button>
+              <button
+                type="button"
+                onClick={() => setLedgerTab('requests')}
+                className={`rounded-lg px-2.5 py-1 transition ${
+                  ledgerTab === 'requests'
+                    ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-xs'
+                    : 'text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                درخواست‌های شارژ ({toFaDigits(topups.length)})
+              </button>
             </div>
           </div>
-          <span className="text-[10.5px] font-bold text-slate-400 tabular-nums">
-            {toFaDigits(buckets15m.length)} بازه
-          </span>
+
+          {ledgerTab === 'ledger' && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-[10.5px]">
+                {[
+                  { id: 'all', label: 'همه' },
+                  { id: 'usage', label: 'مصرف ترافیک' },
+                  { id: 'credit', label: 'شارژ و هدیه' },
+                ].map((flt) => (
+                  <button
+                    key={flt.id}
+                    type="button"
+                    onClick={() => {
+                      setLedgerFilter(flt.id as 'all' | 'usage' | 'credit');
+                      setLedgerPage(1);
+                    }}
+                    className={`rounded-xl px-2.5 py-1 font-bold transition ${
+                      ledgerFilter === flt.id
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70'
+                    }`}
+                  >
+                    {flt.label}
+                  </button>
+                ))}
+              </div>
+              <span className="text-[10.5px] font-bold text-slate-400 tabular-nums">
+                {toFaDigits(filteredBuckets.length)} بازه
+              </span>
+            </div>
+          )}
         </div>
 
-        {buckets15m.length === 0 ? (
+        {ledgerTab === 'requests' ? (
+          topups.length === 0 ? (
+            <div className="p-6 text-center text-xs text-slate-400">
+              هنوز درخواست شارژی ثبت نشده است.
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              {topups.map((tp) => {
+                const stMap: Record<string, { label: string; cls: string }> = {
+                  pending: { label: 'در انتظار تایید', cls: 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300' },
+                  approved: { label: 'تایید شده', cls: 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' },
+                  rejected: { label: 'رد شده', cls: 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300' },
+                };
+                const st = stMap[tp.status] || stMap.pending;
+                return (
+                  <div key={tp.id} className="px-4 py-3 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-xs font-extrabold text-slate-900 dark:text-white tabular-nums">
+                        شارژ کارت‌به‌کارت • {formatToman(tp.amount)} تومان
+                      </p>
+                      <p className="text-[10.5px] text-slate-400 mt-0.5 truncate">
+                        {new Date(tp.created_at).toLocaleDateString('fa-IR')}
+                        {tp.reference_code ? ` • ${tp.reference_code}` : tp.receipt_url ? ' • فیش تصویری پیوست‌شده' : ''}
+                      </p>
+                    </div>
+                    <span className={`rounded-xl px-2.5 py-1 text-[10.5px] font-extrabold shrink-0 ${st.cls}`}>
+                      {st.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )
+        ) : pagedBuckets.length === 0 ? (
           <div className="p-6 text-center text-xs text-slate-400">
-            هنوز تراکنشی در دفتر کل مالی ثبت نشده است.
+            تراکنشی در این فیلتر یافت نشد.
           </div>
         ) : (
+          <>
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
-            {buckets15m.map((b) => {
+            {pagedBuckets.map((b) => {
               const isOpen = expandedSlot === b.bucketStart;
               const startD = new Date(b.bucketStart);
               const endD = new Date(b.bucketStart + 15 * 60 * 1000);
@@ -381,6 +582,7 @@ export default function WalletView({
               const fmtDate = startD.toLocaleDateString('fa-IR');
               const net = b.totalIn - b.totalOut;
               const isPos = net >= 0;
+              const firstDesc = b.items[0] ? translateLedgerDesc(b.items[0].description, b.items[0].entry_type) : '';
 
               return (
                 <div key={b.bucketStart} className="bg-[#F8FAFC]/60 dark:bg-slate-950/60">
@@ -407,6 +609,11 @@ export default function WalletView({
                           {fmtDate} • {toFaDigits(b.items.length)} مورد
                         </p>
                       </div>
+                    </div>
+                    <div className="hidden sm:flex items-center gap-1.5 max-w-[200px]">
+                      <span className="rounded-lg bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:text-slate-300 truncate">
+                        {firstDesc}
+                      </span>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <div className="text-left tabular-nums">
@@ -450,6 +657,32 @@ export default function WalletView({
               );
             })}
           </div>
+          {totalPages > 1 && (
+            <div className="px-4 py-2.5 bg-slate-50/70 dark:bg-slate-950/50 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px]">
+              <span className="text-slate-400 tabular-nums">
+                صفحه {toFaDigits(safePage)} از {toFaDigits(totalPages)}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setLedgerPage((p) => Math.max(1, p - 1))}
+                  className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1 font-bold text-slate-700 dark:text-slate-200 disabled:opacity-40"
+                >
+                  قبلی
+                </button>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setLedgerPage((p) => Math.min(totalPages, p + 1))}
+                  className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1 font-bold text-slate-700 dark:text-slate-200 disabled:opacity-40"
+                >
+                  بعدی
+                </button>
+              </div>
+            </div>
+          )}
+          </>
         )}
       </div>
       </div>
