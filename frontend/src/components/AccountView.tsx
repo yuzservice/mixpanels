@@ -296,70 +296,79 @@ export default function AccountView({ me, panelGroups, onNotify }: Props) {
 
       {/* TAB 1: BRAND & PANEL SETTINGS */}
       {activeTab === 'brand' && (
-        <div className="space-y-3.5 mp-stagger">
-          <form onSubmit={handleSaveBrand} className="soft-card rounded-[24px] p-4 space-y-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
-                <Sparkles className="h-4 w-4 mp-float" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-stretch mp-stagger">
+          <form
+            onSubmit={handleSaveBrand}
+            className={`soft-card rounded-[24px] p-4 flex flex-col justify-between gap-3 ${
+              me.role === 'reseller' ? 'lg:col-span-6' : 'lg:col-span-7'
+            }`}
+          >
+            <div className="space-y-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+                  <Sparkles className="h-4 w-4 mp-float" />
+                </div>
+                <div>
+                  <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">تنظیمات برند و پنل‌ها</h3>
+                  <p className="text-[10px] text-slate-400">تنظیمات عمومی نمایش اشتراک و ساخت سریع کاربر</p>
+                </div>
               </div>
-              <div>
-                <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">تنظیمات برند و پنل‌ها</h3>
-                <p className="text-[10px] text-slate-400">تنظیمات عمومی نمایش اشتراک و ساخت سریع کاربر</p>
-              </div>
-            </div>
 
-            <div>
-              <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">
-                نام نمایشی فروشگاه در عنوان ساب
-              </label>
-              <input
-                type="text"
-                value={brandName}
-                onChange={(e) => setBrandName(e.target.value)}
-                placeholder="مثلاً: فروشگاه وی‌پی‌ان من"
-                className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2.5 text-[11px] font-semibold text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">
-                  حجم پیش‌فرض ساخت سریع (گیگ)
+                  نام نمایشی فروشگاه در عنوان ساب
                 </label>
                 <input
-                  type="number"
-                  dir="ltr"
-                  value={defaultGb}
-                  onChange={(e) => setDefaultGb(e.target.value)}
-                  className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2.5 text-[11px] text-left font-bold tabular-nums text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
+                  type="text"
+                  value={brandName}
+                  onChange={(e) => setBrandName(e.target.value)}
+                  placeholder="مثلاً: فروشگاه وی‌پی‌ان من"
+                  className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs font-semibold text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
                 />
               </div>
-              <div>
-                <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">
-                  مدت پیش‌فرض ساخت سریع (روز)
-                </label>
-                <input
-                  type="number"
-                  dir="ltr"
-                  value={defaultDays}
-                  onChange={(e) => setDefaultDays(e.target.value)}
-                  className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2.5 text-[11px] text-left font-bold tabular-nums text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
-                />
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                    حجم پیش‌فرض ساخت سریع (گیگ)
+                  </label>
+                  <input
+                    type="number"
+                    dir="ltr"
+                    value={defaultGb}
+                    onChange={(e) => setDefaultGb(e.target.value)}
+                    className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs text-left font-bold tabular-nums text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                    مدت پیش‌فرض ساخت سریع (روز)
+                  </label>
+                  <input
+                    type="number"
+                    dir="ltr"
+                    value={defaultDays}
+                    onChange={(e) => setDefaultDays(e.target.value)}
+                    className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs text-left font-bold tabular-nums text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
               </div>
             </div>
 
-            <button type="submit" className="mp-btn-primary w-full h-9 rounded-xl text-[11.5px] font-bold text-white">
+            <button type="submit" className="mp-btn-primary w-full lg:w-auto lg:self-end lg:px-5 h-9 rounded-xl text-[11.5px] font-bold text-white">
               ذخیره تنظیمات برند و پنل
             </button>
           </form>
 
           {me.role === 'reseller' && (
-            <UsernameRuleCard
-              scope="personal"
-              title="پیشوند و قالب نام کاربری پنل‌ها"
-              subtitle="نام دقیقاً با همین پیشوند/پسوند هم در پنل ما و هم در تمام پنل‌های تامین‌کننده ساخته می‌شود."
-              onNotify={onNotify}
-            />
+            <div className="lg:col-span-6 [&>*]:h-full">
+              <UsernameRuleCard
+                scope="personal"
+                title="پیشوند و قالب نام کاربری پنل‌ها"
+                subtitle="نام دقیقاً با همین پیشوند/پسوند هم در پنل ما و هم در تمام پنل‌های تامین‌کننده ساخته می‌شود."
+                onNotify={onNotify}
+              />
+            </div>
           )}
         </div>
       )}
