@@ -99,6 +99,8 @@ export interface WalletAccount {
   name: string;
   email: string;
   mobile?: string;
+  telegram_username?: string;
+  active_market_users?: number;
   avatar_url?: string;
   role: 'superadmin' | 'supplier' | 'reseller';
   wallet_balance: number;

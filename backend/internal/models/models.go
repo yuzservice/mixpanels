@@ -10,6 +10,8 @@ type Account struct {
 	Name                string    `json:"name"`
 	Email               string    `json:"email"`
 	Mobile              string    `json:"mobile"`
+	TelegramUsername    string    `json:"telegram_username,omitempty"`
+	ActiveMarketUsers   int       `json:"active_market_users,omitempty"`
 	AvatarURL           string    `json:"avatar_url"`
 	Role                string    `json:"role"`
 	WalletBalance       float64   `json:"wallet_balance"`

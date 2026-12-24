@@ -316,7 +316,8 @@ func (h *Handler) AdminListAccounts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rows, err := h.pool.Query(r.Context(), `
-		SELECT a.id, a.name, COALESCE(a.email, ''), a.role, a.wallet_balance, a.negative_grace_limit,
+		SELECT a.id, a.name, COALESCE(a.email, ''), COALESCE(a.mobile, ''), COALESCE(a.telegram_username, ''),
+		       COALESCE(a.active_market_users, 0), a.role, a.wallet_balance, a.negative_grace_limit,
 		       a.commission_rate, a.total_consumed_bytes, a.quality_score,
 		       COALESCE(a.reseller_group_id::text, ''), COALESCE(rg.name, ''),
 		       a.is_active, a.created_at
@@ -333,7 +334,8 @@ func (h *Handler) AdminListAccounts(w http.ResponseWriter, r *http.Request) {
 	for rows.Next() {
 		var a models.Account
 		if err := rows.Scan(
-			&a.ID, &a.Name, &a.Email, &a.Role, &a.WalletBalance,
+			&a.ID, &a.Name, &a.Email, &a.Mobile, &a.TelegramUsername, &a.ActiveMarketUsers,
+			&a.Role, &a.WalletBalance,
 			&a.NegativeGraceLimit, &a.CommissionRate, &a.TotalConsumedBytes, &a.QualityScore,
 			&a.ResellerGroupID, &a.ResellerGroupName,
 			&a.IsActive, &a.CreatedAt,

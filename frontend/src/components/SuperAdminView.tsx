@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -15,7 +15,7 @@ import {
   Users,
   Wallet,
 } from 'lucide-react';
-import { api, Panel, SubDomain, WalletAccount } from '../api/client';
+import { api, Panel, ResellerGroup, SubDomain, WalletAccount } from '../api/client';
 import AdminResellerGroupsCard from './AdminResellerGroupsCard';
 import AdminAnnouncementsCard from './AdminAnnouncementsCard';
 import AdminBackupCard from './AdminBackupCard';
@@ -116,6 +116,12 @@ export default function SuperAdminView({
   const superAdminAcc = accounts.find((a) => a.role === 'superadmin');
   const [myNewName, setMyNewName] = useState('');
   const [myNewPass, setMyNewPass] = useState('');
+  const [resellerGroups, setResellerGroups] = useState<ResellerGroup[]>([]);
+  const [pendingGroupMap, setPendingGroupMap] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    api.adminListResellerGroups().then(setResellerGroups).catch(() => {});
+  }, [accounts.length]);
 
   const pendingAccounts = accounts.filter((a) => !a.is_active && a.role !== 'superadmin');
   const resellers = accounts.filter((a) => a.role === 'reseller');
@@ -296,29 +302,82 @@ export default function SuperAdminView({
                 </span>
               </div>
               <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                {pendingAccounts.map((a) => (
-                  <div key={a.id} className="px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
-                    <div>
-                      <div className="font-extrabold text-slate-900 dark:text-white">{a.name}</div>
-                      <div className="text-[10px] text-slate-400">{a.role === 'supplier' ? 'تامین‌کننده' : 'همکار فروش'}</div>
+                {pendingAccounts.map((a) => {
+                  const defaultGroupId =
+                    resellerGroups.find((g) => g.is_default)?.id || resellerGroups[0]?.id || '';
+                  const selectedGroupId =
+                    pendingGroupMap[a.id] ?? a.reseller_group_id ?? defaultGroupId;
+                  return (
+                    <div key={a.id} className="px-4 py-3 space-y-2 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="space-y-0.5 min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-extrabold text-slate-900 dark:text-white">{a.name}</span>
+                            <span className="rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400 px-2 py-0.5 text-[10px] font-bold">
+                              {a.role === 'supplier' ? 'تامین‌کننده' : 'همکار فروش'}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+                            {a.telegram_username && (
+                              <span dir="ltr" className="font-mono text-indigo-600 dark:text-indigo-400">
+                                @{a.telegram_username}
+                              </span>
+                            )}
+                            {a.mobile && (
+                              <a href={`tel:${a.mobile}`} dir="ltr" className="font-mono hover:underline">
+                                {a.mobile}
+                              </a>
+                            )}
+                            {(a.active_market_users ?? 0) > 0 && (
+                              <span>کاربر فعال بازار: {toFaDigits(a.active_market_users || 0)}</span>
+                            )}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await api.adminUpdateAccount(a.id, {
+                                negative_grace_limit: a.negative_grace_limit,
+                                is_active: true,
+                              });
+                              if (a.role === 'reseller' && selectedGroupId) {
+                                await api.adminAssignResellerGroup(a.id, selectedGroupId);
+                              }
+                              onNotify('ok', `اکانت ${a.name} تایید و فعال شد.`);
+                              onRefreshAll();
+                            } catch (err) {
+                              onNotify('err', err instanceof Error ? err.message : 'خطا');
+                            }
+                          }}
+                          className="shrink-0 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 text-[11px] font-bold"
+                        >
+                          تایید و فعال‌سازی
+                        </button>
+                      </div>
+                      {a.role === 'reseller' && resellerGroups.length > 0 && (
+                        <div className="flex items-center gap-2 pt-1">
+                          <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 shrink-0">
+                            گروه همکاری:
+                          </span>
+                          <select
+                            value={selectedGroupId}
+                            onChange={(e) =>
+                              setPendingGroupMap((prev) => ({ ...prev, [a.id]: e.target.value }))
+                            }
+                            className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1 text-[11px] text-slate-800 dark:text-slate-100 outline-none"
+                          >
+                            {resellerGroups.map((g) => (
+                              <option key={g.id} value={g.id}>
+                                {g.name} (+{toFaDigits(g.profit_rate)}٪){g.is_default ? ' • پیش‌فرض' : ''}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        api
-                          .adminUpdateAccount(a.id, { negative_grace_limit: a.negative_grace_limit, is_active: true })
-                          .then(() => {
-                            onNotify('ok', `اکانت ${a.name} تایید و فعال شد.`);
-                            onRefreshAll();
-                          })
-                          .catch((err) => onNotify('err', err instanceof Error ? err.message : 'خطا'))
-                      }
-                      className="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 text-[11px] font-bold"
-                    >
-                      تایید و فعال‌سازی
-                    </button>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
