@@ -1086,7 +1086,7 @@ export default function App() {
                   className="w-full h-10 rounded-2xl border border-sky-500/35 bg-sky-500/10 hover:bg-sky-500/20 text-xs font-extrabold text-sky-600 dark:text-sky-300 flex items-center justify-center gap-2 transition"
                 >
                   <Send className="h-3.5 w-3.5" />
-                  ورود با تلگرام (اکانت‌های ثبت‌شده)
+                  ورود با تلگرام من
                 </button>
               )}
             </form>

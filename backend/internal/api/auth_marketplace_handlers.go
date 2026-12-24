@@ -57,7 +57,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "نام کاربری/موبایل یا رمز عبور اشتباه است")
 		return
 	}
-	if strings.TrimSpace(req.InitData) != "" {
+	if acc.Role != "superadmin" && strings.TrimSpace(req.InitData) != "" {
 		botToken := h.getSetting(r, "telegram_bot_token", os.Getenv("TELEGRAM_BOT_TOKEN"))
 		if botToken != "" {
 			if tgID, tgUser, _, ok := verifyTelegramInitData(req.InitData, botToken); ok && tgID > 0 {
