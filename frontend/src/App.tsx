@@ -39,6 +39,7 @@ import {
   Send,
   ShoppingBag,
   UserCheck,
+  Gift,
 } from 'lucide-react';
 import { SectionHeaderWithTutorial } from './components/SectionTutorialModal';
 import { loadPresetPackages, PresetPackage } from './lib/presets';
@@ -877,14 +878,16 @@ export default function App() {
 
   if (!me) {
     return (
-      <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-slate-950 px-4 py-6 text-slate-100">
-        {/* Ambient Animated Orbs */}
-        <div className="pointer-events-none fixed inset-0 overflow-hidden">
-          <div className="mp-orb-float absolute -top-20 -right-20 h-72 w-72 rounded-full bg-indigo-500/20 blur-3xl" />
-          <div className="mp-orb-float absolute -bottom-24 -left-20 h-72 w-72 rounded-full bg-cyan-500/15 blur-3xl" style={{ animationDelay: '2s' }} />
-        </div>
+      <div className="relative min-h-screen overflow-hidden bg-slate-950 text-slate-100 lg:grid lg:grid-cols-12">
+        {/* Right Column: Auth Form */}
+        <div className="relative flex min-h-screen flex-col items-center justify-center px-4 py-6 lg:col-span-5 lg:px-10">
+          {/* Ambient Animated Orbs (Mobile/Tablet) */}
+          <div className="pointer-events-none fixed inset-0 overflow-hidden lg:hidden">
+            <div className="mp-orb-float absolute -top-20 -right-20 h-72 w-72 rounded-full bg-indigo-500/20 blur-3xl" />
+            <div className="mp-orb-float absolute -bottom-24 -left-20 h-72 w-72 rounded-full bg-cyan-500/15 blur-3xl" style={{ animationDelay: '2s' }} />
+          </div>
 
-        <div className="relative w-full max-w-[410px] space-y-4">
+          <div className="relative w-full max-w-[410px] space-y-4">
           {/* Top Brand Bar */}
           <div className="mp-stagger flex items-center justify-between px-1">
             <div className="flex items-center gap-2.5">
@@ -1218,15 +1221,220 @@ export default function App() {
             </div>
           </div>
         )}
+        </div>
+
+        {/* Left Column: Desktop Brand Showcase */}
+        <div className="hidden lg:flex lg:col-span-7 mp-wave-card relative overflow-hidden p-10 xl:p-14 text-white flex-col justify-between">
+          <div className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-cyan-300/20 blur-3xl mp-orb-float" />
+          <div className="pointer-events-none absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-indigo-950/40 blur-3xl" />
+
+          {/* Top-Center: Elevated Logo Motion + Brand Display Font */}
+          <div className="relative z-10 flex flex-col items-center justify-center text-center pt-4">
+            <div className="relative flex items-center justify-center w-40 h-40">
+              <div className="absolute inset-0 rounded-full border border-white/25 animate-spin" style={{ animationDuration: '16s' }} />
+              <div className="absolute inset-3 rounded-full border-2 border-dashed border-cyan-200/50 animate-spin" style={{ animationDuration: '10s', animationDirection: 'reverse' }} />
+              <div className="absolute inset-6 rounded-full bg-cyan-300/25 blur-2xl animate-pulse" />
+              <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-cyan-200 shadow-lg shadow-cyan-300/80 animate-ping" />
+              <div className="relative p-4 rounded-[28px] bg-gradient-to-br from-white/25 to-white/5 backdrop-blur-2xl border border-white/35 shadow-2xl flex items-center justify-center mp-float">
+                <MixPanelsLogo className="w-16 h-16 rounded-2xl" splash />
+              </div>
+            </div>
+            <div dir="ltr" className="mt-3 text-4xl font-black mp-brand-font bg-gradient-to-b from-white to-cyan-100 bg-clip-text text-transparent drop-shadow-sm">
+              MixPanels
+            </div>
+            <div className="mt-1 text-xs font-semibold text-cyan-100/90">بهترین پنل‌های ایران در ساب کاربری شما</div>
+          </div>
+
+          {/* Center: 2 Bold Headlines + Clean Subtitle */}
+          <div className="relative z-10 max-w-2xl mx-auto text-center space-y-2.5 my-2">
+            <div className="text-xl xl:text-2xl font-black text-cyan-100">برای اولین بار در ایران</div>
+            <h2 className="text-2xl xl:text-3xl font-black leading-snug text-white">بهترین پنل‌های ایران، یکجا در یک لینک ساب کاربر شما</h2>
+            <p className="text-xs sm:text-sm font-medium text-white/85 pt-1">
+              باکیفیت‌ترین و ارزان‌ترین پنل‌های ایران را یکجا ترکیب کن و با یک کلیک تحویل بده.
+            </p>
+          </div>
+
+          {/* Bottom: 3 Clean Animated-Icon Boxes */}
+          <div className="relative z-10 max-w-3xl w-full mx-auto grid grid-cols-3 gap-3.5 text-right">
+            <div className="rounded-2xl bg-white/10 backdrop-blur border border-white/15 p-4 flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 mp-float">
+                <Layers className="w-4 h-4 text-cyan-200" />
+              </div>
+              <span className="text-xs font-bold leading-5 text-white/95">بدون نیاز به ساخت اکانت جداگانه و تعویض مداوم پنل</span>
+            </div>
+            <div className="rounded-2xl bg-white/10 backdrop-blur border border-white/15 p-4 flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 mp-float" style={{ animationDelay: '0.4s' }}>
+                <Headphones className="w-4 h-4 text-cyan-200" />
+              </div>
+              <span className="text-xs font-bold leading-5 text-white/95">اولین ادعای ما پشتیبانی ماست</span>
+            </div>
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-amber-400/25 via-amber-300/15 to-white/10 backdrop-blur border border-amber-300/45 p-4 space-y-1.5 shadow-lg shadow-amber-500/20 mp-float" style={{ animationDelay: '0.8s' }}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-base font-black text-amber-200 tabular-nums">۵۰۰,۰۰۰ ت</span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 text-slate-950 px-2 py-0.5 text-[9.5px] font-black">
+                  <Gift className="w-3 h-3" />
+                  هدیه
+                </span>
+              </div>
+              <div className="text-[11px] text-amber-50/95 leading-5 font-semibold">شارژ هدیه خوش‌آمدگویی برای نمایندگان جدید</div>
+            </div>
+          </div>
+
+          <div className="relative z-10 flex items-center justify-end text-[11px] text-white/70 pt-2">
+            <span className="mp-brand-font font-bold">MixPanels</span>
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="min-h-screen bg-slate-950 text-slate-100 lg:flex">
+      {/* Desktop Sticky Sidebar (lg+) */}
+      <aside className="hidden lg:flex w-64 shrink-0 border-l border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 flex-col justify-between p-4 sticky top-0 h-screen z-40">
+        <div className="space-y-5 overflow-y-auto">
+          <div className="flex items-center gap-2.5 px-1">
+            <MixPanelsLogo className="h-9 w-9 shrink-0 shadow-md shadow-indigo-500/25 rounded-xl" />
+            <div>
+              <div className="text-sm font-black tracking-tight mp-brand-font text-slate-900 dark:text-white">MixPanels</div>
+              <span className="inline-block rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 px-2 py-0.5 text-[10px] font-extrabold">
+                {roleLabel(me.role)}
+              </span>
+            </div>
+          </div>
+
+          <nav className="space-y-1 text-xs">
+            {me.role === 'reseller' && (
+              <>
+                {[
+                  { id: 'reseller_home', label: 'داشبورد', icon: LayoutDashboard },
+                  { id: 'users', label: 'کاربران', icon: Users, badge: users.length },
+                  { id: 'marketplace', label: 'تامین‌کننده‌ها و گروه‌ها', icon: Store },
+                  { id: 'hosts', label: 'کانفیگ‌ها و ساب', icon: Sliders },
+                  { id: 'wallet', label: 'کیف پول و تراکنش‌ها', icon: Wallet },
+                  { id: 'support', label: 'پشتیبانی', icon: Headphones },
+                  { id: 'account', label: 'تنظیمات حساب', icon: Settings },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  const active = tab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setTab(item.id as typeof tab)}
+                      className={`w-full flex items-center justify-between rounded-xl border px-3 py-2.5 text-right transition ${
+                        active
+                          ? 'bg-indigo-500/10 border-indigo-500/25 text-indigo-600 dark:text-indigo-300 font-extrabold'
+                          : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 font-semibold'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Icon className="h-4 w-4" />
+                        <span>{item.label}</span>
+                      </span>
+                      {typeof item.badge === 'number' && (
+                        <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-bold tabular-nums">
+                          {item.badge.toLocaleString('fa-IR')}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </>
+            )}
+
+            {me.role === 'supplier' && (
+              <>
+                {[
+                  { id: 'supplier_home', label: 'داشبورد تامین‌کننده', icon: LayoutDashboard },
+                  { id: 'panels', label: 'پنل‌ها و ورودی‌ها', icon: Server },
+                  { id: 'users', label: 'کاربران', icon: Users },
+                  { id: 'support', label: 'پشتیبانی', icon: Headphones },
+                  { id: 'account', label: 'تنظیمات حساب', icon: Settings },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  const active = tab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setTab(item.id as typeof tab)}
+                      className={`w-full flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-right transition ${
+                        active
+                          ? 'bg-indigo-500/10 border-indigo-500/25 text-indigo-600 dark:text-indigo-300 font-extrabold'
+                          : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 font-semibold'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </>
+            )}
+
+            {me.role === 'superadmin' && (
+              <>
+                {[
+                  { id: 'panels', label: 'مدیریت پنل‌ها', icon: Server },
+                  { id: 'users', label: 'همه کاربران', icon: Users, badge: users.length },
+                  { id: 'admin', label: 'مرکز مدیریت کل', icon: ShieldCheck },
+                  { id: 'support', label: 'تیکت‌های پشتیبانی', icon: Headphones },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  const active = tab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setTab(item.id as typeof tab)}
+                      className={`w-full flex items-center justify-between rounded-xl border px-3 py-2.5 text-right transition ${
+                        active
+                          ? 'bg-rose-500/10 border-rose-500/25 text-rose-600 dark:text-rose-300 font-extrabold'
+                          : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 font-semibold'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Icon className="h-4 w-4" />
+                        <span>{item.label}</span>
+                      </span>
+                      {typeof item.badge === 'number' && (
+                        <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-bold tabular-nums">
+                          {item.badge.toLocaleString('fa-IR')}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </>
+            )}
+          </nav>
+        </div>
+
+        {me.role === 'reseller' && (
+          <div className="rounded-2xl border border-indigo-500/20 bg-indigo-50/70 dark:bg-indigo-500/10 p-3.5 space-y-2">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="text-slate-500 dark:text-slate-400">موجودی کیف پول</span>
+              <span className="font-bold text-emerald-600 dark:text-emerald-400">فعال</span>
+            </div>
+            <div className="text-base font-black text-slate-900 dark:text-white tabular-nums">
+              {Math.round(me.wallet_balance).toLocaleString('fa-IR')} <span className="text-[11px] font-semibold text-slate-400">تومان</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setTab('wallet')}
+              className="w-full rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 py-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:border-indigo-400 transition"
+            >
+              + افزایش موجودی
+            </button>
+          </div>
+        )}
+      </aside>
+
+      <div className="flex-1 min-w-0 flex flex-col">
       <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-900/80 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 lg:px-8 py-3">
+          <div className="flex items-center gap-3 lg:hidden">
             <MixPanelsLogo className="h-9 w-9 shrink-0 shadow-lg shadow-indigo-600/25 rounded-xl" />
             <div className="min-w-0">
               <div className="flex items-center gap-2">
@@ -1237,9 +1445,30 @@ export default function App() {
               </div>
             </div>
           </div>
+          <div className="hidden lg:flex items-center gap-2 text-xs text-slate-400">
+            <span className="font-extrabold text-slate-800 dark:text-slate-100 text-sm">
+              {tab === 'reseller_home'
+                ? 'داشبورد نمایندگی'
+                : tab === 'users'
+                  ? 'مدیریت کاربران'
+                  : tab === 'marketplace'
+                    ? 'تامین‌کننده‌ها و گروه‌بندی'
+                    : tab === 'hosts'
+                      ? 'کانفیگ‌ها و ساب'
+                      : tab === 'wallet'
+                        ? 'کیف پول و تراکنش‌ها'
+                        : tab === 'support'
+                          ? 'مرکز پشتیبانی'
+                          : tab === 'account'
+                            ? 'تنظیمات حساب'
+                            : tab === 'admin'
+                              ? 'مرکز مدیریت سوپرادمین'
+                              : 'مدیریت پنل‌ها'}
+            </span>
+          </div>
 
-          {/* Desktop Navigation */}
-          <div className="hidden md:flex flex-wrap items-center gap-1.5">
+          {/* Tablet Navigation */}
+          <div className="hidden md:flex lg:hidden flex-wrap items-center gap-1.5">
             {me.role === 'supplier' && (
               <button
                 onClick={() => setTab('supplier_home')}
@@ -1485,7 +1714,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-5 pb-24 md:pb-8">
+      <main className="mx-auto w-full max-w-[1440px] px-4 lg:px-8 py-5 pb-24 lg:pb-8">
         {banner && (
           <div
             className={`fixed top-4 inset-x-4 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 z-[120] flex max-w-lg items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs sm:text-sm font-semibold shadow-2xl backdrop-blur ${
@@ -3728,6 +3957,7 @@ export default function App() {
           </button>
         </nav>
       )}
+      </div>
     </div>
   );
 }

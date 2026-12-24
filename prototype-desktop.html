@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MixPanels — پروتوتایپ کامل رابط کاربری دسکتاپ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800;900&family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <style>
+    * { font-family: 'Vazirmatn', system-ui, sans-serif; }
+    .mp-brand-font { font-family: 'Outfit', 'Vazirmatn', sans-serif; letter-spacing: -0.03em; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    body { background: #F4F6FA; color: #0F172A; }
+    html.dark body { background: #0B1120; color: #F1F5F9; }
+
+    .mp-wave-card {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #3730a3 0%, #4f46e5 45%, #0284c7 85%, #06b6d4 100%);
+      box-shadow: 0 20px 40px -14px rgba(79, 70, 229, 0.42);
+    }
+    .mp-wave-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 25%, rgba(255,255,255,0.14) 45%, transparent 65%);
+      transform: translateX(120%);
+      animation: mpShimmer 6s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .mp-btn-primary {
+      background: linear-gradient(135deg, #4f46e5 0%, #0284c7 100%);
+      box-shadow: 0 10px 22px -8px rgba(79, 70, 229, 0.45);
+      transition: transform 0.16s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+    .mp-btn-primary:hover { box-shadow: 0 14px 28px -8px rgba(79, 70, 229, 0.55); }
+    .mp-btn-primary:active { transform: scale(0.98); }
+
+    .soft-card {
+      background: #ffffff;
+      border: 1px solid #E8EDF5;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.035);
+    }
+    html.dark .soft-card {
+      background: rgba(17, 25, 45, 0.92);
+      border-color: rgba(100, 116, 139, 0.24);
+      box-shadow: 0 8px 28px rgba(2, 6, 23, 0.35);
+    }
+
+    .nav-item {
+      transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .nav-item.active {
+      background: linear-gradient(135deg, rgba(79,70,229,0.12) 0%, rgba(6,182,212,0.10) 100%);
+      color: #4f46e5;
+      border-color: rgba(79,70,229,0.22);
+      font-weight: 800;
+    }
+    html.dark .nav-item.active {
+      background: linear-gradient(135deg, rgba(99,102,241,0.22) 0%, rgba(6,182,212,0.16) 100%);
+      color: #818cf8;
+      border-color: rgba(129,140,248,0.3);
+    }
+
+    .page-view:not(.hidden) { animation: mpPageIn 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+    .mp-float { animation: mpFloat 3.6s ease-in-out infinite; }
+    .mp-orb-float { animation: mpOrbFloat 7s ease-in-out infinite; }
+    .mp-wave-flow { stroke-dasharray: 8 6; animation: mpDashFlow 14s linear infinite; }
+    .mp-logo-draw-loop { stroke-dasharray: 64; stroke-dashoffset: 64; animation: mpLogoDrawLoop 2.6s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+
+    @keyframes mpPageIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes mpFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+    @keyframes mpOrbFloat { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-10px, 8px) scale(1.06); } }
+    @keyframes mpDashFlow { to { stroke-dashoffset: -140; } }
+    @keyframes mpShimmer { 0%, 55% { transform: translateX(120%); } 100% { transform: translateX(-120%); } }
+    @keyframes mpLogoDrawLoop { 0% { stroke-dashoffset: 64; opacity: 0.5; } 45%, 75% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: -64; opacity: 0.5; } }
+  </style>
+</head>
+<body class="min-h-screen transition-colors">
+
+  <!-- Prototype Switcher Bar (Top Floating Strip) -->
+  <div class="sticky top-0 z-50 border-b border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md px-6 py-2 flex flex-wrap items-center justify-between gap-3 text-xs">
+    <div class="flex items-center gap-2.5">
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 px-2.5 py-1 font-extrabold">
+        <span class="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span>
+        پروتوتایپ تعاملی دسکتاپ MixPanels
+      </span>
+      <span class="text-slate-400 hidden sm:inline">برای تست کامل: بین «صفحه ورود/ثبت‌نام» و «داشبورد دسکتاپ» جابجا شوید</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <button onclick="setScreen('auth')" id="btn-screen-auth" class="rounded-xl px-3 py-1.5 font-bold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        ۱. ورود و درخواست نمایندگی
+      </button>
+      <button onclick="setScreen('app'); setRole('reseller')" id="btn-screen-reseller" class="rounded-xl px-3 py-1.5 font-bold bg-indigo-600 text-white transition">
+        ۲. پنل همکار فروش (دسکتاپ)
+      </button>
+      <button onclick="setScreen('app'); setRole('superadmin')" id="btn-screen-admin" class="rounded-xl px-3 py-1.5 font-bold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        ۳. پنل سوپرادمین (دسکتاپ)
+      </button>
+      <button onclick="toggleTheme()" class="rounded-xl p-1.5 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800" title="تغییر تم">
+        <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+        <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SCREEN 1: DESKTOP SPLIT-SCREEN AUTH (LOGIN + AGENCY REQUEST)          -->
+  <!-- ===================================================================== -->
+  <section id="screen-auth" class="hidden min-h-[calc(100vh-49px)] grid lg:grid-cols-12">
+    <!-- Right Column: Auth Card -->
+    <div class="lg:col-span-5 xl:col-span-5 flex items-center justify-center p-6 lg:p-12 bg-white dark:bg-[#0F172A]">
+      <div class="w-full max-w-md space-y-6">
+        <div class="flex items-center gap-3">
+          <svg viewBox="0 0 40 40" fill="none" class="h-11 w-11 rounded-2xl shadow-lg shadow-indigo-500/25 shrink-0">
+            <defs>
+              <linearGradient id="authLogo" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#4f46e5" />
+                <stop offset="100%" stop-color="#06b6d4" />
+              </linearGradient>
+            </defs>
+            <rect width="40" height="40" rx="12" fill="url(#authLogo)" />
+            <path d="M10 27V14l10 8 10-8v13" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" class="mp-logo-draw-loop" />
+            <circle cx="10" cy="13" r="2.2" fill="#fff" />
+            <circle cx="30" cy="13" r="2.2" fill="#fff" />
+            <circle cx="20" cy="22" r="2.3" fill="#a5f3fc" />
+          </svg>
+          <div>
+            <h1 class="text-xl font-black tracking-tight">MixPanels</h1>
+            <p class="text-xs text-slate-500 dark:text-slate-400">بهترین پنل‌های ایران در ساب کاربری شما</p>
+          </div>
+        </div>
+
+        <!-- Tabs: Login vs Agency Request -->
+        <div class="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800/80 p-1.5">
+          <button onclick="setAuthTab('login')" id="auth-tab-login" class="rounded-xl py-2.5 text-xs font-extrabold bg-white dark:bg-slate-900 shadow-sm text-indigo-600 dark:text-indigo-300 transition">
+            ورود به حساب
+          </button>
+          <button onclick="setAuthTab('register')" id="auth-tab-register" class="rounded-xl py-2.5 text-xs font-bold text-slate-500 dark:text-slate-400 transition">
+            درخواست نمایندگی
+          </button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="form-login" onsubmit="event.preventDefault(); setScreen('app'); setRole('reseller');" class="space-y-4">
+          <div class="space-y-1.5">
+            <label class="text-xs font-bold text-slate-600 dark:text-slate-300">نام کاربری (آیدی تلگرام)</label>
+            <div class="relative">
+              <i data-lucide="at-sign" class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text" dir="ltr" value="ali_mobile" placeholder="username" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 pr-10 pl-4 py-3 text-sm outline-none focus:border-indigo-500" />
+            </div>
+          </div>
+          <div class="space-y-1.5">
+            <label class="text-xs font-bold text-slate-600 dark:text-slate-300">رمز عبور</label>
+            <div class="relative">
+              <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="password" dir="ltr" value="••••••••" class="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 pr-10 pl-4 py-3 text-sm outline-none focus:border-indigo-500" />
+            </div>
+          </div>
+
+          <button type="submit" class="mp-btn-primary w-full rounded-2xl py-3.5 text-sm font-extrabold text-white flex items-center justify-center gap-2">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            ورود به پنل دسکتاپ
+          </button>
+
+          <div class="relative flex items-center py-1">
+            <div class="flex-grow border-t border-slate-200 dark:border-slate-800"></div>
+            <span class="mx-3 text-[11px] text-slate-400">یا ورود سریع در مرورگر</span>
+            <div class="flex-grow border-t border-slate-200 dark:border-slate-800"></div>
+          </div>
+
+          <button type="button" onclick="setScreen('app'); setRole('reseller');" class="w-full rounded-2xl border border-sky-200 dark:border-sky-500/30 bg-sky-50 dark:bg-sky-500/10 py-3 text-xs font-extrabold text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-500/20 flex items-center justify-center gap-2 transition">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            ورود با تلگرام من (Telegram Login)
+          </button>
+        </form>
+
+        <!-- Register / Agency Request Form -->
+        <form id="form-register" onsubmit="event.preventDefault(); alert('درخواست شما ثبت شد و در انتظار تایید سوپرادمین است.');" class="hidden space-y-3.5">
+          <div class="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-[11px]">
+            <button type="button" class="rounded-lg py-1.5 font-extrabold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-300 shadow-sm">همکار فروش</button>
+            <button type="button" class="rounded-lg py-1.5 font-bold text-slate-500">تامین‌کننده پنل</button>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="space-y-1">
+              <label class="text-[11px] font-bold text-slate-500">آیدی تلگرام (نام کاربری یکتا)</label>
+              <input type="text" dir="ltr" placeholder="reza_shop" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2.5 text-xs outline-none focus:border-indigo-500" />
+            </div>
+            <div class="space-y-1">
+              <label class="text-[11px] font-bold text-slate-500">شماره موبایل</label>
+              <input type="tel" dir="ltr" placeholder="09123456789" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2.5 text-xs outline-none focus:border-indigo-500" />
+            </div>
+          </div>
+          <div class="space-y-1">
+            <label class="text-[11px] font-bold text-slate-500">الان تو بازار چندتا کاربر فعال داری؟</label>
+            <input type="number" dir="ltr" placeholder="مثلاً 150" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2.5 text-xs outline-none focus:border-indigo-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="space-y-1">
+              <label class="text-[11px] font-bold text-slate-500">رمز عبور</label>
+              <input type="password" dir="ltr" placeholder="حداقل ۶ کاراکتر" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2.5 text-xs outline-none focus:border-indigo-500" />
+            </div>
+            <div class="space-y-1">
+              <label class="text-[11px] font-bold text-slate-500">تکرار رمز عبور</label>
+              <input type="password" dir="ltr" placeholder="تکرار رمز" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2.5 text-xs outline-none focus:border-indigo-500" />
+            </div>
+          </div>
+          <button type="submit" class="mp-btn-primary w-full rounded-2xl py-3 text-xs font-extrabold text-white">
+            ثبت درخواست نمایندگی + دریافت ۵۰۰,۰۰۰ ت هدیه
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Left Column: Brand Showcase -->
+    <div class="hidden lg:flex lg:col-span-7 xl:col-span-7 mp-wave-card p-10 xl:p-14 text-white flex-col justify-between">
+      <div class="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-cyan-300/20 blur-3xl mp-orb-float"></div>
+      <div class="absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-indigo-950/40 blur-3xl"></div>
+
+      <!-- Top-Center: Elevated Logo Motion + Brand Display Font -->
+      <div class="relative z-10 flex flex-col items-center justify-center text-center pt-4">
+        <div class="relative flex items-center justify-center w-40 h-40">
+          <div class="absolute inset-0 rounded-full border border-white/25 animate-spin" style="animation-duration: 16s;"></div>
+          <div class="absolute inset-3 rounded-full border-2 border-dashed border-cyan-200/50 animate-spin" style="animation-duration: 10s; animation-direction: reverse;"></div>
+          <div class="absolute inset-6 rounded-full bg-cyan-300/25 blur-2xl animate-pulse"></div>
+          <div class="absolute -top-1 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-cyan-200 shadow-lg shadow-cyan-300/80 animate-ping"></div>
+          <div class="relative w-26 h-26 p-4 rounded-[28px] bg-gradient-to-br from-white/25 to-white/5 backdrop-blur-2xl border border-white/35 shadow-2xl flex items-center justify-center mp-float">
+            <svg viewBox="0 0 48 48" fill="none" class="w-16 h-16 drop-shadow-[0_4px_12px_rgba(255,255,255,0.4)]">
+              <path d="M10 34V15l14 11 14-11v19" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" class="mp-logo-draw-loop" />
+              <circle cx="10" cy="13.5" r="2.8" fill="#ffffff" />
+              <circle cx="38" cy="13.5" r="2.8" fill="#ffffff" />
+              <circle cx="24" cy="26" r="3.2" fill="#67e8f9" class="animate-pulse" />
+            </svg>
+          </div>
+        </div>
+        <div class="mt-3 text-4xl font-black mp-brand-font bg-gradient-to-b from-white to-cyan-100 bg-clip-text text-transparent drop-shadow-sm">
+          MixPanels
+        </div>
+      </div>
+
+      <!-- Center: 2 Bold Headlines + Clean Subtitle -->
+      <div class="relative z-10 max-w-2xl mx-auto text-center space-y-2.5 my-2">
+        <div class="text-xl xl:text-2xl font-black text-cyan-100">برای اولین بار در ایران</div>
+        <h2 class="text-2xl xl:text-3xl font-black leading-snug text-white">بهترین پنل‌های ایران، یکجا در یک لینک ساب کاربر شما</h2>
+        <p class="text-xs sm:text-sm font-medium text-white/85 pt-1">
+          باکیفیت‌ترین و ارزان‌ترین پنل‌های ایران را یکجا ترکیب کن و با یک کلیک تحویل بده.
+        </p>
+      </div>
+
+      <!-- Bottom: 3 Clean Animated-Icon Boxes (No Emojis) -->
+      <div class="relative z-10 max-w-3xl w-full mx-auto grid grid-cols-3 gap-3.5 text-right">
+        <div class="rounded-2xl bg-white/10 backdrop-blur border border-white/15 p-4 flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 mp-float">
+            <i data-lucide="layers" class="w-4 h-4 text-cyan-200"></i>
+          </div>
+          <span class="text-xs font-bold leading-5 text-white/95">بدون نیاز به ساخت اکانت جداگانه و تعویض مداوم پنل</span>
+        </div>
+        <div class="rounded-2xl bg-white/10 backdrop-blur border border-white/15 p-4 flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 mp-float" style="animation-delay: 0.4s;">
+            <i data-lucide="headphones" class="w-4 h-4 text-cyan-200"></i>
+          </div>
+          <span class="text-xs font-bold leading-5 text-white/95">اولین ادعای ما پشتیبانی ماست</span>
+        </div>
+        <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-amber-400/25 via-amber-300/15 to-white/10 backdrop-blur border border-amber-300/45 p-4 space-y-1.5 shadow-lg shadow-amber-500/20 mp-float" style="animation-delay: 0.8s;">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-base font-black text-amber-200 tabular-nums">۵۰۰,۰۰۰ ت</span>
+            <span class="inline-flex items-center gap-1 rounded-full bg-amber-400 text-slate-950 px-2 py-0.5 text-[9.5px] font-black">
+              <i data-lucide="gift" class="w-3 h-3"></i>
+              هدیه
+            </span>
+          </div>
+          <div class="text-[11px] text-amber-50/95 leading-5 font-semibold">شارژ هدیه خوش‌آمدگویی برای نمایندگان جدید</div>
+        </div>
+      </div>
+
+      <div class="relative z-10 flex items-center justify-end text-[11px] text-white/70 pt-2">
+        <span class="mp-brand-font font-bold">MixPanels</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- SCREEN 2: DESKTOP APP SHELL (SIDEBAR + TOPBAR + MULTI-PAGE CONTENT)   -->
+  <!-- ===================================================================== -->
+  <div id="screen-app" class="flex min-h-[calc(100vh-49px)]">
+
+    <!-- Right Sidebar (Desktop Navigation) -->
+    <aside id="desktop-sidebar" class="w-64 shrink-0 border-l border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#0F172A] flex flex-col justify-between p-4 sticky top-[49px] h-[calc(100vh-49px)]">
+      <div class="space-y-5">
+        <!-- Brand -->
+        <div class="flex items-center justify-between px-1">
+          <div class="flex items-center gap-2.5">
+            <svg viewBox="0 0 36 36" fill="none" class="h-9 w-9 rounded-xl shadow-md shadow-indigo-500/25 shrink-0">
+              <defs>
+                <linearGradient id="sbLogo" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#4f46e5" />
+                  <stop offset="100%" stop-color="#06b6d4" />
+                </linearGradient>
+              </defs>
+              <rect width="36" height="36" rx="10" fill="url(#sbLogo)" />
+              <path d="M9 24V13l9 7 9-7v11" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="mp-logo-draw-loop" />
+              <circle cx="9" cy="12" r="2" fill="#fff" />
+              <circle cx="27" cy="12" r="2" fill="#fff" />
+              <circle cx="18" cy="20" r="2.1" fill="#a5f3fc" />
+            </svg>
+            <div>
+              <div class="text-sm font-black tracking-tight">MixPanels</div>
+              <span id="role-badge" class="inline-block rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 px-2 py-0.5 text-[10px] font-extrabold">همکار فروش</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Reseller Navigation -->
+        <nav id="nav-reseller" class="space-y-1 text-xs">
+          <button onclick="setPage('home')" data-page="home" class="nav-item active w-full flex items-center gap-2.5 rounded-xl border border-transparent px-3 py-2.5 text-right">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>داشبورد</span>
+          </button>
+          <button onclick="setPage('users')" data-page="users" class="nav-item w-full flex items-center justify-between rounded-xl border border-transparent px-3 py-2.5 text-right text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70">
+            <span class="flex items-center gap-2.5"><i data-lucide="users" class="w-4 h-4"></i><span>کاربران</span></span>
+            <span class="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-bold tabular-nums">۱۲۸</span>
+          </button>
+          <button onclick="setPage('suppliers')" data-page="suppliers" class="nav-item w-full flex items-center gap-2.5 rounded-xl border border-transparent px-3 py-2.5 text-right text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70">
+            <i data-lucide="store" class="w-4 h-4"></i><span>تامین‌کننده‌ها و گروه‌ها</span>
+          </button>
+          <button onclick="setPage('configs')" data-page="configs" class="nav-item w-full flex items-center gap-2.5 rounded-xl border border-transparent px-3 py-2.5 text-right text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i><span>کانفیگ‌ها و ساب</span>
+          </button>
+          <button onclick="setPage('wallet')" data-page="wallet" class="nav-item w-full flex items-center gap-2.5 rounded-xl border border-transparent px-3 py-2.5 text-right text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70">
+            <i data-lucide="wallet" class="w-4 h-4"></i><span>کیف پول و تراکنش‌ها</span>
+          </button>
+          <button onclick="setPage('support')" data-page="support" class="nav-item w-full flex items-center gap-2.5 rounded-xl border border-transparent px-3 py-2.5 text-right text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70">
+            <i data-lucide="headphones" class="w-4 h-4"></i><span>پشتیبانی</span>
+          </button>
+          <button onclick="setPage('settings')" data-page="settings" class="nav-item w-full flex items-center gap-2.5 rounded-xl border border-transparent px-3 py-2.5 text-right text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70">
+            <i data-lucide="settings" class="w-4 h-4"></i><span>تنظیمات حساب</span>
+          </button>
+        </nav>
+
+        <!-- SuperAdmin Navigation -->
+        <nav id="nav-superadmin" class="hidden space-y-1 text-xs">
+          <button onclick="setPage('admin-overview')" data-page="admin-overview" class="nav-item active w-full flex items-center justify-between rounded-xl border border-transparent px-3 py-2.5 text-right">
+            <span class="flex items-center gap-2.5"><i data-lucide="shield-check" class="w-4 h-4"></i><span>داشبورد مدیریت</span></span>
+            <span class="rounded-full bg-rose-500 text-white px-1.5 py-0.5 text-[10px] font-bold">۲</span>
+          </button>
+          <button onclick="setPage('admin-resellers')" data-page="admin-resellers" class="nav-item w-full flex items-center gap-2.5 rounded-xl border border-transparent px-3 py-2.5 text-right text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70">
+            <i data-lucide="users-round" class="w-4 h-4"></i><span>همکاران و گروه‌های سود</span>
+          </button>
+          <button onclick="setPage('admin-panels')" data-page="admin-panels" class="nav-item w-full flex items-center gap-2.5 rounded-xl border border-transparent px-3 py-2.5 text-right text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70">
+            <i data-lucide="server" class="w-4 h-4"></i><span>پنل‌ها و خطاهای سینک</span>
+          </button>
+          <button onclick="setPage('admin-domains')" data-page="admin-domains" class="nav-item w-full flex items-center gap-2.5 rounded-xl border border-transparent px-3 py-2.5 text-right text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70">
+            <i data-lucide="globe" class="w-4 h-4"></i><span>دامنه‌های ساب و SSL</span>
+          </button>
+          <button onclick="setPage('admin-system')" data-page="admin-system" class="nav-item w-full flex items-center gap-2.5 rounded-xl border border-transparent px-3 py-2.5 text-right text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70">
+            <i data-lucide="database-backup" class="w-4 h-4"></i><span>سیستم، بات و بکاپ</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Bottom Wallet Mini-Card -->
+      <div class="rounded-2xl border border-indigo-500/20 bg-indigo-50/70 dark:bg-indigo-500/10 p-3.5 space-y-2">
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="text-slate-500 dark:text-slate-400">موجودی کیف پول</span>
+          <span class="font-bold text-emerald-600 dark:text-emerald-400">فعال</span>
+        </div>
+        <div class="text-base font-black text-slate-900 dark:text-white tabular-nums">۲,۴۸۰,۰۰۰ <span class="text-[11px] font-semibold text-slate-400">تومان</span></div>
+        <button onclick="setPage('wallet')" class="w-full rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 py-1.5 text-[11px] font-bold hover:border-indigo-400 transition">
+          + افزایش موجودی
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Desktop Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Top Command Bar -->
+      <header class="sticky top-[49px] z-20 backdrop-blur-md bg-white/80 dark:bg-slate-900/80 border-b border-slate-200/70 dark:border-slate-800 px-8 py-3.5 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-4 flex-1">
+          <div class="relative max-w-md w-full">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" placeholder="جستجوی سریع کاربر، پنل، تراکنش... (Ctrl + K)" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 pr-10 pl-4 py-2 text-xs outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <button onclick="openQuickCreate()" class="mp-btn-primary rounded-xl px-4 py-2 text-xs font-extrabold text-white flex items-center gap-1.5">
+            <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+            <span>ساخت کاربر سریع</span>
+          </button>
+          <button onclick="setPage('support')" class="rounded-xl p-2 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 relative" title="پشتیبانی">
+            <i data-lucide="headphones" class="w-4 h-4 text-slate-600 dark:text-slate-300"></i>
+          </button>
+
+          <!-- Profile Popover Trigger -->
+          <div class="relative" id="profile-menu-wrapper">
+            <button onclick="toggleProfileMenu(event)" class="flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 hover:border-indigo-400 transition">
+              <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-500 to-cyan-500 text-white text-xs font-black flex items-center justify-center">ع</div>
+              <div class="text-right hidden sm:block">
+                <div class="text-xs font-extrabold leading-tight">ali_mobile</div>
+                <div class="text-[10px] text-slate-400 leading-tight">گروه طلایی (+۱۰٪)</div>
+              </div>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+            </button>
+            <div id="profile-menu" class="hidden absolute left-0 mt-2 w-56 soft-card rounded-2xl p-2 z-50 space-y-1 text-xs shadow-xl">
+              <button onclick="setPage('settings'); closeProfileMenu();" class="w-full flex items-center gap-2 rounded-xl px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-right font-semibold">
+                <i data-lucide="settings" class="w-3.5 h-3.5"></i> تنظیمات حساب
+              </button>
+              <button onclick="setPage('wallet'); closeProfileMenu();" class="w-full flex items-center gap-2 rounded-xl px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-right font-semibold">
+                <i data-lucide="wallet" class="w-3.5 h-3.5"></i> کیف پول و رسیدها
+              </button>
+              <div class="border-t border-slate-100 dark:border-slate-800 my-1"></div>
+              <button onclick="setScreen('auth'); closeProfileMenu();" class="w-full flex items-center gap-2 rounded-xl px-3 py-2 hover:bg-rose-50 dark:hover:bg-rose-500/10 text-rose-600 text-right font-bold">
+                <i data-lucide="log-out" class="w-3.5 h-3.5"></i> خروج از حساب
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Page Content Container -->
+      <main class="p-8 max-w-[1440px] w-full mx-auto space-y-6">
+
+        <!-- ==================== PAGE: RESELLER HOME ==================== -->
+        <section id="page-home" class="page-view space-y-5">
+          <!-- Top Title + Tutorial & Transactions Quick Buttons -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-black">داشبورد نمایندگی</h2>
+              <p class="text-xs text-slate-400">نمای کلی فروش، موجودی و اطلاعیه‌ها</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="alert('ویدیو و راهنمای راه‌اندازی سریع نمایندگی')" class="rounded-xl border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 px-3.5 py-2 text-xs font-extrabold flex items-center gap-1.5">
+                <i data-lucide="play-circle" class="w-4 h-4"></i> آموزش و راه‌اندازی
+              </button>
+              <button onclick="setPage('wallet')" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-bold flex items-center gap-1.5 hover:border-indigo-400">
+                <i data-lucide="receipt" class="w-4 h-4"></i> تراکنش‌ها
+              </button>
+            </div>
+          </div>
+
+          <!-- Page Intro Strip (Exact Mini App Match) -->
+          <div class="rounded-xl border border-indigo-100 dark:border-indigo-500/20 bg-indigo-50/70 dark:bg-indigo-500/10 px-3.5 py-2 text-xs text-indigo-900 dark:text-indigo-200">
+            نمای کلی فروش، موجودی کیف پول و ساخت سریع اشتراک در یک نگاه.
+          </div>
+
+          <!-- Hero Wallet Card (with Eye Toggle + Embedded Announcement Bar) + KPI Cards Row -->
+          <div class="grid xl:grid-cols-12 gap-5">
+            <div class="xl:col-span-6 mp-wave-card rounded-[28px] p-6 text-white flex flex-col justify-between space-y-4">
+              <div class="mp-orb-float pointer-events-none absolute -top-10 -left-10 w-36 h-36 rounded-full bg-cyan-300/20 blur-2xl"></div>
+              <div class="mp-orb-float pointer-events-none absolute -bottom-10 -right-8 w-32 h-32 rounded-full bg-indigo-300/20 blur-2xl" style="animation-delay: -3s;"></div>
+              <svg class="pointer-events-none absolute inset-0 h-full w-full opacity-25" viewBox="0 0 400 180" preserveAspectRatio="none">
+                <path class="mp-wave-flow" d="M-20,120 C70,40 160,170 250,90 C320,30 370,110 430,70" fill="none" stroke="white" stroke-width="1.5" />
+                <path d="M-20,135 C80,55 170,180 260,100 C330,40 380,120 430,85" fill="none" stroke="white" stroke-width="1.2" opacity="0.7" />
+                <path class="mp-wave-flow" d="M-20,150 C90,70 180,190 270,110 C340,50 390,130 430,100" fill="none" stroke="white" stroke-width="1" opacity="0.6" />
+                <circle cx="315" cy="36" r="2.5" fill="white" opacity="0.8" />
+                <path d="M290 22 v8 M286 26 h8" stroke="white" stroke-width="1.4" stroke-linecap="round" opacity="0.7" />
+              </svg>
+              <div class="relative z-10 flex items-center justify-between">
+                <div class="flex items-center gap-2 text-xs font-medium text-sky-100">
+                  <span>موجودی کیف پول</span>
+                  <button type="button" onclick="toggleBalanceVisibility()" class="rounded-lg p-1 hover:bg-white/15 transition" title="نمایش / مخفی کردن موجودی">
+                    <i data-lucide="eye" id="eye-icon-show" class="w-4 h-4"></i>
+                    <i data-lucide="eye-off" id="eye-icon-hide" class="w-4 h-4 hidden"></i>
+                  </button>
+                </div>
+                <span class="rounded-full bg-white/15 px-2.5 py-0.5 text-[10.5px] font-medium backdrop-blur tabular-nums">
+                  اعتبار منفی: -۵۰۰,۰۰۰ ت
+                </span>
+              </div>
+
+              <div class="flex items-baseline gap-2">
+                <span id="wallet-balance-text" class="text-3xl font-black tracking-tight tabular-nums">۲,۴۸۰,۰۰۰</span>
+                <span class="text-sm font-medium text-sky-100">تومان</span>
+              </div>
+
+              <div class="flex items-center justify-between pt-1">
+                <button onclick="setPage('wallet')" class="flex items-center gap-1.5 rounded-2xl bg-white px-4 py-2.5 text-xs font-bold text-indigo-700 shadow-md hover:bg-sky-50 transition">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  <span>افزایش موجودی</span>
+                </button>
+                <button onclick="setPage('wallet')" class="flex items-center gap-1 text-xs font-medium text-sky-50 hover:text-white transition">
+                  <span>تراکنش‌ها</span>
+                  <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                </button>
+              </div>
+
+              <!-- Embedded Announcement Bar (Exact Mini App Match) -->
+              <div class="pt-3 border-t border-white/15">
+                <button type="button" onclick="alert('اطلاعیه: سرورهای جدید آلمان و هلند با پینگ زیر ۸۵ms به لیست تامین‌کننده‌ها اضافه شدند.')" class="w-full flex items-center gap-2.5 rounded-2xl border bg-slate-950/25 hover:bg-slate-950/35 border-white/15 px-3 py-2 text-right transition group">
+                  <span class="relative flex h-2.5 w-2.5 shrink-0">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-300 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-sky-300"></span>
+                  </span>
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5">
+                      <span class="rounded-md px-1.5 py-0.5 text-[9.5px] font-bold shrink-0 bg-sky-400/25 text-sky-100 border border-sky-200/30">اطلاعیه عمومی</span>
+                      <span class="text-[9.5px] text-sky-100/80 tabular-nums shrink-0">۱۴۰۵/۱۰/۰۴</span>
+                    </div>
+                    <p class="text-[11px] font-semibold text-white/95 truncate mt-0.5">
+                      نودهای جدید آلمان و هلند با پینگ واقعی Xray فعال شدند
+                    </p>
+                  </div>
+                  <div class="flex items-center gap-0.5 shrink-0 text-[10px] font-bold text-sky-100/90">
+                    <span>مشاهده</span>
+                    <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <!-- 4 KPI Cards (Including Exact Mini App Active Users + Remaining Traffic Gauge) -->
+            <div class="xl:col-span-6 grid sm:grid-cols-2 gap-4">
+              <div onclick="setPage('users')" class="soft-card cursor-pointer rounded-3xl p-5 flex flex-col justify-between hover:border-emerald-300/60 transition">
+                <div class="flex items-center justify-between">
+                  <div class="w-9 h-9 rounded-2xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center"><i data-lucide="users" class="w-4 h-4"></i></div>
+                  <span class="relative flex h-2.5 w-2.5">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                  </span>
+                </div>
+                <div class="mt-3">
+                  <div class="text-xs text-slate-400">کاربران فعال</div>
+                  <div class="text-2xl font-black tabular-nums mt-0.5">۱۱۴</div>
+                  <div class="text-[11px] text-slate-400 mt-1 tabular-nums">کل: <strong class="text-slate-700 dark:text-slate-200">۱۲۸</strong> • آنلاین: <strong class="text-emerald-600">۱۱۴</strong></div>
+                </div>
+              </div>
+
+              <div class="soft-card rounded-3xl p-5 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                  <div class="w-9 h-9 rounded-2xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center"><i data-lucide="cloud" class="w-4 h-4"></i></div>
+                  <svg class="w-7 h-7 -rotate-90" viewBox="0 0 28 28">
+                    <circle cx="14" cy="14" r="10" fill="none" stroke="currentColor" class="text-slate-200 dark:text-slate-700" stroke-width="3" />
+                    <circle cx="14" cy="14" r="10" fill="none" stroke="#4f46e5" stroke-width="3" stroke-dasharray="63" stroke-dashoffset="18" stroke-linecap="round" />
+                  </svg>
+                </div>
+                <div class="mt-3">
+                  <div class="text-xs text-slate-400">ترافیک مانده</div>
+                  <div class="text-2xl font-black text-indigo-600 dark:text-indigo-400 tabular-nums mt-0.5">۳,۴۲۰ <span class="text-xs font-semibold">گیگ</span></div>
+                  <div class="text-[11px] text-slate-400 mt-1 tabular-nums">کل ترافیک: <strong class="text-slate-700 dark:text-slate-200">۴,۸۵۰ گیگ</strong></div>
+                </div>
+              </div>
+
+              <div class="soft-card rounded-3xl p-5 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                  <div class="w-9 h-9 rounded-2xl bg-amber-500/10 text-amber-600 flex items-center justify-center"><i data-lucide="coins" class="w-4 h-4"></i></div>
+                  <span class="text-[10.5px] font-bold text-slate-400">امروز</span>
+                </div>
+                <div class="mt-3">
+                  <div class="text-xs text-slate-400">هزینه مصرف امروز</div>
+                  <div class="text-2xl font-black tabular-nums mt-0.5">۱۸۴,۵۰۰ <span class="text-xs font-semibold">ت</span></div>
+                  <div class="text-[11px] text-slate-400 mt-1">میانگین ۳,۱۲۰ ت/گیگ</div>
+                </div>
+              </div>
+
+              <div onclick="setPage('users')" class="soft-card cursor-pointer rounded-3xl p-5 flex flex-col justify-between hover:border-rose-300/60 transition">
+                <div class="flex items-center justify-between">
+                  <div class="w-9 h-9 rounded-2xl bg-rose-500/10 text-rose-600 flex items-center justify-center"><i data-lucide="calendar-clock" class="w-4 h-4"></i></div>
+                  <span class="rounded-full bg-rose-500/10 text-rose-600 px-2 py-0.5 text-[10px] font-bold">فرصت تمدید</span>
+                </div>
+                <div class="mt-3">
+                  <div class="text-xs text-slate-400">در آستانه انقضا</div>
+                  <div class="text-2xl font-black tabular-nums text-rose-600 mt-0.5">۴ <span class="text-xs font-semibold">اشتراک</span></div>
+                  <div class="text-[11px] text-slate-400 mt-1">کمتر از ۳ روز مانده • کلیک برای تمدید</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 2: Quick Create Inline + Urgent Follow-ups (with Alert Settings Toggle) -->
+          <div class="grid lg:grid-cols-12 gap-5">
+            <!-- Inline Quick Create Card (Exact Mini App Feature) -->
+            <div class="lg:col-span-6 soft-card rounded-3xl p-5 space-y-3.5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-black flex items-center gap-2"><i data-lucide="zap" class="w-4 h-4 text-indigo-600"></i> ساخت سریع کاربر</h3>
+                <span class="text-[10.5px] text-slate-400">پیشوند اجباری + عدد تصادفی</span>
+              </div>
+              <div class="grid sm:grid-cols-2 gap-2.5 text-xs">
+                <input type="text" dir="ltr" value="MIX_8492" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 font-mono outline-none" />
+                <select class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 font-bold outline-none">
+                  <option>پکیج ضداختلال (پیش‌فرض)</option>
+                  <option>پکیج ویژه موبایل</option>
+                </select>
+              </div>
+              <div class="flex flex-wrap gap-1.5 text-[11px]">
+                <button type="button" class="rounded-xl border border-indigo-500 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 px-3 py-1.5 font-extrabold">۳۰ گیگ • ۳۰ روز</button>
+                <button type="button" class="rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 font-bold">۵۰ گیگ • ۳۰ روز</button>
+                <button type="button" class="rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 font-bold">۱۰۰ گیگ • ۶۰ روز</button>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+                  <input type="checkbox" checked class="w-4 h-4 accent-indigo-600" />
+                  محاسبه زمان از اولین اتصال
+                </label>
+                <button onclick="alert('کاربر ساخته شد و لینک ساب کپی شد!')" class="mp-btn-primary rounded-xl px-4 py-2 text-xs font-extrabold text-white">+ ساخت و کپی ساب</button>
+              </div>
+            </div>
+
+            <!-- Needs Follow-up (with Settings Gear Button) -->
+            <div class="lg:col-span-6 soft-card rounded-3xl p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <div class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center"><i data-lucide="bell" class="w-4 h-4"></i></div>
+                  <div>
+                    <h3 class="text-sm font-black">اعلان‌ها و پیگیری فوری</h3>
+                    <p class="text-[10.5px] text-slate-400">موارد نیازمند تمدید، شارژ یا پیگیری</p>
+                  </div>
+                </div>
+                <button onclick="document.getElementById('alert-cfg-box').classList.toggle('hidden')" class="flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-[10.5px] font-bold hover:border-indigo-400">
+                  <i data-lucide="sliders-horizontal" class="w-3 h-3"></i> تنظیمات
+                </button>
+              </div>
+              <div id="alert-cfg-box" class="hidden rounded-2xl bg-slate-50 dark:bg-slate-800/70 p-3 text-[11px] flex flex-wrap gap-3">
+                <label class="flex items-center gap-1.5"><input type="checkbox" checked class="accent-indigo-600" /> منقضی‌شده‌ها</label>
+                <label class="flex items-center gap-1.5"><input type="checkbox" checked class="accent-indigo-600" /> اتمام حجم</label>
+                <label class="flex items-center gap-1.5"><input type="checkbox" checked class="accent-indigo-600" /> آستانه انقضا (۳ روز)</label>
+              </div>
+              <div class="grid sm:grid-cols-2 gap-2 text-xs">
+                <button onclick="setPage('users')" class="flex items-center justify-between rounded-2xl border border-rose-200 dark:border-rose-500/30 bg-rose-50/70 dark:bg-rose-500/10 p-3 text-right hover:opacity-90">
+                  <div>
+                    <div class="font-extrabold text-rose-700 dark:text-rose-300">۶ کاربر منقضی شده</div>
+                    <div class="text-[10px] text-rose-500">نیازمند تمدید اشتراک</div>
+                  </div>
+                  <i data-lucide="chevron-left" class="w-4 h-4 text-rose-500"></i>
+                </button>
+                <button onclick="setPage('users')" class="flex items-center justify-between rounded-2xl border border-amber-200 dark:border-amber-500/30 bg-amber-50/70 dark:bg-amber-500/10 p-3 text-right hover:opacity-90">
+                  <div>
+                    <div class="font-extrabold text-amber-800 dark:text-amber-300">۸ کاربر اتمام حجم</div>
+                    <div class="text-[10px] text-amber-600">نیازمند افزایش حجم</div>
+                  </div>
+                  <i data-lucide="chevron-left" class="w-4 h-4 text-amber-600"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 3: Usage Report Chart + Recent Transactions (15m Accordion) + My Supplier Groups -->
+          <div class="grid lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-4 soft-card rounded-3xl p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-black">گزارش مصرف ۷ روزه</h3>
+                <span class="text-[11px] font-bold text-indigo-600">۴۸۲ گیگ</span>
+              </div>
+              <div class="h-36 flex items-end justify-between gap-2 pt-4">
+                <div class="flex-1 flex flex-col items-center gap-1"><div class="w-full rounded-t-lg bg-indigo-500/30 h-14"></div><span class="text-[9.5px] text-slate-400">ش</span></div>
+                <div class="flex-1 flex flex-col items-center gap-1"><div class="w-full rounded-t-lg bg-indigo-500/45 h-20"></div><span class="text-[9.5px] text-slate-400">ی</span></div>
+                <div class="flex-1 flex flex-col items-center gap-1"><div class="w-full rounded-t-lg bg-indigo-500/60 h-16"></div><span class="text-[9.5px] text-slate-400">د</span></div>
+                <div class="flex-1 flex flex-col items-center gap-1"><div class="w-full rounded-t-lg bg-indigo-500/75 h-24"></div><span class="text-[9.5px] text-slate-400">س</span></div>
+                <div class="flex-1 flex flex-col items-center gap-1"><div class="w-full rounded-t-lg bg-indigo-500/50 h-16"></div><span class="text-[9.5px] text-slate-400">چ</span></div>
+                <div class="flex-1 flex flex-col items-center gap-1"><div class="w-full rounded-t-lg bg-indigo-500/80 h-24"></div><span class="text-[9.5px] text-slate-400">پ</span></div>
+                <div class="flex-1 flex flex-col items-center gap-1"><div class="w-full rounded-t-lg bg-gradient-to-t from-indigo-600 to-cyan-400 h-28"></div><span class="text-[9.5px] font-bold text-indigo-600">ج</span></div>
+              </div>
+              <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                <span class="font-bold text-slate-500">گروه‌های تامین‌کننده من (۲)</span>
+                <button onclick="setPage('suppliers')" class="text-indigo-600 font-bold hover:underline">مدیریت</button>
+              </div>
+            </div>
+
+            <!-- Recent Transactions (15m Accordion) -->
+            <div class="lg:col-span-8 soft-card rounded-3xl p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-black">تراکنش‌های اخیر (به‌روزرسانی هر ۱۵ دقیقه)</h3>
+                <div class="flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-[11px]">
+                  <button class="rounded-lg bg-white dark:bg-slate-900 px-2.5 py-1 font-bold shadow-sm">همه</button>
+                  <button class="rounded-lg px-2.5 py-1 text-slate-500">مصرف</button>
+                  <button class="rounded-lg px-2.5 py-1 text-slate-500">شارژ</button>
+                </div>
+              </div>
+              <div class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                <div class="py-2.5">
+                  <div onclick="this.nextElementSibling.classList.toggle('hidden')" class="flex items-center justify-between cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 rounded-xl px-2 py-1.5">
+                    <div class="flex items-center gap-2.5">
+                      <span class="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center"><i data-lucide="arrow-down-left" class="w-4 h-4"></i></span>
+                      <div>
+                        <div class="font-bold">مصرف ترافیک ۱۵ دقیقه‌ای (ساعت ۲۳:۳۰)</div>
+                        <div class="text-[10.5px] text-slate-400">۴.۸۲ گیگابایت • ۳ تامین‌کننده (کلیک برای جزئیات)</div>
+                      </div>
+                    </div>
+                    <span class="font-black text-rose-600 tabular-nums">-۱۵,۲۰۰ ت</span>
+                  </div>
+                  <div class="hidden mt-1.5 mr-10 rounded-xl bg-slate-50 dark:bg-slate-800/70 p-2.5 text-[11px] text-slate-500 space-y-1">
+                    <div class="flex justify-between"><span>تامین کننده ۳ (پاسارگاد) • ۲.۴ گیگ</span><span class="tabular-nums">۶,۷۲۰ ت</span></div>
+                    <div class="flex justify-between"><span>تامین کننده ۱ (3x-ui) • ۱.۶ گیگ</span><span class="tabular-nums">۵,۱۲۰ ت</span></div>
+                    <div class="flex justify-between"><span>تامین کننده ۴ (نودکس) • ۰.۸۲ گیگ</span><span class="tabular-nums">۳,۳۶۰ ت</span></div>
+                  </div>
+                </div>
+                <div class="py-2.5 flex items-center justify-between px-2">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center"><i data-lucide="gift" class="w-4 h-4"></i></span>
+                    <div>
+                      <div class="font-bold">شارژ هدیه خوش‌آمدگویی (گروه طلایی)</div>
+                      <div class="text-[10.5px] text-slate-400">امروز • ۱۷:۰۵</div>
+                    </div>
+                  </div>
+                  <span class="font-black text-emerald-600 tabular-nums">+۵۰۰,۰۰۰ ت</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== PAGE: USERS (UNIFIED TABLE + KPIs + MODALS) ==================== -->
+        <section id="page-users" class="page-view hidden space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-black">مدیریت کاربران</h2>
+              <p class="text-xs text-slate-400">مدیریت کاربران، مشاهده مصرف و تمدید یا ویرایش گروهی اشتراک‌ها</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="alert('مودال ویرایش گروهی کاربران انتخاب‌شده')" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-bold hover:border-indigo-400">ویرایش گروهی</button>
+              <button onclick="openQuickCreate()" class="mp-btn-primary rounded-xl px-4 py-2 text-xs font-extrabold text-white">+ ایجاد کاربر جدید</button>
+            </div>
+          </div>
+
+          <!-- 3 Users KPI Cards (Exact Mini App Match) -->
+          <div class="grid sm:grid-cols-3 gap-4">
+            <div class="soft-card rounded-3xl p-4 flex items-center justify-between">
+              <div><div class="text-xs text-slate-400">کل کاربران</div><div class="text-2xl font-black mt-1 tabular-nums">۱۲۸</div></div>
+              <div class="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center"><i data-lucide="users" class="w-4 h-4 text-slate-500"></i></div>
+            </div>
+            <div class="soft-card rounded-3xl p-4 flex items-center justify-between">
+              <div><div class="text-xs text-slate-400">کاربران فعال</div><div class="text-2xl font-black text-indigo-600 mt-1 tabular-nums">۱۱۴</div></div>
+              <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 flex items-center justify-center"><i data-lucide="check-circle-2" class="w-4 h-4 text-indigo-600"></i></div>
+            </div>
+            <div class="soft-card rounded-3xl p-4 flex items-center justify-between">
+              <div><div class="text-xs text-slate-400">مصرف دوره</div><div class="text-2xl font-black text-emerald-600 mt-1 tabular-nums">۴۸۲.۴ <span class="text-xs">گیگ</span></div></div>
+              <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 flex items-center justify-center"><i data-lucide="activity" class="w-4 h-4 text-emerald-600"></i></div>
+            </div>
+          </div>
+
+          <!-- Unified Filter + Table Box (NOT separate cards per user) -->
+          <div class="soft-card rounded-3xl overflow-hidden">
+            <div class="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-1.5 text-xs">
+                <button class="rounded-xl bg-indigo-600 text-white px-3 py-1.5 font-bold">همه (۱۲۸)</button>
+                <button class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-1.5 font-semibold text-slate-600 dark:text-slate-300">فعال (۱۱۴)</button>
+                <button class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-1.5 font-semibold text-slate-600 dark:text-slate-300">اتمام حجم (۸)</button>
+                <button class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-1.5 font-semibold text-slate-600 dark:text-slate-300">منقضی (۶)</button>
+              </div>
+              <div class="flex items-center gap-2">
+                <input type="text" placeholder="جستجوی کاربر..." class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs outline-none focus:border-indigo-500" />
+                <select class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-bold outline-none">
+                  <option>جدیدترین</option>
+                  <option>بیشترین مصرف</option>
+                  <option>نزدیک‌ترین انقضا</option>
+                </select>
+                <button class="rounded-xl border border-slate-200 dark:border-slate-700 p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800" title="به‌روزرسانی"><i data-lucide="refresh-cw" class="w-4 h-4"></i></button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-right">
+                <thead class="bg-slate-50 dark:bg-slate-800/60 text-[11px] text-slate-500 border-b border-slate-100 dark:border-slate-800">
+                  <tr>
+                    <th class="py-3 px-4 font-bold">نام کاربری</th>
+                    <th class="py-3 px-4 font-bold">وضعیت</th>
+                    <th class="py-3 px-4 font-bold">گروه تامین‌کننده</th>
+                    <th class="py-3 px-4 font-bold">مصرف دوره</th>
+                    <th class="py-3 px-4 font-bold">اعتبار زمانی</th>
+                    <th class="py-3 px-4 font-bold text-left">عملیات سریع</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                  <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition">
+                    <td class="py-3 px-4 font-extrabold" dir="ltr">yuz_ali_104</td>
+                    <td class="py-3 px-4"><span class="rounded-full bg-emerald-500/10 text-emerald-600 px-2.5 py-0.5 text-[10.5px] font-bold">● فعال</span></td>
+                    <td class="py-3 px-4 text-slate-500">پکیج ضداختلال (۳ پنل)</td>
+                    <td class="py-3 px-4">
+                      <div class="w-36 space-y-1">
+                        <div class="flex justify-between text-[10.5px] tabular-nums"><span>۱۲.۴ گیگ</span><span class="text-slate-400">۵۰ گیگ</span></div>
+                        <div class="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="h-full w-1/4 rounded-full bg-indigo-500"></div></div>
+                      </div>
+                    </td>
+                    <td class="py-3 px-4 tabular-nums font-semibold">۲۶ روز</td>
+                    <td class="py-3 px-4">
+                      <div class="flex items-center justify-end gap-1.5">
+                        <button onclick="alert('لینک ساب کپی شد!')" class="rounded-lg p-1.5 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600" title="کپی لینک ساب"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+                        <button onclick="openRenewModal('yuz_ali_104')" class="rounded-lg p-1.5 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600" title="تمدید سریع"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i></button>
+                        <button onclick="openEditUserModal('yuz_ali_104')" class="rounded-lg p-1.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300" title="ویرایش"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                        <button onclick="if(confirm('آیا از حذف کاربر yuz_ali_104 مطمئن هستید؟')) alert('حذف شد');" class="rounded-lg p-1.5 bg-rose-50 dark:bg-rose-500/15 text-rose-500" title="حذف"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition">
+                    <td class="py-3 px-4 font-extrabold" dir="ltr">mobile_sara_02</td>
+                    <td class="py-3 px-4"><span class="rounded-full bg-amber-500/10 text-amber-600 px-2.5 py-0.5 text-[10.5px] font-bold">● در انتظار اولین اتصال</span></td>
+                    <td class="py-3 px-4 text-slate-500">پکیج ویژه موبایل (۴ پنل)</td>
+                    <td class="py-3 px-4">
+                      <div class="w-36 space-y-1">
+                        <div class="flex justify-between text-[10.5px] tabular-nums"><span>۰ گیگ</span><span class="text-slate-400">۳۰ گیگ</span></div>
+                        <div class="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800"></div>
+                      </div>
+                    </td>
+                    <td class="py-3 px-4 tabular-nums font-semibold">۳۰ روز (شروع با اتصال)</td>
+                    <td class="py-3 px-4">
+                      <div class="flex items-center justify-end gap-1.5">
+                        <button onclick="alert('لینک ساب کپی شد!')" class="rounded-lg p-1.5 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+                        <button onclick="openRenewModal('mobile_sara_02')" class="rounded-lg p-1.5 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i></button>
+                        <button onclick="openEditUserModal('mobile_sara_02')" class="rounded-lg p-1.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                        <button onclick="if(confirm('آیا از حذف کاربر mobile_sara_02 مطمئن هستید؟')) alert('حذف شد');" class="rounded-lg p-1.5 bg-rose-50 dark:bg-rose-500/15 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== PAGE: SUPPLIERS ==================== -->
+        <section id="page-suppliers" class="page-view hidden space-y-5">
+          <div class="grid sm:grid-cols-3 gap-4">
+            <div class="soft-card rounded-3xl p-4 flex items-center justify-between">
+              <div><div class="text-xs text-slate-400">تامین‌کننده‌ها</div><div class="text-2xl font-black mt-1">۴</div></div>
+              <span class="rounded-full bg-emerald-500/10 text-emerald-600 px-3 py-1 text-xs font-bold">۴ سالم</span>
+            </div>
+            <div class="soft-card rounded-3xl p-4 flex items-center justify-between">
+              <div><div class="text-xs text-slate-400">کمترین تعرفه</div><div class="text-2xl font-black text-emerald-600 mt-1">۲,۳۵۰ <span class="text-xs">ت/گیگ</span></div></div>
+              <i data-lucide="sparkles" class="w-5 h-5 text-emerald-500"></i>
+            </div>
+            <div class="soft-card rounded-3xl p-4 flex items-center justify-between">
+              <div><div class="text-xs text-slate-400">کل کانفیگ‌های سالم</div><div class="text-2xl font-black mt-1">۲۹</div></div>
+              <span class="text-xs text-slate-400">۲ گروه فعال</span>
+            </div>
+          </div>
+
+          <div class="grid lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-8 soft-card rounded-3xl p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-sm font-black">لیست تامین‌کننده‌ها و پینگ واقعی کانفیگ‌ها</h3>
+                <div class="flex items-center gap-2 text-xs">
+                  <select class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 font-bold">
+                    <option>همه پنل‌ها</option>
+                    <option>PasarGuard</option>
+                    <option>3x-ui</option>
+                    <option>Marzban</option>
+                    <option>Nodex</option>
+                  </select>
+                  <select class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 font-bold">
+                    <option>کیفیت</option>
+                    <option>ارزان‌ترین</option>
+                    <option>کمترین پینگ</option>
+                  </select>
+                </div>
+              </div>
+              <div class="space-y-3">
+                <div class="rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+                  <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                      <span class="font-black text-sm">ZharPanel</span>
+                      <span class="rounded-lg bg-indigo-500/10 text-indigo-600 px-2 py-0.5 text-[10px] font-bold">پاسارگاد</span>
+                      <span class="rounded-lg bg-emerald-500/10 text-emerald-600 px-2 py-0.5 text-[10px] font-bold">سالم</span>
+                    </div>
+                    <span class="font-black text-emerald-600 tabular-nums">۲,۳۵۰ ت / گیگ</span>
+                  </div>
+                  <div class="grid sm:grid-cols-3 gap-2 text-xs" dir="ltr">
+                    <div class="flex items-center justify-between rounded-xl bg-slate-50 dark:bg-slate-800/70 px-3 py-2"><span>🇩🇪 Germany 1</span><span class="font-bold text-emerald-600">84ms</span></div>
+                    <div class="flex items-center justify-between rounded-xl bg-slate-50 dark:bg-slate-800/70 px-3 py-2"><span>🇳🇱 Netherlands</span><span class="font-bold text-emerald-600">92ms</span></div>
+                    <div class="flex items-center justify-between rounded-xl bg-slate-50 dark:bg-slate-800/70 px-3 py-2"><span>🇹🇷 Turkey VIP</span><span class="font-bold text-amber-500">Timeout</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-4 space-y-4">
+              <div class="soft-card rounded-3xl p-5 space-y-3">
+                <h3 class="text-sm font-black">ساخت گروه اختصاصی جدید</h3>
+                <input type="text" placeholder="نام گروه (مثلاً: پکیج ضداختلال)" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-xs outline-none" />
+                <p class="text-[11px] text-slate-400">پنل‌های دلخواه را از ستون راست تیک بزنید و با یک کلیک گروه بسازید.</p>
+                <button class="mp-btn-primary w-full rounded-xl py-2.5 text-xs font-extrabold text-white">ذخیره گروه اختصاصی</button>
+              </div>
+              <div class="soft-card rounded-3xl p-5 space-y-2.5 text-xs">
+                <h3 class="text-sm font-black">گروه‌های من (۲)</h3>
+                <div class="rounded-2xl border border-indigo-500/20 bg-indigo-50/60 dark:bg-indigo-500/10 p-3 flex items-center justify-between">
+                  <div>
+                    <div class="font-extrabold flex items-center gap-1.5">پکیج ضداختلال <span class="rounded-md bg-indigo-600 text-white px-1.5 py-0.5 text-[9px]">پیشنهادی</span></div>
+                    <div class="text-[10.5px] text-slate-400">۳ پنل متصل • غیرقابل ویرایش</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== PAGE: CONFIGS ==================== -->
+        <section id="page-configs" class="page-view hidden space-y-5">
+          <div class="grid lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-8 soft-card rounded-3xl p-5 space-y-3">
+              <h3 class="text-sm font-black">شخصی‌سازی و مرتب‌سازی کانفیگ‌ها (Drag & Drop)</h3>
+              <div class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                <div class="py-3 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2.5">
+                    <i data-lucide="grip-vertical" class="w-4 h-4 text-slate-400 cursor-grab"></i>
+                    <div>
+                      <div class="font-bold">🇩🇪 آلمان پرسرعت • {USERNAME}</div>
+                      <div class="text-[10.5px] text-slate-400" dir="ltr">vless • 84ms</div>
+                    </div>
+                  </div>
+                  <input type="checkbox" checked class="w-4 h-4 accent-indigo-600" />
+                </div>
+                <div class="py-3 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2.5">
+                    <i data-lucide="grip-vertical" class="w-4 h-4 text-slate-400 cursor-grab"></i>
+                    <div>
+                      <div class="font-bold">📊 باقیمانده: {DATA_LEFT} | {DAYS_LEFT} روز</div>
+                      <div class="text-[10.5px] text-slate-400" dir="ltr">info • Timeout</div>
+                    </div>
+                  </div>
+                  <input type="checkbox" checked class="w-4 h-4 accent-indigo-600" />
+                </div>
+              </div>
+            </div>
+            <div class="lg:col-span-4 soft-card rounded-3xl p-5 space-y-3">
+              <h3 class="text-sm font-black">متغیرهای هوشمند نام‌گذاری</h3>
+              <div class="space-y-1.5 text-xs text-slate-500">
+                <div class="rounded-xl bg-slate-50 dark:bg-slate-800 p-2.5 font-mono" dir="ltr">{USERNAME} — نام کاربر</div>
+                <div class="rounded-xl bg-slate-50 dark:bg-slate-800 p-2.5 font-mono" dir="ltr">{DATA_LEFT} — حجم باقی‌مانده</div>
+                <div class="rounded-xl bg-slate-50 dark:bg-slate-800 p-2.5 font-mono" dir="ltr">{DAYS_LEFT} — روز باقی‌مانده</div>
+              </div>
+              <button class="mp-btn-primary w-full rounded-xl py-2.5 text-xs font-extrabold text-white">ذخیره تغییرات کانفیگ‌ها</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== PAGE: WALLET ==================== -->
+        <section id="page-wallet" class="page-view hidden space-y-5">
+          <div class="grid lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-5 soft-card rounded-3xl p-5 space-y-4">
+              <h3 class="text-sm font-black">افزایش موجودی (کارت‌به‌کارت چرخشی)</h3>
+              <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 p-4 space-y-1">
+                <div class="text-[11px] text-slate-400">شماره کارت مقصد فعال (چرخشی):</div>
+                <div class="text-base font-black tracking-wider tabular-nums" dir="ltr">6037-9975-XXXX-4821</div>
+                <div class="text-xs font-bold text-indigo-600 dark:text-indigo-300">بانک ملی • به‌نام: رضا سلطانی</div>
+              </div>
+              <input type="number" placeholder="مبلغ واریزی (تومان)" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-xs outline-none" />
+              <input type="text" placeholder="کد پیگیری / ۴ رقم آخر کارت (متنی)" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-xs outline-none" />
+              <label class="block rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-3 text-center text-xs text-slate-500 cursor-pointer hover:border-indigo-400">
+                <span>آپلود تصویر رسید (اختیاری در صورت وارد کردن کد پیگیری)</span>
+                <input type="file" class="hidden" />
+              </label>
+              <button class="mp-btn-primary w-full rounded-xl py-2.5 text-xs font-extrabold text-white">ثبت درخواست شارژ</button>
+            </div>
+            <div class="lg:col-span-7 soft-card rounded-3xl p-5 space-y-3">
+              <h3 class="text-sm font-black">دفتر کل مالی (تجمیع ۱۵ دقیقه‌ای)</h3>
+              <p class="text-xs text-slate-400">روی هر ردیف ۱۵ دقیقه‌ای کلیک کنید تا ریز مصرف هر تامین‌کننده باز شود.</p>
+              <div class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                <div class="py-2.5 flex justify-between">
+                  <span>شارژ هدیه خوش‌آمدگویی (گروه طلایی)</span>
+                  <span class="font-black text-emerald-600 tabular-nums">+۵۰۰,۰۰۰ ت</span>
+                </div>
+                <div class="py-2.5">
+                  <div onclick="this.nextElementSibling.classList.toggle('hidden')" class="flex justify-between cursor-pointer">
+                    <span class="font-bold">مصرف ترافیک ۱۵ دقیقه‌ای (کلیک برای جزئیات)</span>
+                    <span class="font-black text-rose-600 tabular-nums">-۱۵,۲۰۰ ت</span>
+                  </div>
+                  <div class="hidden mt-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 p-2.5 text-[11px] text-slate-500">تامین کننده ۳ (پاسارگاد): ۲.۴ گیگ • ۶,۷۲۰ ت</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== PAGE: SUPPORT ==================== -->
+        <section id="page-support" class="page-view hidden space-y-5">
+          <div class="grid lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-5 space-y-4">
+              <div class="mp-wave-card rounded-3xl p-6 text-white space-y-2">
+                <span class="rounded-full bg-white/15 px-3 py-1 text-[10px] font-bold">پاسخ‌گویی میانگین زیر ۱۵ دقیقه</span>
+                <h3 class="text-lg font-black">پشتیبانی اختصاصی MixPanels</h3>
+                <p class="text-xs text-white/85">همه‌روزه ۹ تا ۲۳ آماده پیگیری اتصال پنل‌ها، شارژ کیف پول و اشتراک کاربران شما هستیم.</p>
+              </div>
+              <div class="grid grid-cols-2 gap-3 text-xs">
+                <div class="soft-card rounded-2xl p-4 font-bold flex items-center gap-2"><i data-lucide="send" class="w-4 h-4 text-sky-500"></i> تلگرام پشتیبانی</div>
+                <div class="soft-card rounded-2xl p-4 font-bold flex items-center gap-2"><i data-lucide="phone" class="w-4 h-4 text-emerald-500"></i> تماس مستقیم</div>
+              </div>
+            </div>
+            <div class="lg:col-span-7 soft-card rounded-3xl p-5 space-y-3">
+              <h3 class="text-sm font-black">ثبت تیکت جدید</h3>
+              <div class="flex gap-1.5 text-[11px]">
+                <button type="button" class="rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 px-3 py-1.5 font-bold">فنی و پنل</button>
+                <button type="button" class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-1.5 font-bold">مالی و شارژ</button>
+                <button type="button" class="rounded-xl bg-slate-100 dark:bg-slate-800 px-3 py-1.5 font-bold">پیشنهاد</button>
+              </div>
+              <input type="text" placeholder="موضوع تیکت..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-xs outline-none" />
+              <textarea rows="4" placeholder="توضیحات خود را بنویسید..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-xs outline-none"></textarea>
+              <button class="mp-btn-primary rounded-xl px-5 py-2.5 text-xs font-extrabold text-white">ارسال تیکت</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== PAGE: SETTINGS (3 SUB-TABS MATCHING MINI APP) ==================== -->
+        <section id="page-settings" class="page-view hidden space-y-5">
+          <div class="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3 text-xs">
+            <button onclick="setSettingsTab('brand')" id="stab-brand" class="rounded-xl bg-indigo-600 text-white px-4 py-2 font-extrabold">تنظیمات برند و پنل‌ها</button>
+            <button onclick="setSettingsTab('account')" id="stab-account" class="rounded-xl bg-slate-100 dark:bg-slate-800 px-4 py-2 font-bold text-slate-600 dark:text-slate-300">اطلاعات حساب و آواتار</button>
+            <button onclick="setSettingsTab('packages')" id="stab-packages" class="rounded-xl bg-slate-100 dark:bg-slate-800 px-4 py-2 font-bold text-slate-600 dark:text-slate-300">تنظیمات بسته‌ها (۳)</button>
+          </div>
+
+          <div id="settings-brand" class="soft-card rounded-3xl p-6 max-w-2xl space-y-3 text-xs">
+            <h3 class="text-sm font-black">تنظیمات برند، پیشوند اجباری و پسوند عددی</h3>
+            <input type="text" placeholder="نام برند روی لینک ساب (مثلاً: فروشگاه موبایل پارس)" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5" />
+            <div class="grid grid-cols-2 gap-3">
+              <input type="text" dir="ltr" value="MIX_" placeholder="پیشوند اجباری نام کاربری" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 font-mono" />
+              <select class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 font-bold">
+                <option>پسوند تصادفی عددی (۴ رقمی)</option>
+                <option>پسوند تصادفی حروف و عدد</option>
+              </select>
+            </div>
+            <button class="mp-btn-primary rounded-xl px-5 py-2.5 font-extrabold text-white">ذخیره تنظیمات برند</button>
+          </div>
+
+          <div id="settings-account" class="hidden grid lg:grid-cols-2 gap-5 text-xs">
+            <div class="soft-card rounded-3xl p-6 space-y-3">
+              <h3 class="text-sm font-black">اطلاعات حساب کاربری و تصویر پروفایل</h3>
+              <div class="flex items-center gap-3">
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-cyan-500 text-white text-lg font-black flex items-center justify-center">ع</div>
+                <label class="rounded-xl border border-slate-200 dark:border-slate-700 px-3.5 py-2 font-bold cursor-pointer hover:border-indigo-400">آپلود عکس پروفایل<input type="file" class="hidden" /></label>
+              </div>
+              <input type="text" value="ali_mobile" readonly class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-3.5 py-2.5" />
+              <input type="tel" dir="ltr" value="09123456789" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5" />
+            </div>
+            <div class="soft-card rounded-3xl p-6 space-y-3">
+              <h3 class="text-sm font-black">تغییر رمز عبور (با تایید رمز فعلی)</h3>
+              <input type="password" placeholder="رمز عبور فعلی" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5" />
+              <input type="password" placeholder="رمز عبور جدید" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5" />
+              <button class="mp-btn-primary rounded-xl px-5 py-2.5 font-extrabold text-white">به‌روزرسانی رمز عبور</button>
+            </div>
+          </div>
+
+          <div id="settings-packages" class="hidden grid lg:grid-cols-12 gap-5 text-xs">
+            <div class="lg:col-span-5 soft-card rounded-3xl p-5 space-y-3">
+              <h3 class="text-sm font-black">ایجاد بسته آماده خرید و تمدید</h3>
+              <input type="text" placeholder="عنوان بسته (مثلاً: بسته ویژه ماهانه)" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" />
+              <div class="grid grid-cols-2 gap-2">
+                <input type="number" placeholder="حجم (گیگ)" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" />
+                <input type="number" placeholder="مدت (روز)" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" />
+              </div>
+              <button class="mp-btn-primary w-full rounded-xl py-2.5 font-extrabold text-white">+ افزودن بسته آماده</button>
+            </div>
+            <div class="lg:col-span-7 soft-card rounded-3xl p-5 space-y-2.5">
+              <h3 class="text-sm font-black">بسته‌های تعریف‌شده شما (۳)</h3>
+              <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                <div class="py-2.5 flex items-center justify-between"><span class="font-bold">بسته اقتصادی • ۳۰ گیگ / ۳۰ روز</span><button class="text-rose-500 font-bold">حذف</button></div>
+                <div class="py-2.5 flex items-center justify-between"><span class="font-bold">بسته استاندارد • ۵۰ گیگ / ۳۰ روز</span><button class="text-rose-500 font-bold">حذف</button></div>
+                <div class="py-2.5 flex items-center justify-between"><span class="font-bold">بسته پرفروش • ۱۰۰ گیگ / ۶۰ روز</span><button class="text-rose-500 font-bold">حذف</button></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== PAGE: SUPERADMIN OVERVIEW ==================== -->
+        <section id="page-admin-overview" class="page-view hidden space-y-5">
+          <div class="mp-wave-card rounded-[28px] p-6 text-white flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <span class="rounded-full bg-white/15 px-3 py-1 text-[10px] font-bold">مرکز فرماندهی سوپرادمین</span>
+              <h2 class="text-2xl font-black mt-2">مانیتورینگ کل زیرساخت MixPanels</h2>
+              <p class="text-xs text-white/80 mt-1">مدیریت درخواست‌های نمایندگی، گروه‌های همکاری، پنل‌ها، خطاهای سینک و بکاپ</p>
+            </div>
+            <div class="flex gap-3 text-center">
+              <div class="rounded-2xl bg-white/10 border border-white/15 px-4 py-2.5"><div class="text-xl font-black">۴</div><div class="text-[10px] text-white/80">پنل سالم</div></div>
+              <div class="rounded-2xl bg-white/10 border border-white/15 px-4 py-2.5"><div class="text-xl font-black">۲</div><div class="text-[10px] text-white/80">در انتظار تایید</div></div>
+            </div>
+          </div>
+
+          <!-- Pending Agency Approvals Card -->
+          <div class="soft-card rounded-3xl overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+              <h3 class="text-sm font-black flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span> درخواست‌های نمایندگی در انتظار تایید (۲)</h3>
+            </div>
+            <div class="divide-y divide-slate-100 dark:divide-slate-800">
+              <div class="p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div class="space-y-1">
+                  <div class="flex items-center gap-2">
+                    <span class="font-black text-sm">pars_mobile_tehran</span>
+                    <span class="rounded-full bg-amber-500/10 text-amber-600 px-2 py-0.5 text-[10px] font-bold">همکار فروش</span>
+                  </div>
+                  <div class="flex items-center gap-3 text-[11px] text-slate-500">
+                    <span dir="ltr">@pars_mobile_tehran</span>
+                    <span dir="ltr">09124458899</span>
+                    <span>کاربر فعال بازار: ۲۵۰</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <select class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-bold">
+                    <option>همکار طلایی (+۱۰٪) • هدیه ۵۰۰,۰۰۰ ت • پیش‌فرض</option>
+                    <option>همکار ویژه (+۵٪) • هدیه ۱,۰۰۰,۰۰۰ ت</option>
+                  </select>
+                  <button class="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 font-extrabold">تایید و فعال‌سازی</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Placeholder for other SuperAdmin subpages in prototype -->
+        <section id="page-admin-resellers" class="page-view hidden soft-card rounded-3xl p-6 text-xs">بخش مدیریت همکاران، گروه‌های سود و تنظیم شارژ هدیه خوش‌آمدگویی (۵۰۰,۰۰۰ ت) در دسکتاپ.</section>
+        <section id="page-admin-panels" class="page-view hidden soft-card rounded-3xl p-6 text-xs">بخش مدیریت پنل‌ها، مخفی‌سازی کانفیگ‌ها و مانیتور خطاهای سینک گروهی.</section>
+        <section id="page-admin-domains" class="page-view hidden soft-card rounded-3xl p-6 text-xs">بخش مدیریت دامنه‌های چرخشی ساب و گواهی SSL.</section>
+        <section id="page-admin-system" class="page-view hidden soft-card rounded-3xl p-6 text-xs">بخش تنظیمات ربات تلگرام، کارت‌های بانکی چرخشی، تماس پشتیبانی و بکاپ‌گیری کامل.</section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Quick Create Modal (Desktop) -->
+  <div id="modal-quick-create" onclick="if(event.target===this) closeQuickCreate()" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="soft-card rounded-3xl w-full max-w-lg p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black">ساخت کاربر سریع</h3>
+        <button onclick="closeQuickCreate()" class="rounded-xl p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <input type="text" dir="ltr" value="MIX_8492" placeholder="نام کاربری انگلیسی" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 outline-none" />
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" class="rounded-xl border border-indigo-500 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 py-2 font-extrabold">۳۰ گیگ • ۳۰ روز</button>
+          <button type="button" class="rounded-xl border border-slate-200 dark:border-slate-700 py-2 font-bold">۵۰ گیگ • ۳۰ روز</button>
+          <button type="button" class="rounded-xl border border-slate-200 dark:border-slate-700 py-2 font-bold">۱۰۰ گیگ • ۳۰ روز</button>
+        </div>
+        <select class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 font-bold">
+          <option>پکیج ضداختلال (انتخاب خودکار)</option>
+        </select>
+        <label class="flex items-center gap-2 font-semibold text-slate-600 dark:text-slate-300">
+          <input type="checkbox" checked class="w-4 h-4 accent-indigo-600" />
+          شروع زمان اعتبار از اولین اتصال کاربر
+        </label>
+        <button onclick="closeQuickCreate()" class="mp-btn-primary w-full rounded-2xl py-3 font-extrabold text-white">ساخت کاربر و کپی لینک ساب</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Renew Modal (Desktop) -->
+  <div id="modal-renew" onclick="if(event.target===this) closeRenewModal()" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="soft-card rounded-3xl w-full max-w-md p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black">تمدید سریع: <span id="renew-username" dir="ltr" class="text-indigo-600"></span></h3>
+        <button onclick="closeRenewModal()" class="rounded-xl p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" class="rounded-xl border border-indigo-500 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 py-2 font-extrabold">۳۰ گیگ • ۳۰ روز</button>
+          <button type="button" class="rounded-xl border border-slate-200 dark:border-slate-700 py-2 font-bold">۵۰ گیگ • ۳۰ روز</button>
+          <button type="button" class="rounded-xl border border-slate-200 dark:border-slate-700 py-2 font-bold">۱۰۰ گیگ • ۶۰ روز</button>
+        </div>
+        <label class="flex items-center gap-2 rounded-xl border border-amber-300/60 bg-amber-50 dark:bg-amber-500/10 p-3 font-bold text-amber-800 dark:text-amber-200 cursor-pointer">
+          <input type="checkbox" class="w-4 h-4 accent-amber-600" />
+          رزرو بسته (فعال‌سازی خودکار پس از اتمام بسته فعلی)
+        </label>
+        <label class="flex items-center gap-2 font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+          <input type="checkbox" checked class="w-4 h-4 accent-indigo-600" />
+          محاسبه زمان از اولین اتصال کاربر
+        </label>
+        <button onclick="closeRenewModal()" class="mp-btn-primary w-full rounded-2xl py-3 font-extrabold text-white">تایید و تمدید اشتراک</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit User Modal (Desktop) -->
+  <div id="modal-edit-user" onclick="if(event.target===this) closeEditUserModal()" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="soft-card rounded-3xl w-full max-w-md p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black">ویرایش کاربر: <span id="edit-username" dir="ltr" class="text-indigo-600"></span></h3>
+        <button onclick="closeEditUserModal()" class="rounded-xl p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="text-[11px] font-bold text-slate-500 block mb-1">حجم کل (گیگ)</label><input type="number" value="50" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+          <div><label class="text-[11px] font-bold text-slate-500 block mb-1">مدت اعتبار (روز)</label><input type="number" value="30" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" /></div>
+        </div>
+        <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-3 space-y-2">
+          <label class="flex items-center gap-2 font-semibold cursor-pointer"><input type="checkbox" checked class="w-4 h-4 accent-indigo-600" /> اشتراک فعال باشد</label>
+          <label class="flex items-center gap-2 font-semibold cursor-pointer"><input type="checkbox" class="w-4 h-4 accent-indigo-600" /> صفر کردن حجم مصرف‌شده دوره فعلی</label>
+        </div>
+        <button onclick="closeEditUserModal()" class="mp-btn-primary w-full rounded-2xl py-3 font-extrabold text-white">ذخیره تغییرات</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    lucide.createIcons();
+
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+      document.documentElement.classList.toggle('light');
+    }
+
+    function setScreen(screen) {
+      document.getElementById('screen-auth').classList.toggle('hidden', screen !== 'auth');
+      document.getElementById('screen-app').classList.toggle('hidden', screen !== 'app');
+      document.getElementById('btn-screen-auth').className = screen === 'auth'
+        ? 'rounded-xl px-3 py-1.5 font-bold bg-indigo-600 text-white transition'
+        : 'rounded-xl px-3 py-1.5 font-bold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+    }
+
+    function setRole(role) {
+      const isAdmin = role === 'superadmin';
+      document.getElementById('nav-reseller').classList.toggle('hidden', isAdmin);
+      document.getElementById('nav-superadmin').classList.toggle('hidden', !isAdmin);
+      document.getElementById('role-badge').textContent = isAdmin ? 'سوپرادمین' : 'همکار فروش';
+      document.getElementById('role-badge').className = isAdmin
+        ? 'inline-block rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-300 px-2 py-0.5 text-[10px] font-extrabold'
+        : 'inline-block rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 px-2 py-0.5 text-[10px] font-extrabold';
+      document.getElementById('btn-screen-reseller').className = !isAdmin
+        ? 'rounded-xl px-3 py-1.5 font-bold bg-indigo-600 text-white transition'
+        : 'rounded-xl px-3 py-1.5 font-bold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+      document.getElementById('btn-screen-admin').className = isAdmin
+        ? 'rounded-xl px-3 py-1.5 font-bold bg-rose-600 text-white transition'
+        : 'rounded-xl px-3 py-1.5 font-bold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+      setPage(isAdmin ? 'admin-overview' : 'home');
+    }
+
+    function setPage(pageId) {
+      document.querySelectorAll('.page-view').forEach((el) => el.classList.add('hidden'));
+      const target = document.getElementById('page-' + pageId);
+      if (target) target.classList.remove('hidden');
+      document.querySelectorAll('.nav-item').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.page === pageId);
+      });
+    }
+
+    function setAuthTab(tab) {
+      document.getElementById('form-login').classList.toggle('hidden', tab !== 'login');
+      document.getElementById('form-register').classList.toggle('hidden', tab !== 'register');
+      document.getElementById('auth-tab-login').className = tab === 'login'
+        ? 'rounded-xl py-2.5 text-xs font-extrabold bg-white dark:bg-slate-900 shadow-sm text-indigo-600 dark:text-indigo-300 transition'
+        : 'rounded-xl py-2.5 text-xs font-bold text-slate-500 dark:text-slate-400 transition';
+      document.getElementById('auth-tab-register').className = tab === 'register'
+        ? 'rounded-xl py-2.5 text-xs font-extrabold bg-white dark:bg-slate-900 shadow-sm text-indigo-600 dark:text-indigo-300 transition'
+        : 'rounded-xl py-2.5 text-xs font-bold text-slate-500 dark:text-slate-400 transition';
+    }
+
+    function toggleProfileMenu(e) {
+      e.stopPropagation();
+      document.getElementById('profile-menu').classList.toggle('hidden');
+    }
+    function closeProfileMenu() {
+      document.getElementById('profile-menu').classList.add('hidden');
+    }
+    document.addEventListener('click', (e) => {
+      const w = document.getElementById('profile-menu-wrapper');
+      if (w && !w.contains(e.target)) closeProfileMenu();
+    });
+
+    let balHidden = false;
+    function toggleBalanceVisibility() {
+      balHidden = !balHidden;
+      document.getElementById('wallet-balance-text').textContent = balHidden ? '••••••' : '۲,۴۸۰,۰۰۰';
+      document.getElementById('eye-icon-show').classList.toggle('hidden', balHidden);
+      document.getElementById('eye-icon-hide').classList.toggle('hidden', !balHidden);
+    }
+
+    function openQuickCreate() {
+      document.getElementById('modal-quick-create').classList.remove('hidden');
+    }
+    function closeQuickCreate() {
+      document.getElementById('modal-quick-create').classList.add('hidden');
+    }
+
+    function openRenewModal(uname) {
+      document.getElementById('renew-username').textContent = uname;
+      document.getElementById('modal-renew').classList.remove('hidden');
+    }
+    function closeRenewModal() {
+      document.getElementById('modal-renew').classList.add('hidden');
+    }
+
+    function openEditUserModal(uname) {
+      document.getElementById('edit-username').textContent = uname;
+      document.getElementById('modal-edit-user').classList.remove('hidden');
+    }
+    function closeEditUserModal() {
+      document.getElementById('modal-edit-user').classList.add('hidden');
+    }
+
+    function setSettingsTab(tab) {
+      ['brand', 'account', 'packages'].forEach((t) => {
+        document.getElementById('settings-' + t).classList.toggle('hidden', t !== tab);
+        document.getElementById('stab-' + t).className = t === tab
+          ? 'rounded-xl bg-indigo-600 text-white px-4 py-2 font-extrabold'
+          : 'rounded-xl bg-slate-100 dark:bg-slate-800 px-4 py-2 font-bold text-slate-600 dark:text-slate-300';
+      });
+    }
+
+    // Start on Auth screen so user can inspect login first, then click into Desktop panel
+    setScreen('auth');
+  </script>
+</body>
+</html>

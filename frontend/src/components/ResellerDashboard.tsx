@@ -277,8 +277,10 @@ export default function ResellerDashboard({
         نمای کلی فروش، موجودی کیف پول و ساخت سریع اشتراک در یک نگاه.
       </div>
 
+      {/* 1 & 2. Desktop Split (Wallet Hero + 2x2 KPIs) / Mobile Stacked */}
+      <div className="grid xl:grid-cols-12 gap-5 items-stretch">
       {/* 1. Unified Hero Card: Wallet + Embedded Important Announcement */}
-      <section className="mp-wave-card mp-stagger relative overflow-hidden rounded-[26px] p-5 sm:p-6" style={{ animationDelay: '0.03s' }}>
+      <section className="xl:col-span-6 mp-wave-card mp-stagger relative overflow-hidden rounded-[26px] p-5 sm:p-6 flex flex-col justify-between" style={{ animationDelay: '0.03s' }}>
         <div className="mp-orb-float pointer-events-none absolute -top-10 -left-10 w-36 h-36 rounded-full bg-cyan-300/20 blur-2xl" />
         <div className="mp-orb-float pointer-events-none absolute -bottom-10 -right-8 w-32 h-32 rounded-full bg-indigo-300/20 blur-2xl" style={{ animationDelay: '-3s' }} />
         <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-25" viewBox="0 0 400 180" preserveAspectRatio="none">
@@ -396,8 +398,8 @@ export default function ResellerDashboard({
         </div>
       </section>
 
-      {/* 2. KPI Cards (Active Users + Remaining Traffic) */}
-      <section className="grid grid-cols-2 gap-3 mp-stagger" style={{ animationDelay: '0.08s' }}>
+      {/* 2. KPI Cards (Active Users + Remaining Traffic + Desktop Expiring Soon & Period Usage) */}
+      <section className="xl:col-span-6 grid grid-cols-2 gap-3 sm:gap-4 mp-stagger" style={{ animationDelay: '0.08s' }}>
         <div
           onClick={onOpenUsers}
           className="soft-card cursor-pointer rounded-2xl p-3.5 space-y-2 hover:border-emerald-300/60 hover:-translate-y-0.5 active:scale-[0.98]"
@@ -442,7 +444,61 @@ export default function ResellerDashboard({
             </p>
           </div>
         </div>
+
+        {/* Desktop-only KPI 3: Total Consumed */}
+        <div className="hidden xl:flex flex-col justify-between soft-card rounded-2xl p-4 space-y-2 hover:border-cyan-300/60 transition">
+          <div className="flex items-center justify-between">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-50 to-sky-100/70 border border-cyan-200/70 flex items-center justify-center text-cyan-600">
+              <Zap className="h-4 w-4 mp-float" />
+            </div>
+            <span className="text-[10px] font-bold text-slate-400">کل مصرف</span>
+          </div>
+          <div>
+            <div className="text-[11px] font-medium text-slate-500">مصرف ثبت‌شده دوره</div>
+            <p className="text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums mt-0.5">
+              {formatGB(users.reduce((s, u) => s + (u.used_bytes || 0), 0))}{' '}
+              <span className="text-xs font-semibold">گیگ</span>
+            </p>
+            <p className="text-[10px] text-slate-400 tabular-nums mt-0.5">
+              از {panelGroups.length.toLocaleString('fa-IR')} گروه تامین‌کننده
+            </p>
+          </div>
+        </div>
+
+        {/* Desktop-only KPI 4: Expiring Soon / Renewal Opportunity */}
+        {(() => {
+          const nowMs = Date.now();
+          const soonMs = (alertCfg.expireSoonDays || 3) * 86400 * 1000;
+          const soonCount = users.filter(
+            (u) => u.status === 'active' && u.expire_at && new Date(u.expire_at).getTime() > nowMs && new Date(u.expire_at).getTime() - nowMs <= soonMs
+          ).length;
+          return (
+            <div
+              onClick={onOpenUsers}
+              className="hidden xl:flex flex-col justify-between soft-card cursor-pointer rounded-2xl p-4 space-y-2 hover:border-rose-300/60 hover:-translate-y-0.5 transition"
+            >
+              <div className="flex items-center justify-between">
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-rose-50 to-amber-100/70 border border-rose-200/70 flex items-center justify-center text-rose-600">
+                  <Timer className="h-4 w-4 mp-float" />
+                </div>
+                <span className="rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-300 px-2 py-0.5 text-[10px] font-bold">
+                  فرصت تمدید
+                </span>
+              </div>
+              <div>
+                <div className="text-[11px] font-medium text-slate-500">در آستانه انقضا</div>
+                <p className="text-2xl font-extrabold text-rose-600 dark:text-rose-400 tabular-nums mt-0.5">
+                  {soonCount.toLocaleString('fa-IR')} <span className="text-xs font-semibold">اشتراک</span>
+                </p>
+                <p className="text-[10px] text-slate-400 mt-0.5">
+                  کمتر از {(alertCfg.expireSoonDays || 3).toLocaleString('fa-IR')} روز مانده • کلیک برای تمدید
+                </p>
+              </div>
+            </div>
+          );
+        })()}
       </section>
+      </div>
 
       {/* 2b. Actionable Alerts & Follow-ups */}
       {(() => {

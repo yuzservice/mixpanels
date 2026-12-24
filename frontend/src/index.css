@@ -568,3 +568,8 @@ html.light .mp-splash-screen .mp-splash-track {
 html.light .mp-splash-screen .mp-splash-bar {
   background-image: linear-gradient(to left, #6366f1, #38bdf8, #67e8f9) !important;
 }
+
+.mp-brand-font {
+  font-family: 'Outfit', 'Vazirmatn', sans-serif;
+  letter-spacing: -0.03em;
+}
