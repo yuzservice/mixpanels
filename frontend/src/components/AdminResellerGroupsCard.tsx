@@ -71,8 +71,8 @@ export default function AdminResellerGroupsCard({ accounts, panels = [], onNotif
       onNotify('err', 'نام گروه الزامی است');
       return;
     }
-    if (Number.isNaN(pct) || pct < 0 || pct > 200) {
-      onNotify('err', 'درصد سود باید بین ۰ تا ۲۰۰ باشد');
+    if (Number.isNaN(pct) || pct < 0) {
+      onNotify('err', 'درصد سود نمی‌تواند منفی باشد');
       return;
     }
     const cleanOverrides: Record<string, number> = {};
@@ -80,8 +80,8 @@ export default function AdminResellerGroupsCard({ accounts, panels = [], onNotif
       const trimmed = rawVal.trim();
       if (trimmed === '') continue;
       const num = Number(trimmed);
-      if (Number.isNaN(num) || num < 0 || num > 200) {
-        onNotify('err', 'درصد سود اختصاصی باید بین ۰ تا ۲۰۰ باشد');
+      if (Number.isNaN(num) || num < 0) {
+        onNotify('err', 'درصد سود اختصاصی نمی‌تواند منفی باشد');
         return;
       }
       cleanOverrides[k] = num / 100;
@@ -177,7 +177,6 @@ export default function AdminResellerGroupsCard({ accounts, panels = [], onNotif
               type="number"
               dir="ltr"
               min={0}
-              max={200}
               step="0.5"
               value={profitPct}
               onChange={(e) => setProfitPct(e.target.value)}
@@ -250,7 +249,6 @@ export default function AdminResellerGroupsCard({ accounts, panels = [], onNotif
                           type="number"
                           dir="ltr"
                           min={0}
-                          max={200}
                           step="0.5"
                           placeholder={`${pctNum}%`}
                           value={panelRatesPct[pKey] ?? ''}

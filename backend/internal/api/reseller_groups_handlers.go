@@ -82,8 +82,8 @@ func (h *Handler) AdminCreateResellerGroup(w http.ResponseWriter, r *http.Reques
 		writeError(w, http.StatusBadRequest, "نام گروه الزامی است")
 		return
 	}
-	if req.ProfitRate < 0 || req.ProfitRate > 2 {
-		writeError(w, http.StatusBadRequest, "درصد سود باید بین ۰ تا ۲۰۰ درصد باشد")
+	if req.ProfitRate < 0 {
+		writeError(w, http.StatusBadRequest, "درصد سود نمی‌تواند منفی باشد")
 		return
 	}
 	if req.WelcomeCredit < 0 {
@@ -93,7 +93,7 @@ func (h *Handler) AdminCreateResellerGroup(w http.ResponseWriter, r *http.Reques
 	cleanRates := make(map[string]float64)
 	for k, v := range req.PanelProfitRates {
 		key := strings.TrimSpace(k)
-		if strings.HasPrefix(key, "panel:") && v >= 0 && v <= 2 {
+		if strings.HasPrefix(key, "panel:") && v >= 0 {
 			cleanRates[key] = v
 		}
 	}
@@ -154,8 +154,8 @@ func (h *Handler) AdminUpdateResellerGroup(w http.ResponseWriter, r *http.Reques
 		writeError(w, http.StatusBadRequest, "نام گروه الزامی است")
 		return
 	}
-	if req.ProfitRate < 0 || req.ProfitRate > 2 {
-		writeError(w, http.StatusBadRequest, "درصد سود باید بین ۰ تا ۲۰۰ درصد باشد")
+	if req.ProfitRate < 0 {
+		writeError(w, http.StatusBadRequest, "درصد سود نمی‌تواند منفی باشد")
 		return
 	}
 	if req.WelcomeCredit < 0 {
@@ -165,7 +165,7 @@ func (h *Handler) AdminUpdateResellerGroup(w http.ResponseWriter, r *http.Reques
 	cleanRates := make(map[string]float64)
 	for k, v := range req.PanelProfitRates {
 		key := strings.TrimSpace(k)
-		if strings.HasPrefix(key, "panel:") && v >= 0 && v <= 2 {
+		if strings.HasPrefix(key, "panel:") && v >= 0 {
 			cleanRates[key] = v
 		}
 	}
