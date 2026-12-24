@@ -1622,8 +1622,33 @@ export default function App() {
             </button>
           </div>
 
-          {/* Mobile Controls (Support + Theme Toggle + User Avatar Dropdown) */}
+          {/* Desktop Header Quick Refresh (especially for PWA standalone mode) */}
+          <div className="hidden lg:flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              title="به‌روزرسانی صفحه"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-indigo-400 transition"
+            >
+              <RefreshCw className="h-3.5 w-3.5 text-indigo-500" />
+              <span>رفرش</span>
+            </button>
+          </div>
+
+          {/* Mobile Controls (Refresh + Support + Theme Toggle + User Avatar Dropdown) */}
           <div className="flex md:hidden items-center gap-2 relative shrink-0">
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              title="به‌روزرسانی صفحه"
+              className={`flex h-9 w-9 items-center justify-center rounded-full border transition ${
+                theme === 'light'
+                  ? 'border-slate-200 bg-white text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 shadow-xs'
+                  : 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'
+              }`}
+            >
+              <RefreshCw className="h-4 w-4" />
+            </button>
             {me.role === 'reseller' && (
               <button
                 onClick={() => setTab('support')}
