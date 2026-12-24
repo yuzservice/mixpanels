@@ -1635,20 +1635,8 @@ export default function App() {
             </button>
           </div>
 
-          {/* Mobile Controls (Refresh + Support + Theme Toggle + User Avatar Dropdown) */}
+          {/* Mobile Controls (Support + Theme Toggle + User Avatar Dropdown) */}
           <div className="flex md:hidden items-center gap-2 relative shrink-0">
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              title="به‌روزرسانی صفحه"
-              className={`flex h-9 w-9 items-center justify-center rounded-full border transition ${
-                theme === 'light'
-                  ? 'border-slate-200 bg-white text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 shadow-xs'
-                  : 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'
-              }`}
-            >
-              <RefreshCw className="h-4 w-4" />
-            </button>
             {me.role === 'reseller' && (
               <button
                 onClick={() => setTab('support')}
