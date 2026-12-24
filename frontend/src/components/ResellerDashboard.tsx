@@ -699,58 +699,67 @@ export default function ResellerDashboard({
             </button>
           </div>
         ) : (
-          <form onSubmit={handleQuickCreate} className="space-y-2">
-            <div className={`grid gap-1.5 ${panelGroups.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
-              {panelGroups.slice(0, 2).map((pg) => {
-                const active = (qsGroupId || panelGroups[0]?.id) === pg.id;
-                return (
-                  <button
-                    key={pg.id}
-                    type="button"
-                    onClick={() => setQsGroupId(pg.id)}
-                    className={`rounded-xl border px-2.5 py-2 text-right transition ${
-                      active
-                        ? 'border-indigo-300 bg-indigo-50 text-indigo-900'
-                        : 'border-slate-200 bg-[#F8FAFC] text-slate-700'
-                    }`}
-                  >
-                    <div className="text-[11px] font-extrabold truncate">{pg.name}</div>
-                    <div className="text-[10px] opacity-75 tabular-nums">{pg.panel_ids.length} پنل متصل</div>
-                  </button>
-                );
-              })}
+          <form onSubmit={handleQuickCreate} className="space-y-2.5">
+            <div className="space-y-1">
+              <label className="block text-[10.5px] font-bold text-slate-500 dark:text-slate-400">انتخاب گروه تامین‌کننده</label>
+              <div className={`grid gap-1.5 ${panelGroups.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                {panelGroups.slice(0, 2).map((pg) => {
+                  const active = (qsGroupId || panelGroups[0]?.id) === pg.id;
+                  return (
+                    <button
+                      key={pg.id}
+                      type="button"
+                      onClick={() => setQsGroupId(pg.id)}
+                      className={`rounded-xl border px-2.5 py-2 text-right transition ${
+                        active
+                          ? 'border-indigo-300 bg-indigo-50 text-indigo-900'
+                          : 'border-slate-200 bg-[#F8FAFC] text-slate-700'
+                      }`}
+                    >
+                      <div className="text-[11px] font-extrabold truncate">{pg.name}</div>
+                      <div className="text-[10px] opacity-75 tabular-nums">{pg.panel_ids.length} پنل متصل</div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {(() => {
               const pkgs = presetPackages.filter((p) => p.forCreate && p.gb > 0 && p.days > 0).length > 0
                 ? presetPackages.filter((p) => p.forCreate && p.gb > 0 && p.days > 0).slice(0, 3)
                 : [
-                    { id: 'd1', title: '۳۰ گیگ • ۳۰ روز', gb: 30, days: 30, forCreate: true, forRenew: true },
-                    { id: 'd2', title: '۵۰ گیگ • ۳۰ روز', gb: 50, days: 30, forCreate: true, forRenew: true },
-                    { id: 'd3', title: '۱۰۰ گیگ • ۳۰ روز', gb: 100, days: 30, forCreate: true, forRenew: true },
+                    { id: 'd1', title: 'بسته اقتصادی', gb: 30, days: 30, forCreate: true, forRenew: true },
+                    { id: 'd2', title: 'بسته استاندارد', gb: 50, days: 30, forCreate: true, forRenew: true },
+                    { id: 'd3', title: 'بسته پرفروش', gb: 100, days: 30, forCreate: true, forRenew: true },
                   ];
               return (
-                <div className="grid grid-cols-3 gap-1.5 tabular-nums">
-                  {pkgs.map((pk) => {
-                    const active = qsGb === pk.gb && qsDays === pk.days;
-                    return (
-                      <button
-                        key={pk.id}
-                        type="button"
-                        onClick={() => {
-                          setQsGb(pk.gb);
-                          setQsDays(pk.days);
-                        }}
-                        className={`rounded-xl border py-1.5 px-1.5 text-[10.5px] font-bold transition truncate ${
-                          active
-                            ? 'border-indigo-300 bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-200'
-                            : 'border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-slate-700 dark:text-slate-300'
-                        }`}
-                      >
-                        {pk.title || `${pk.gb}G / ${pk.days}d`}
-                      </button>
-                    );
-                  })}
+                <div className="space-y-1">
+                  <label className="block text-[10.5px] font-bold text-slate-500 dark:text-slate-400">بسته‌های آماده</label>
+                  <div className="grid grid-cols-3 gap-1.5 tabular-nums">
+                    {pkgs.map((pk) => {
+                      const active = qsGb === pk.gb && qsDays === pk.days;
+                      return (
+                        <button
+                          key={pk.id}
+                          type="button"
+                          onClick={() => {
+                            setQsGb(pk.gb);
+                            setQsDays(pk.days);
+                          }}
+                          className={`flex flex-col items-start rounded-xl border px-2.5 py-1.5 text-right transition ${
+                            active
+                              ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-200 shadow-xs'
+                              : 'border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:border-indigo-300'
+                          }`}
+                        >
+                          <span className="text-[10.5px] font-extrabold leading-tight truncate w-full">{pk.title}</span>
+                          <span className="text-[9.5px] opacity-75">
+                            {pk.gb.toLocaleString('fa-IR')} گیگ • {pk.days.toLocaleString('fa-IR')} روز
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               );
             })()}
