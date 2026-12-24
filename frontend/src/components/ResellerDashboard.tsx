@@ -16,8 +16,13 @@ import {
   Users,
   Cloud,
   Zap,
+  Bell,
+  SlidersHorizontal,
+  AlertTriangle,
+  Timer,
 } from 'lucide-react';
 import { api, Announcement, PanelGroup, ResellerStats, SubUser, TopupRequest, WalletAccount, WalletLedgerEntry } from '../api/client';
+import { PresetPackage } from '../lib/presets';
 
 interface Props {
   me: WalletAccount;
@@ -67,8 +72,41 @@ export default function ResellerDashboard({
   const [tRef, setTRef] = useState('');
   const [qsGroupId, setQsGroupId] = useState<string>('');
   const [qsGb, setQsGb] = useState<number>(50);
+  const [qsDays, setQsDays] = useState<number>(30);
+  const [qsOnHold, setQsOnHold] = useState<boolean>(true);
   const [qsUsername, setQsUsername] = useState<string>('');
   const [qsCreating, setQsCreating] = useState<boolean>(false);
+  const [presetPackages, setPresetPackages] = useState<PresetPackage[]>([]);
+  const [showAlertCfg, setShowAlertCfg] = useState(false);
+  const [alertCfg, setAlertCfg] = useState<{
+    showExpired: boolean;
+    showLimited: boolean;
+    showExpiringSoon: boolean;
+    expireSoonDays: number;
+    showLowBalance: boolean;
+    lowBalanceAmount: number;
+  }>(() => {
+    try {
+      const saved = localStorage.getItem('mp_reseller_alerts');
+      if (saved) return JSON.parse(saved);
+    } catch { /* ignore */ }
+    return {
+      showExpired: true,
+      showLimited: true,
+      showExpiringSoon: true,
+      expireSoonDays: 3,
+      showLowBalance: true,
+      lowBalanceAmount: 100000,
+    };
+  });
+
+  const updateAlertCfg = (patch: Partial<typeof alertCfg>) => {
+    setAlertCfg((prev) => {
+      const next = { ...prev, ...patch };
+      try { localStorage.setItem('mp_reseller_alerts', JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (!qsGroupId && panelGroups.length > 0) {
@@ -87,11 +125,12 @@ export default function ResellerDashboard({
     const cleanName = qsUsername.trim() || `user_${Math.floor(1000 + Math.random() * 9000)}`;
     setQsCreating(true);
     try {
-      const expireAt = new Date(Date.now() + 30 * 86400 * 1000).toISOString();
+      const expireAt = qsOnHold ? null : new Date(Date.now() + qsDays * 86400 * 1000).toISOString();
       await api.createUser({
         username: cleanName,
         data_limit_bytes: Math.round(qsGb * 1024 * 1024 * 1024),
         expire_at: expireAt,
+        on_hold_days: qsOnHold ? qsDays : 0,
         ip_limit: 0,
         note: 'ساخت سریع کاربر',
         panel_group_id: grp.id,
@@ -109,14 +148,16 @@ export default function ResellerDashboard({
 
   const loadReseller = async () => {
     try {
-      const [s, t, anns] = await Promise.all([
+      const [s, t, anns, rset] = await Promise.all([
         api.resellerStats(),
         api.listResellerTopups(),
         api.listAnnouncements().catch(() => [] as Announcement[]),
+        api.getResellerSettings().catch(() => null),
       ]);
       setStats(s);
       setTopups(t);
       setAnnouncements(anns);
+      if (rset?.preset_packages?.length) setPresetPackages(rset.preset_packages as PresetPackage[]);
       if (anns.length > 0) setAnnIndex(0);
     } catch {
       // ignore
@@ -388,6 +429,169 @@ export default function ResellerDashboard({
         </div>
       </section>
 
+      {/* 2b. Actionable Alerts & Follow-ups */}
+      {(() => {
+        const expiredUsers = users.filter((u) => u.status === 'expired');
+        const limitedUsers = users.filter((u) => u.status === 'limited');
+        const nowMs = Date.now();
+        const soonMs = (alertCfg.expireSoonDays || 3) * 86400 * 1000;
+        const expiringSoon = users.filter(
+          (u) => u.status === 'active' && u.expire_at && new Date(u.expire_at).getTime() > nowMs && new Date(u.expire_at).getTime() - nowMs <= soonMs
+        );
+        const lowBalance = alertCfg.showLowBalance && (me.wallet_balance || 0) <= (alertCfg.lowBalanceAmount || 100000);
+        const rejectedTopups = topups.filter((t) => t.status === 'rejected');
+
+        const alerts: { key: string; label: string; sub: string; tone: 'rose' | 'amber' | 'sky'; onClick: () => void }[] = [];
+        if (alertCfg.showExpired && expiredUsers.length > 0) {
+          alerts.push({
+            key: 'expired',
+            label: `${expiredUsers.length.toLocaleString('fa-IR')} کاربر منقضی شده`,
+            sub: 'نیازمند تمدید اشتراک',
+            tone: 'rose',
+            onClick: onOpenUsers,
+          });
+        }
+        if (alertCfg.showLimited && limitedUsers.length > 0) {
+          alerts.push({
+            key: 'limited',
+            label: `${limitedUsers.length.toLocaleString('fa-IR')} کاربر اتمام حجم`,
+            sub: 'نیازمند افزایش حجم یا تمدید',
+            tone: 'amber',
+            onClick: onOpenUsers,
+          });
+        }
+        if (alertCfg.showExpiringSoon && expiringSoon.length > 0) {
+          alerts.push({
+            key: 'soon',
+            label: `${expiringSoon.length.toLocaleString('fa-IR')} اشتراک در آستانه انقضا`,
+            sub: `کمتر از ${(alertCfg.expireSoonDays || 3).toLocaleString('fa-IR')} روز مانده`,
+            tone: 'amber',
+            onClick: onOpenUsers,
+          });
+        }
+        if (lowBalance) {
+          alerts.push({
+            key: 'lowbal',
+            label: 'موجودی کیف پول کم است',
+            sub: `موجودی فعلی: ${Math.round(me.wallet_balance).toLocaleString('fa-IR')} تومان`,
+            tone: 'rose',
+            onClick: () => setShowTopupModal(true),
+          });
+        }
+        if (rejectedTopups.length > 0) {
+          alerts.push({
+            key: 'rejtopup',
+            label: `${rejectedTopups.length.toLocaleString('fa-IR')} درخواست شارژ رد شده`,
+            sub: 'بررسی وضعیت شارژ در کیف پول',
+            tone: 'sky',
+            onClick: onOpenWallet,
+          });
+        }
+
+        if (alerts.length === 0 && !showAlertCfg) return null;
+
+        return (
+          <section className="soft-card mp-stagger rounded-[24px] p-4 space-y-2.5" style={{ animationDelay: '0.11s' }}>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                  <Bell className="h-3.5 w-3.5" />
+                </div>
+                <div>
+                  <h2 className="text-xs font-extrabold text-slate-900 dark:text-white">اعلان‌ها و پیگیری فوری</h2>
+                  <p className="text-[10px] text-slate-400">موارد نیازمند تمدید، شارژ یا پیگیری</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAlertCfg((v) => !v)}
+                className={`flex items-center gap-1 rounded-xl border px-2.5 py-1 text-[10px] font-bold transition ${
+                  showAlertCfg
+                    ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-500/40 dark:bg-indigo-500/15 dark:text-indigo-300'
+                    : 'border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                <SlidersHorizontal className="h-3 w-3" />
+                تنظیمات
+              </button>
+            </div>
+
+            {showAlertCfg && (
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 p-3 space-y-2 text-[11px]">
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="flex items-center justify-between gap-2 cursor-pointer">
+                    <span>کاربران منقضی</span>
+                    <input type="checkbox" checked={alertCfg.showExpired} onChange={(e) => updateAlertCfg({ showExpired: e.target.checked })} className="accent-indigo-600" />
+                  </label>
+                  <label className="flex items-center justify-between gap-2 cursor-pointer">
+                    <span>اتمام حجم</span>
+                    <input type="checkbox" checked={alertCfg.showLimited} onChange={(e) => updateAlertCfg({ showLimited: e.target.checked })} className="accent-indigo-600" />
+                  </label>
+                  <label className="flex items-center justify-between gap-2 cursor-pointer">
+                    <span>در آستانه انقضا</span>
+                    <input type="checkbox" checked={alertCfg.showExpiringSoon} onChange={(e) => updateAlertCfg({ showExpiringSoon: e.target.checked })} className="accent-indigo-600" />
+                  </label>
+                  <label className="flex items-center justify-between gap-2 cursor-pointer">
+                    <span>هشدار موجودی کم</span>
+                    <input type="checkbox" checked={alertCfg.showLowBalance} onChange={(e) => updateAlertCfg({ showLowBalance: e.target.checked })} className="accent-indigo-600" />
+                  </label>
+                </div>
+                <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-200 dark:border-slate-800">
+                  <div>
+                    <span className="block text-[9.5px] text-slate-400 mb-0.5">روز مانده به انقضا</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={30}
+                      value={alertCfg.expireSoonDays}
+                      onChange={(e) => updateAlertCfg({ expireSoonDays: Number(e.target.value) || 3 })}
+                      className="w-full h-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-[11px] text-center"
+                    />
+                  </div>
+                  <div>
+                    <span className="block text-[9.5px] text-slate-400 mb-0.5">حداقل موجودی (تومان)</span>
+                    <input
+                      type="number"
+                      min={0}
+                      step={50000}
+                      value={alertCfg.lowBalanceAmount}
+                      onChange={(e) => updateAlertCfg({ lowBalanceAmount: Number(e.target.value) || 0 })}
+                      className="w-full h-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-[11px] text-center"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {alerts.length > 0 && (
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-200 dark:divide-slate-800 overflow-hidden">
+                {alerts.map((al) => (
+                  <button
+                    key={al.key}
+                    type="button"
+                    onClick={al.onClick}
+                    className="w-full flex items-center justify-between gap-2 px-3 py-2 text-right bg-[#F8FAFC] dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-900 transition"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <AlertTriangle
+                        className={`h-3.5 w-3.5 shrink-0 ${
+                          al.tone === 'rose' ? 'text-rose-500' : al.tone === 'amber' ? 'text-amber-500' : 'text-sky-500'
+                        }`}
+                      />
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-bold text-slate-800 dark:text-slate-100 truncate">{al.label}</p>
+                        <p className="text-[9.5px] text-slate-400 truncate">{al.sub}</p>
+                      </div>
+                    </div>
+                    <ChevronLeft className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+        );
+      })()}
+
       {/* 3. Quick Create User Card */}
       <section className="soft-card mp-stagger rounded-[24px] p-4 space-y-3 border-indigo-100" style={{ animationDelay: '0.13s' }}>
         <div className="flex items-center justify-between gap-2">
@@ -442,22 +646,52 @@ export default function ResellerDashboard({
               })}
             </div>
 
-            <div className="grid grid-cols-3 gap-1.5 tabular-nums">
-              {[30, 50, 100].map((gb) => (
-                <button
-                  key={gb}
-                  type="button"
-                  onClick={() => setQsGb(gb)}
-                  className={`rounded-xl border py-1.5 text-[11px] font-bold transition ${
-                    qsGb === gb
-                      ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
-                      : 'border-slate-200 bg-[#F8FAFC] text-slate-700'
-                  }`}
-                >
-                  {gb} گیگ
-                </button>
-              ))}
-            </div>
+            {(() => {
+              const pkgs = presetPackages.filter((p) => p.forCreate && p.gb > 0 && p.days > 0).length > 0
+                ? presetPackages.filter((p) => p.forCreate && p.gb > 0 && p.days > 0).slice(0, 3)
+                : [
+                    { id: 'd1', title: '۳۰ گیگ • ۳۰ روز', gb: 30, days: 30, forCreate: true, forRenew: true },
+                    { id: 'd2', title: '۵۰ گیگ • ۳۰ روز', gb: 50, days: 30, forCreate: true, forRenew: true },
+                    { id: 'd3', title: '۱۰۰ گیگ • ۳۰ روز', gb: 100, days: 30, forCreate: true, forRenew: true },
+                  ];
+              return (
+                <div className="grid grid-cols-3 gap-1.5 tabular-nums">
+                  {pkgs.map((pk) => {
+                    const active = qsGb === pk.gb && qsDays === pk.days;
+                    return (
+                      <button
+                        key={pk.id}
+                        type="button"
+                        onClick={() => {
+                          setQsGb(pk.gb);
+                          setQsDays(pk.days);
+                        }}
+                        className={`rounded-xl border py-1.5 px-1.5 text-[10.5px] font-bold transition truncate ${
+                          active
+                            ? 'border-indigo-300 bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-200'
+                            : 'border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-slate-700 dark:text-slate-300'
+                        }`}
+                      >
+                        {pk.title || `${pk.gb}G / ${pk.days}d`}
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })()}
+
+            <label className="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 py-1.5 text-[10.5px] cursor-pointer">
+              <span className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-300">
+                <Timer className="h-3.5 w-3.5 text-indigo-500" />
+                محاسبه زمان از اولین اتصال ({qsDays} روز)
+              </span>
+              <input
+                type="checkbox"
+                checked={qsOnHold}
+                onChange={(e) => setQsOnHold(e.target.checked)}
+                className="accent-indigo-600"
+              />
+            </label>
 
             <div className="flex items-center gap-2">
               <input

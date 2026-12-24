@@ -8,8 +8,6 @@ import {
   Zap,
   Tag,
   Layers,
-  ArrowUp,
-  ArrowDown,
   ChevronDown,
   X,
 } from 'lucide-react';
@@ -499,26 +497,6 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
                   onChange={(e) => updateAt(h._idx, { custom_remark: e.target.value })}
                   className="flex-1 min-w-0 rounded-lg border border-transparent hover:border-slate-200 dark:hover:border-slate-700 focus:border-indigo-500 bg-[#F8FAFC] dark:bg-slate-950 focus:bg-white dark:focus:bg-slate-900 px-2.5 py-1 text-[11.5px] font-semibold text-slate-800 dark:text-slate-100 focus:outline-none transition"
                 />
-                <div className="flex items-center gap-0.5 shrink-0">
-                  <button
-                    type="button"
-                    disabled={fPos === 0}
-                    onClick={() => reorderFiltered(fPos, fPos - 1)}
-                    title="انتقال به بالا"
-                    className="w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-500/20 text-slate-500 dark:text-slate-300 hover:text-indigo-600 flex items-center justify-center disabled:opacity-30 transition"
-                  >
-                    <ArrowUp className="h-3 w-3" />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={fPos === filtered.length - 1}
-                    onClick={() => reorderFiltered(fPos, fPos + 1)}
-                    title="انتقال به پایین"
-                    className="w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-500/20 text-slate-500 dark:text-slate-300 hover:text-indigo-600 flex items-center justify-center disabled:opacity-30 transition"
-                  >
-                    <ArrowDown className="h-3 w-3" />
-                  </button>
-                </div>
               </div>
 
               <div className="flex items-center justify-between gap-2 mt-1.5 pr-6">

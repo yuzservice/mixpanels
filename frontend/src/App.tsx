@@ -39,6 +39,7 @@ import {
   Send,
   ShoppingBag,
   UserCheck,
+  Bell,
 } from 'lucide-react';
 import { SectionHeaderWithTutorial } from './components/SectionTutorialModal';
 import { loadPresetPackages, PresetPackage } from './lib/presets';
@@ -53,6 +54,7 @@ const QuickStartWizard = lazy(() => import('./components/QuickStartWizard'));
 const SuperAdminView = lazy(() => import('./components/SuperAdminView'));
 import {
   api,
+  Announcement,
   APIKeyInfo,
   Campaign,
   CommissionTier,
@@ -191,17 +193,28 @@ export default function App() {
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
+  const [notifMenuOpen, setNotifMenuOpen] = useState(false);
+  const notifMenuRef = useRef<HTMLDivElement>(null);
+  const [headerAnnouncements, setHeaderAnnouncements] = useState<Announcement[]>([]);
 
   useEffect(() => {
-    if (!userMenuOpen) return;
+    if (!userMenuOpen && !notifMenuOpen) return;
     const handleOutside = (e: PointerEvent) => {
-      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+      if (userMenuOpen && userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
         setUserMenuOpen(false);
+      }
+      if (notifMenuOpen && notifMenuRef.current && !notifMenuRef.current.contains(e.target as Node)) {
+        setNotifMenuOpen(false);
       }
     };
     document.addEventListener('pointerdown', handleOutside);
     return () => document.removeEventListener('pointerdown', handleOutside);
-  }, [userMenuOpen]);
+  }, [userMenuOpen, notifMenuOpen]);
+
+  useEffect(() => {
+    if (!me) return;
+    api.listAnnouncements().then(setHeaderAnnouncements).catch(() => {});
+  }, [me?.id]);
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
     localStorage.getItem('mixpanels_theme') === 'light' ? 'light' : 'dark',
   );
@@ -264,7 +277,7 @@ export default function App() {
   const [uGroupId, setUGroupId] = useState('');
   const [uLimitGB, setULimitGB] = useState('50');
   const [uDays, setUDays] = useState('30');
-  const [uOnHold, setUOnHold] = useState(false);
+  const [uOnHold, setUOnHold] = useState(true);
   const [uNote, setUNote] = useState('');
   const [selectedPanelIds, setSelectedPanelIds] = useState<string[]>([]);
   const [inboundOverrides, setInboundOverrides] = useState<Record<string, number>>({});
@@ -1179,8 +1192,93 @@ export default function App() {
             </button>
           </div>
 
-          {/* Mobile Controls (Exact Prototype Header: Support + Theme Toggle + User Avatar Dropdown) */}
-          <div className="flex md:hidden items-center gap-2 relative shrink-0">
+          {/* Mobile Controls (Support + Notification Bell + Theme Toggle + User Avatar Dropdown) */}
+          <div className="flex md:hidden items-center gap-1.5 relative shrink-0">
+            <div ref={notifMenuRef} className="relative">
+              {(() => {
+                const expiredCnt = users.filter((u) => u.status === 'expired').length;
+                const limitedCnt = users.filter((u) => u.status === 'limited').length;
+                const lowBal = me.role === 'reseller' && (me.wallet_balance || 0) <= 100000;
+                const sysCount = headerAnnouncements.length + (expiredCnt > 0 ? 1 : 0) + (limitedCnt > 0 ? 1 : 0) + (lowBal ? 1 : 0);
+                return (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setNotifMenuOpen((o) => !o)}
+                      title="اعلان‌های سیستم"
+                      className={`relative flex h-9 w-9 items-center justify-center rounded-full border transition ${
+                        notifMenuOpen
+                          ? 'border-indigo-500 bg-indigo-600 text-white'
+                          : theme === 'light'
+                          ? 'border-slate-200 bg-white text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 shadow-xs'
+                          : 'border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-800'
+                      }`}
+                    >
+                      <Bell className="h-4 w-4" />
+                      {sysCount > 0 && (
+                        <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-black text-white shadow">
+                          {toFaDigits(sysCount)}
+                        </span>
+                      )}
+                    </button>
+                    {notifMenuOpen && (
+                      <div className="mp-sheet-up soft-card absolute left-0 top-11 z-50 w-72 rounded-[22px] overflow-hidden shadow-2xl border border-slate-200/80 dark:border-slate-700/80">
+                        <div className="px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-900">
+                          <span className="text-xs font-extrabold text-slate-900 dark:text-white">اعلان‌ها و وضعیت سیستم</span>
+                          <span className="text-[10px] font-bold text-indigo-500">{toFaDigits(sysCount)} مورد</span>
+                        </div>
+                        <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 text-[11px]">
+                          {expiredCnt > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => { setTab('users'); setNotifMenuOpen(false); }}
+                              className="w-full px-3.5 py-2.5 text-right hover:bg-slate-50 dark:hover:bg-slate-800/50 flex items-center justify-between gap-2"
+                            >
+                              <span className="font-bold text-rose-500">🔴 {toFaDigits(expiredCnt)} کاربر منقضی شده</span>
+                              <span className="text-[10px] text-slate-400">مشاهده</span>
+                            </button>
+                          )}
+                          {limitedCnt > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => { setTab('users'); setNotifMenuOpen(false); }}
+                              className="w-full px-3.5 py-2.5 text-right hover:bg-slate-50 dark:hover:bg-slate-800/50 flex items-center justify-between gap-2"
+                            >
+                              <span className="font-bold text-amber-500">🟠 {toFaDigits(limitedCnt)} کاربر اتمام حجم</span>
+                              <span className="text-[10px] text-slate-400">مشاهده</span>
+                            </button>
+                          )}
+                          {lowBal && (
+                            <button
+                              type="button"
+                              onClick={() => { setTab('dashboard'); setNotifMenuOpen(false); }}
+                              className="w-full px-3.5 py-2.5 text-right hover:bg-slate-50 dark:hover:bg-slate-800/50 flex items-center justify-between gap-2"
+                            >
+                              <span className="font-bold text-rose-500">💳 موجودی کیف پول کم است</span>
+                              <span className="text-[10px] text-slate-400">شارژ</span>
+                            </button>
+                          )}
+                          {headerAnnouncements.map((ann) => (
+                            <div key={ann.id} className="px-3.5 py-2.5 space-y-0.5">
+                              <div className="flex items-center gap-1.5">
+                                {ann.kind === 'urgent' && <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-bold text-rose-500">اضطراری</span>}
+                                <p className="font-bold text-slate-800 dark:text-slate-100 truncate">{ann.title}</p>
+                              </div>
+                              <p className="text-[10px] text-slate-500 dark:text-slate-400 line-clamp-2">{ann.body}</p>
+                            </div>
+                          ))}
+                          {sysCount === 0 && (
+                            <div className="px-4 py-6 text-center text-slate-400">
+                              همه چیز مرتب است — اعلان جدیدی نیست ✅
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
             {me.role === 'reseller' && (
               <button
                 onClick={() => setTab('support')}
@@ -2246,6 +2344,59 @@ export default function App() {
                       />
                     </div>
 
+                    {/* 2. Volume & Days + Compact Preset Chips */}
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-300 mb-1">حجم کل (گیگ)</label>
+                          <input
+                            dir="ltr"
+                            type="number"
+                            value={uLimitGB}
+                            onChange={(e) => setULimitGB(e.target.value)}
+                            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-left font-bold text-white tabular-nums focus:border-indigo-500 focus:outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-300 mb-1">مدت اعتبار (روز)</label>
+                          <input
+                            dir="ltr"
+                            type="number"
+                            value={uDays}
+                            onChange={(e) => setUDays(e.target.value)}
+                            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-left font-bold text-white tabular-nums focus:border-indigo-500 focus:outline-none"
+                          />
+                        </div>
+                      </div>
+
+                      {presetPackages.some((p) => p.forCreate && p.gb > 0 && p.days > 0) && (
+                        <div className="flex flex-wrap gap-1.5 text-[10px] font-bold tabular-nums">
+                          {presetPackages
+                            .filter((p) => p.forCreate && p.gb > 0 && p.days > 0)
+                            .slice(0, 4)
+                            .map((pkg) => (
+                              <button
+                                key={pkg.id}
+                                type="button"
+                                title={pkg.title}
+                                onClick={() => {
+                                  setULimitGB(String(pkg.gb));
+                                  setUDays(String(pkg.days));
+                                }}
+                                className={`rounded-lg border px-2.5 py-1 transition ${
+                                  Number(uLimitGB) === pkg.gb && Number(uDays) === pkg.days
+                                    ? 'border-indigo-500 bg-indigo-500/20 text-indigo-300'
+                                    : 'border-slate-700/80 bg-slate-950/70 text-slate-400 hover:text-slate-200'
+                                }`}
+                              >
+                                {toFaDigits(pkg.gb)}G • {toFaDigits(pkg.days)}روز
+                              </button>
+                            ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 3. Supplier Group */}
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
                         <label className="text-[11px] font-bold text-slate-300">گروه تامین‌کننده</label>
@@ -2351,58 +2502,7 @@ export default function App() {
                       )}
                     </div>
 
-                    {/* 1-Tap Plan Presets */}
-                    {presetPackages.some((p) => p.forCreate && p.gb > 0 && p.days > 0) && (
-                      <div className="space-y-1.5">
-                        <label className="block text-[11px] font-bold text-slate-300">پکیج آماده (۱ کلیک)</label>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[10.5px] font-bold tabular-nums">
-                          {presetPackages
-                            .filter((p) => p.forCreate && p.gb > 0 && p.days > 0)
-                            .map((pkg) => (
-                              <button
-                                key={pkg.id}
-                                type="button"
-                                title={pkg.title}
-                                onClick={() => {
-                                  setULimitGB(String(pkg.gb));
-                                  setUDays(String(pkg.days));
-                                }}
-                                className={`rounded-xl border py-2 px-1.5 transition truncate ${
-                                  Number(uLimitGB) === pkg.gb && Number(uDays) === pkg.days
-                                    ? 'border-indigo-500 bg-indigo-500/20 text-indigo-300'
-                                    : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-indigo-500/50'
-                                }`}
-                              >
-                                {toFaDigits(pkg.gb)}G • {toFaDigits(pkg.days)}روز
-                              </button>
-                            ))}
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-300 mb-1">حجم کل (گیگ)</label>
-                        <input
-                          dir="ltr"
-                          type="number"
-                          value={uLimitGB}
-                          onChange={(e) => setULimitGB(e.target.value)}
-                          className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-left font-bold text-white tabular-nums focus:border-indigo-500 focus:outline-none"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-300 mb-1">مدت اعتبار (روز)</label>
-                        <input
-                          dir="ltr"
-                          type="number"
-                          value={uDays}
-                          onChange={(e) => setUDays(e.target.value)}
-                          className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-left font-bold text-white tabular-nums focus:border-indigo-500 focus:outline-none"
-                        />
-                      </div>
-                    </div>
-
+                    {/* 4. Start Timer on First Connection (default ON) */}
                     <label className="flex items-center justify-between gap-2 rounded-xl border border-indigo-500/25 bg-indigo-950/25 px-3 py-2 text-xs text-slate-200 cursor-pointer">
                       <div className="flex items-center gap-2">
                         <input
@@ -2914,16 +3014,24 @@ export default function App() {
                 </button>
               </div>
 
-              {/* Quick Presets */}
-              <div className="grid grid-cols-3 gap-1.5 text-[10.5px] font-bold tabular-nums">
-                {presetPackages
-                  .filter((p) => p.forRenew)
-                  .map((pkg) => {
+              {/* Quick Presets Only */}
+              <div className="space-y-1.5">
+                <label className="block text-[11px] font-bold text-slate-400">انتخاب بسته آماده تمدید</label>
+                <div className="grid grid-cols-3 gap-1.5 text-[10.5px] font-bold tabular-nums">
+                  {(presetPackages.some((p) => p.forRenew)
+                    ? presetPackages.filter((p) => p.forRenew)
+                    : [
+                        { id: 'r1', title: '۳۰ روز / ۳۰ گیگ', days: 30, gb: 30, forCreate: true, forRenew: true },
+                        { id: 'r2', title: '۳۰ روز / ۵۰ گیگ', days: 30, gb: 50, forCreate: true, forRenew: true },
+                        { id: 'r3', title: '۳۰ روز / ۱۰۰ گیگ', days: 30, gb: 100, forCreate: true, forRenew: true },
+                      ]
+                  ).map((pkg) => {
+                    const selected = Number(renewDays) === pkg.days && Number(renewAddGB) === pkg.gb;
                     const label = pkg.days > 0 && pkg.gb > 0
-                      ? `+${toFaDigits(pkg.days)} روز / +${toFaDigits(pkg.gb)}G`
+                      ? `${toFaDigits(pkg.days)} روز • ${toFaDigits(pkg.gb)}G`
                       : pkg.gb > 0
-                      ? `فقط +${toFaDigits(pkg.gb)} گیگ`
-                      : `فقط +${toFaDigits(pkg.days)} روز`;
+                      ? `${toFaDigits(pkg.gb)} گیگ`
+                      : `${toFaDigits(pkg.days)} روز`;
                     return (
                       <button
                         key={pkg.id}
@@ -2933,42 +3041,40 @@ export default function App() {
                           setRenewDays(String(pkg.days));
                           setRenewAddGB(String(pkg.gb));
                         }}
-                        className="rounded-xl border border-indigo-500/30 bg-indigo-500/15 py-2 px-1 text-indigo-300 hover:bg-indigo-500/25 transition truncate"
+                        className={`rounded-xl border py-2.5 px-1.5 transition truncate ${
+                          selected
+                            ? 'border-emerald-400 bg-emerald-500/20 text-emerald-300 shadow-xs'
+                            : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-indigo-500/50'
+                        }`}
                       >
                         {label}
                       </button>
                     );
                   })}
+                </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-300 mb-1">افزایش روز</label>
-                  <input dir="ltr" type="number" value={renewDays} onChange={(e) => setRenewDays(e.target.value)} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-left font-bold text-white tabular-nums focus:border-indigo-500 focus:outline-none" />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-300 mb-1">افزایش حجم (گیگ)</label>
-                  <input dir="ltr" type="number" value={renewAddGB} onChange={(e) => setRenewAddGB(e.target.value)} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-left font-bold text-white tabular-nums focus:border-indigo-500 focus:outline-none" />
-                </div>
+              {/* Unified Options Box */}
+              <div className="rounded-2xl border border-slate-700/80 bg-slate-950/70 divide-y divide-slate-800 overflow-hidden text-[11.5px]">
+                <label className={`flex items-center justify-between gap-2 px-3.5 py-2.5 cursor-pointer ${renewReserve ? 'opacity-45 pointer-events-none' : 'text-slate-200'}`}>
+                  <span className="font-semibold">صفر کردن حجم مصرف‌شده <span className="text-[10px] text-slate-400">(تاریخچه کل حفظ می‌شود)</span></span>
+                  <input type="checkbox" disabled={renewReserve} checked={renewResetTraffic} onChange={(e) => setRenewResetTraffic(e.target.checked)} className="accent-indigo-500 h-4 w-4 rounded" />
+                </label>
+                <label className="flex items-center justify-between gap-2 px-3.5 py-2.5 cursor-pointer text-slate-200">
+                  <div>
+                    <span className="font-semibold block">محاسبه زمان از اولین اتصال</span>
+                    <span className="text-[9.5px] text-slate-400">شروع شمارش روز پس از اولین مصرف کاربر</span>
+                  </div>
+                  <input type="checkbox" checked={renewOnHold} onChange={(e) => setRenewOnHold(e.target.checked)} className="accent-indigo-500 h-4 w-4 rounded" />
+                </label>
+                <label className="flex items-center justify-between gap-2 px-3.5 py-2.5 cursor-pointer bg-amber-500/10 text-amber-100">
+                  <div>
+                    <span className="font-bold text-amber-300 block">ذخیره به عنوان بسته رزرو</span>
+                    <span className="text-[9.5px] text-amber-200/80">فعال‌سازی خودکار بلافاصله بعد از اتمام بسته فعلی</span>
+                  </div>
+                  <input type="checkbox" checked={renewReserve} onChange={(e) => setRenewReserve(e.target.checked)} className="accent-amber-500 h-4 w-4 rounded" />
+                </label>
               </div>
-              <label className={`flex items-center gap-2 text-xs cursor-pointer ${renewReserve ? 'opacity-45 pointer-events-none' : 'text-slate-300'}`}>
-                <input type="checkbox" disabled={renewReserve} checked={renewResetTraffic} onChange={(e) => setRenewResetTraffic(e.target.checked)} className="accent-indigo-600 rounded" />
-                صفر کردن حجم مصرف‌شده (تاریخچه کل حفظ می‌شود)
-              </label>
-              <label className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-amber-950/20 px-3 py-2 text-xs text-slate-200 cursor-pointer">
-                <div className="flex items-center gap-2">
-                  <input type="checkbox" checked={renewReserve} onChange={(e) => setRenewReserve(e.target.checked)} className="accent-amber-500 rounded" />
-                  <span className="font-bold text-amber-200">ذخیره به عنوان بسته رزرو</span>
-                </div>
-                <span className="text-[10px] text-amber-300">فعال‌سازی بعد از اتمام فعلی</span>
-              </label>
-              <label className="flex items-center justify-between gap-2 rounded-xl border border-indigo-500/25 bg-indigo-950/25 px-3 py-2 text-xs text-slate-200 cursor-pointer">
-                <div className="flex items-center gap-2">
-                  <input type="checkbox" checked={renewOnHold} onChange={(e) => setRenewOnHold(e.target.checked)} className="accent-indigo-600 rounded" />
-                  <span className="font-bold">محاسبه زمان از اولین اتصال</span>
-                </div>
-                <span className="text-[10px] text-indigo-300">شروع پس از اولین مصرف</span>
-              </label>
               <button className="mp-btn-primary w-full rounded-2xl py-3 text-xs font-bold text-white">
                 تایید و اعمال تمدید
               </button>
@@ -3052,15 +3158,19 @@ export default function App() {
                 />
               </div>
               <div>
-                <label className="text-[11px] font-medium text-slate-400">وضعیت</label>
-                <select
-                  value={editStatus}
-                  onChange={(e) => setEditStatus(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm font-medium"
+                <label className="text-[11px] font-medium text-slate-400">وضعیت اشتراک</label>
+                <button
+                  type="button"
+                  onClick={() => setEditStatus((s) => (s === 'active' ? 'disabled' : 'active'))}
+                  className={`mt-1 w-full flex items-center justify-between rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
+                    editStatus === 'active'
+                      ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                      : 'border-rose-500/40 bg-rose-500/15 text-rose-300'
+                  }`}
                 >
-                  <option value="active">فعال</option>
-                  <option value="disabled">غیرفعال</option>
-                </select>
+                  <span>{editStatus === 'active' ? 'فعال' : 'غیرفعال'}</span>
+                  <span className={`h-2.5 w-2.5 rounded-full ${editStatus === 'active' ? 'bg-emerald-400' : 'bg-rose-400'}`} />
+                </button>
               </div>
             </div>
             <input
