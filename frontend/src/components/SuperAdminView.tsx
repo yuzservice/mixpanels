@@ -133,7 +133,7 @@ export default function SuperAdminView({
   const maxConsumed = topResellers[0]?.total_consumed_bytes || 1;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-3.5">
+    <div className="mx-auto max-w-2xl lg:max-w-none space-y-4">
       {/* Sub-navigation Pills */}
       <div className="grid grid-cols-5 gap-1 rounded-2xl bg-slate-200/70 dark:bg-slate-900 p-1 text-[10.5px]">
         {[
@@ -196,9 +196,11 @@ export default function SuperAdminView({
 
       {/* ==================== SUBTAB 1: OVERVIEW ==================== */}
       {subTab === 'overview' && (
-        <div className="space-y-3.5 mp-stagger">
+        <div className="space-y-4 mp-stagger">
+          {/* Desktop Split Row: Hero Wave Card + 3 Action KPI Cards */}
+          <div className="grid lg:grid-cols-12 gap-4 items-stretch">
           {/* Hero Wave Card */}
-          <div className="mp-wave-card relative overflow-hidden rounded-[26px] p-4 text-white">
+          <div className="lg:col-span-6 mp-wave-card relative overflow-hidden rounded-[26px] p-5 text-white flex flex-col justify-between">
             <div className="mp-orb-float pointer-events-none absolute -top-10 -left-10 h-32 w-32 rounded-full bg-cyan-300/20 blur-2xl" />
             <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-16 w-full opacity-25" viewBox="0 0 400 80" preserveAspectRatio="none">
               <path className="mp-wave-flow" d="M0 55 Q 80 20 160 48 T 320 38 T 400 50" fill="none" stroke="white" strokeWidth="2" />
@@ -234,7 +236,7 @@ export default function SuperAdminView({
           </div>
 
           {/* 3 Compact Action KPI Cards */}
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="lg:col-span-6 grid grid-cols-3 gap-2.5 lg:gap-4">
             <button
               type="button"
               onClick={() => setSubTab('resellers')}
@@ -291,6 +293,7 @@ export default function SuperAdminView({
                 <div className="text-[10px] font-semibold text-indigo-600/85 mt-1">پنل قطع / کند</div>
               </div>
             </button>
+          </div>
           </div>
 
           {/* Pending Account Approvals Quick Card */}

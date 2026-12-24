@@ -1376,9 +1376,10 @@ export default function App() {
             {me.role === 'superadmin' && (
               <>
                 {[
+                  { id: 'admin', label: 'مرکز مدیریت کل', icon: ShieldCheck },
                   { id: 'panels', label: 'مدیریت پنل‌ها', icon: Server },
                   { id: 'users', label: 'همه کاربران', icon: Users, badge: users.length },
-                  { id: 'admin', label: 'مرکز مدیریت کل', icon: ShieldCheck },
+                  { id: 'wallet', label: 'فیش‌ها، تسویه و تعرفه', icon: Wallet },
                   { id: 'support', label: 'تیکت‌های پشتیبانی', icon: Headphones },
                 ].map((item) => {
                   const Icon = item.icon;
@@ -1411,24 +1412,45 @@ export default function App() {
           </nav>
         </div>
 
-        {me.role === 'reseller' && (
-          <div className="rounded-2xl border border-indigo-500/20 bg-indigo-50/70 dark:bg-indigo-500/10 p-3.5 space-y-2">
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="text-slate-500 dark:text-slate-400">موجودی کیف پول</span>
-              <span className="font-bold text-emerald-600 dark:text-emerald-400">فعال</span>
+        <div className="space-y-2.5 pt-3 border-t border-slate-200/80 dark:border-slate-800">
+          {me.role === 'reseller' && (
+            <div className="rounded-2xl border border-indigo-500/20 bg-indigo-50/70 dark:bg-indigo-500/10 p-3.5 space-y-2">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="text-slate-500 dark:text-slate-400">موجودی کیف پول</span>
+                <span className="font-bold text-emerald-600 dark:text-emerald-400">فعال</span>
+              </div>
+              <div className="text-base font-black text-slate-900 dark:text-white tabular-nums">
+                {Math.round(me.wallet_balance).toLocaleString('fa-IR')} <span className="text-[11px] font-semibold text-slate-400">تومان</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTab('wallet')}
+                className="w-full rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 py-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:border-indigo-400 transition"
+              >
+                + افزایش موجودی
+              </button>
             </div>
-            <div className="text-base font-black text-slate-900 dark:text-white tabular-nums">
-              {Math.round(me.wallet_balance).toLocaleString('fa-IR')} <span className="text-[11px] font-semibold text-slate-400">تومان</span>
-            </div>
+          )}
+
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setTab('wallet')}
-              className="w-full rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 py-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:border-indigo-400 transition"
+              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+              title={theme === 'dark' ? 'تم روشن' : 'تم تیره'}
+              className="flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2 text-slate-600 dark:text-slate-300 hover:border-indigo-400 transition"
             >
-              + افزایش موجودی
+              {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4 text-indigo-600" />}
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-extrabold text-rose-600 dark:text-rose-300 hover:bg-rose-500/20 transition"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>خروج از حساب</span>
             </button>
           </div>
-        )}
+        </div>
       </aside>
 
       <div className="flex-1 min-w-0 flex flex-col">
