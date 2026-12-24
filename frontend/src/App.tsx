@@ -1093,7 +1093,12 @@ export default function App() {
                         loadAll(res.account);
                       }
                     } catch (err: unknown) {
-                      notify('err', err instanceof Error ? err.message : 'حساب فعالی برای تلگرام شما یافت نشد؛ ابتدا درخواست نمایندگی بدهید.');
+                      const msg = err instanceof Error ? err.message : 'حساب فعالی برای تلگرام شما یافت نشد؛ ابتدا درخواست نمایندگی بدهید.';
+                      if (msg.includes('ثبت نشده') || msg.includes('یافت نشد')) {
+                        setAuthMode('register');
+                        setAuthRole('reseller');
+                      }
+                      notify('err', msg);
                     }
                   }}
                   className="w-full h-10 rounded-2xl border border-sky-500/35 bg-sky-500/10 hover:bg-sky-500/20 text-xs font-extrabold text-sky-600 dark:text-sky-300 flex items-center justify-center gap-2 transition"
