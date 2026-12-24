@@ -39,7 +39,6 @@ import {
   Send,
   ShoppingBag,
   UserCheck,
-  Bell,
 } from 'lucide-react';
 import { SectionHeaderWithTutorial } from './components/SectionTutorialModal';
 import { loadPresetPackages, PresetPackage } from './lib/presets';
@@ -54,7 +53,6 @@ const QuickStartWizard = lazy(() => import('./components/QuickStartWizard'));
 const SuperAdminView = lazy(() => import('./components/SuperAdminView'));
 import {
   api,
-  Announcement,
   APIKeyInfo,
   Campaign,
   CommissionTier,
@@ -195,28 +193,17 @@ export default function App() {
   const [mobileLockVal, setMobileLockVal] = useState('');
   const [mobileLockBusy, setMobileLockBusy] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
-  const [notifMenuOpen, setNotifMenuOpen] = useState(false);
-  const notifMenuRef = useRef<HTMLDivElement>(null);
-  const [headerAnnouncements, setHeaderAnnouncements] = useState<Announcement[]>([]);
 
   useEffect(() => {
-    if (!userMenuOpen && !notifMenuOpen) return;
+    if (!userMenuOpen) return;
     const handleOutside = (e: PointerEvent) => {
-      if (userMenuOpen && userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
         setUserMenuOpen(false);
-      }
-      if (notifMenuOpen && notifMenuRef.current && !notifMenuRef.current.contains(e.target as Node)) {
-        setNotifMenuOpen(false);
       }
     };
     document.addEventListener('pointerdown', handleOutside);
     return () => document.removeEventListener('pointerdown', handleOutside);
-  }, [userMenuOpen, notifMenuOpen]);
-
-  useEffect(() => {
-    if (!me) return;
-    api.listAnnouncements().then(setHeaderAnnouncements).catch(() => {});
-  }, [me?.id]);
+  }, [userMenuOpen]);
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
     localStorage.getItem('mixpanels_theme') === 'light' ? 'light' : 'dark',
   );
@@ -1194,93 +1181,8 @@ export default function App() {
             </button>
           </div>
 
-          {/* Mobile Controls (Support + Notification Bell + Theme Toggle + User Avatar Dropdown) */}
-          <div className="flex md:hidden items-center gap-1.5 relative shrink-0">
-            <div ref={notifMenuRef} className="relative">
-              {(() => {
-                const expiredCnt = users.filter((u) => u.status === 'expired').length;
-                const limitedCnt = users.filter((u) => u.status === 'limited').length;
-                const lowBal = me.role === 'reseller' && (me.wallet_balance || 0) <= 100000;
-                const sysCount = headerAnnouncements.length + (expiredCnt > 0 ? 1 : 0) + (limitedCnt > 0 ? 1 : 0) + (lowBal ? 1 : 0);
-                return (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setNotifMenuOpen((o) => !o)}
-                      title="اعلان‌های سیستم"
-                      className={`relative flex h-9 w-9 items-center justify-center rounded-full border transition ${
-                        notifMenuOpen
-                          ? 'border-indigo-500 bg-indigo-600 text-white'
-                          : theme === 'light'
-                          ? 'border-slate-200 bg-white text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 shadow-xs'
-                          : 'border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-800'
-                      }`}
-                    >
-                      <Bell className="h-4 w-4" />
-                      {sysCount > 0 && (
-                        <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-black text-white shadow">
-                          {toFaDigits(sysCount)}
-                        </span>
-                      )}
-                    </button>
-                    {notifMenuOpen && (
-                      <div className="mp-sheet-up soft-card absolute left-0 top-11 z-50 w-72 rounded-[22px] overflow-hidden shadow-2xl border border-slate-200/80 dark:border-slate-700/80">
-                        <div className="px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-900">
-                          <span className="text-xs font-extrabold text-slate-900 dark:text-white">اعلان‌ها و وضعیت سیستم</span>
-                          <span className="text-[10px] font-bold text-indigo-500">{toFaDigits(sysCount)} مورد</span>
-                        </div>
-                        <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 text-[11px]">
-                          {expiredCnt > 0 && (
-                            <button
-                              type="button"
-                              onClick={() => { setTab('users'); setNotifMenuOpen(false); }}
-                              className="w-full px-3.5 py-2.5 text-right hover:bg-slate-50 dark:hover:bg-slate-800/50 flex items-center justify-between gap-2"
-                            >
-                              <span className="font-bold text-rose-500">🔴 {toFaDigits(expiredCnt)} کاربر منقضی شده</span>
-                              <span className="text-[10px] text-slate-400">مشاهده</span>
-                            </button>
-                          )}
-                          {limitedCnt > 0 && (
-                            <button
-                              type="button"
-                              onClick={() => { setTab('users'); setNotifMenuOpen(false); }}
-                              className="w-full px-3.5 py-2.5 text-right hover:bg-slate-50 dark:hover:bg-slate-800/50 flex items-center justify-between gap-2"
-                            >
-                              <span className="font-bold text-amber-500">🟠 {toFaDigits(limitedCnt)} کاربر اتمام حجم</span>
-                              <span className="text-[10px] text-slate-400">مشاهده</span>
-                            </button>
-                          )}
-                          {lowBal && (
-                            <button
-                              type="button"
-                              onClick={() => { setTab('reseller_home'); setNotifMenuOpen(false); }}
-                              className="w-full px-3.5 py-2.5 text-right hover:bg-slate-50 dark:hover:bg-slate-800/50 flex items-center justify-between gap-2"
-                            >
-                              <span className="font-bold text-rose-500">💳 موجودی کیف پول کم است</span>
-                              <span className="text-[10px] text-slate-400">شارژ</span>
-                            </button>
-                          )}
-                          {headerAnnouncements.map((ann) => (
-                            <div key={ann.id} className="px-3.5 py-2.5 space-y-0.5">
-                              <div className="flex items-center gap-1.5">
-                                {ann.is_pinned && <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-bold text-rose-500">اضطراری</span>}
-                                <p className="font-bold text-slate-800 dark:text-slate-100 truncate">{ann.title}</p>
-                              </div>
-                              <p className="text-[10px] text-slate-500 dark:text-slate-400 line-clamp-2">{ann.body}</p>
-                            </div>
-                          ))}
-                          {sysCount === 0 && (
-                            <div className="px-4 py-6 text-center text-slate-400">
-                              همه چیز مرتب است — اعلان جدیدی نیست ✅
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </>
-                );
-              })()}
-            </div>
+          {/* Mobile Controls (Support + Theme Toggle + User Avatar Dropdown) */}
+          <div className="flex md:hidden items-center gap-2 relative shrink-0">
             {me.role === 'reseller' && (
               <button
                 onClick={() => setTab('support')}
