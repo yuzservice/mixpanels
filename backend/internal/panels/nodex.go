@@ -146,7 +146,6 @@ func (n *NodexAdapter) ListInbounds(ctx context.Context) ([]InboundInfo, error) 
 			ID:       it.ID,
 			Remark:   it.Name,
 			Protocol: "nodex",
-			Enable:   true,
 		})
 	}
 	return out, nil
