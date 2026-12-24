@@ -2691,16 +2691,7 @@ export default function App() {
 
                   <div className="space-y-3.5 overflow-y-auto flex-1 pr-0.5">
                     <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-bold text-slate-300">نام کاربری (انگلیسی)</label>
-                        <button
-                          type="button"
-                          onClick={() => setUName(`user_${Math.floor(1000 + Math.random() * 9000)}`)}
-                          className="rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 px-2 py-0.5 text-[10px] font-bold text-indigo-300 transition"
-                        >
-                          ساخت تصادفی ✨
-                        </button>
-                      </div>
+                      <label className="block text-[11px] font-bold text-slate-300 mb-1">نام کاربری (انگلیسی)</label>
                       <input
                         required
                         dir="ltr"
