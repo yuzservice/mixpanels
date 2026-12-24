@@ -677,7 +677,7 @@ export default function ResellerDashboard({
       {/* 3 & 4. Desktop Split: Quick Create User + Usage Report */}
       <div className="grid lg:grid-cols-12 gap-5 items-start">
       {/* 3. Quick Create User Card */}
-      <section className="lg:col-span-7 soft-card mp-stagger rounded-[24px] p-5 space-y-3 border-indigo-100" style={{ animationDelay: '0.13s' }}>
+      <section className="lg:col-span-5 soft-card mp-stagger rounded-[24px] p-5 space-y-3 border-indigo-100" style={{ animationDelay: '0.13s' }}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-sky-500 text-white flex items-center justify-center mp-glow-pulse">
@@ -799,7 +799,7 @@ export default function ResellerDashboard({
       </section>
 
       {/* 4. Usage Report Card */}
-      <section className="lg:col-span-5 soft-card rounded-[24px] p-5 space-y-4">
+      <section className="lg:col-span-7 soft-card rounded-[24px] p-5 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-extrabold text-slate-900">گزارش مصرف</h2>
           <div className="inline-flex items-center rounded-xl bg-slate-100 p-1">
