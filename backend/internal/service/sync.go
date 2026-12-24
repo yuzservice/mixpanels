@@ -749,20 +749,20 @@ func (s *SyncService) recordPanelUsage(
 				supRate = 0.50
 			}
 			supplierPayout := baseCost * (1.0 - supRate)
-			bucket1h := time.Now().UTC().Truncate(time.Hour).Format("2006-01-02T15:04")
+			bucket15m := time.Now().UTC().Truncate(15 * time.Minute).Format("2006-01-02T15:04")
 			if supplierPayout > 0 {
-				desc := fmt.Sprintf("Payout from %s (%s)", pModel.Name, bucket1h)
-				supRollup := fmt.Sprintf("1h:%s:commission:%s", bucket1h, pModel.ID)
+				desc := fmt.Sprintf("درآمد از %s (%s)", pModel.Name, bucket15m)
+				supRollup := fmt.Sprintf("15m:%s:commission:%s", bucket15m, pModel.ID)
 				_, _, _ = s.wallet.ApplyRolledUpLedgerEntry(ctx, pModel.SupplierID, supplierPayout, "commission", pModel.ID, supRollup, desc)
 			}
 		}
 
 		if resellerTotalCharge > 0 {
-			bucket1h := time.Now().UTC().Truncate(time.Hour).Format("2006-01-02T15:04")
-			resRollup := fmt.Sprintf("1h:%s:usage_charge:%s", bucket1h, pModel.ID)
+			bucket15m := time.Now().UTC().Truncate(15 * time.Minute).Format("2006-01-02T15:04")
+			resRollup := fmt.Sprintf("15m:%s:usage_charge:%s", bucket15m, pModel.ID)
 			_, ex, err := s.wallet.ApplyRolledUpLedgerEntry(
 				ctx, resellerID, -resellerTotalCharge, "usage_charge", pModel.ID, resRollup,
-				fmt.Sprintf("Traffic usage on %s (%s)", pModel.Name, bucket1h),
+				fmt.Sprintf("مصرف ترافیک %s (%s)", pModel.Name, bucket15m),
 			)
 			if err == nil && ex {
 				exceededGrace = true

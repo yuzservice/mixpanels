@@ -221,7 +221,7 @@ func (h *Handler) AdminResolveTopup(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if req.Status == "approved" {
-		_, _, _ = h.walletSvc.ApplyLedgerEntry(r.Context(), resellerID, amount, "topup", id, "Approved wallet topup ("+method+")")
+		_, _, _ = h.walletSvc.ApplyLedgerEntry(r.Context(), resellerID, amount, "topup", id, "تایید شارژ کارت‌به‌کارت کیف پول")
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": req.Status})
 }

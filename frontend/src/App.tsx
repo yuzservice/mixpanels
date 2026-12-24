@@ -51,6 +51,7 @@ const SupportView = lazy(() => import('./components/SupportView'));
 const AccountView = lazy(() => import('./components/AccountView'));
 const QuickStartWizard = lazy(() => import('./components/QuickStartWizard'));
 const SuperAdminView = lazy(() => import('./components/SuperAdminView'));
+const WalletView = lazy(() => import('./components/WalletView'));
 import {
   api,
   APIKeyInfo,
@@ -295,9 +296,6 @@ export default function App() {
   const [bulkDays, setBulkDays] = useState('30');
   const [bulkGB, setBulkGB] = useState('10');
   const [bulkCooldownUntil, setBulkCooldownUntil] = useState<number>(0);
-
-  // Wallet topup
-  const [topupAmount, setTopupAmount] = useState('500000');
 
   // Sub preview & QR modals
   const [subPreview, setSubPreview] = useState<{ username: string; url: string; raw: string; links: string[] } | null>(null);
@@ -751,17 +749,6 @@ export default function App() {
       refreshUsersAndWallet();
     } catch (e: unknown) {
       notify('err', e instanceof Error ? e.message : 'خطا در تمدید کاربر');
-    }
-  };
-
-  const handleTopup = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      await api.topupWallet(wallet?.account.id || me?.id || DEFAULT_RESELLER_ID, Number(topupAmount), 'شارژ دستی کیف پول');
-      notify('ok', 'کیف پول با موفقیت شارژ شد.');
-      loadAll();
-    } catch (e: unknown) {
-      notify('err', e instanceof Error ? e.message : 'خطا در شارژ کیف پول');
     }
   };
 
@@ -2450,85 +2437,14 @@ export default function App() {
         )}
 
         {tab === 'wallet' && wallet && (
-          <div className="space-y-4">
-            <SectionHeaderWithTutorial
-              title="کیف پول و تراکنش‌ها"
-              intro="مشاهده موجودی، ثبت افزایش اعتبار و پیگیری ریزتراکنش‌های ساعتی."
-              sectionKey="wallet"
-            />
-            <div className="grid gap-6 lg:grid-cols-3">
-            <div className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-              {me.role === 'superadmin' && adminAccounts.length > 0 && (
-                <div>
-                  <label className="text-[11px] font-medium text-slate-400">مشاهده کیف پول اکانت:</label>
-                  <select
-                    value={wallet.account.id}
-                    onChange={(e) => api.getWallet(e.target.value).then(setWallet)}
-                    className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-medium"
-                  >
-                    {adminAccounts.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.name} ({roleLabel(a.role)})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-              <h2 className="text-base font-bold">{wallet.account.name}</h2>
-              <div className="rounded-xl bg-slate-950 p-4">
-                <p className="text-xs font-light text-slate-400">موجودی قابل استفاده</p>
-                <p className="mt-1 text-2xl font-bold text-emerald-400 tabular-nums">
-                  {wallet.account.wallet_balance.toLocaleString()} تومان
-                </p>
-                <p className="mt-2 text-xs font-light text-slate-400 tabular-nums">
-                  سقف اعتبار منفی (Grace Limit): -{wallet.account.negative_grace_limit.toLocaleString()} تومان
-                </p>
-              </div>
-              <form onSubmit={handleTopup} className="space-y-2">
-                <input
-                  dir="ltr"
-                  type="number"
-                  value={topupAmount}
-                  onChange={(e) => setTopupAmount(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left tabular-nums"
-                />
-                <button className="w-full rounded-lg bg-emerald-600 py-2 text-sm font-semibold text-white hover:bg-emerald-500">
-                  شارژ کیف پول (تست)
-                </button>
-              </form>
-            </div>
-
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 lg:col-span-2">
-              <h3 className="mb-3 text-base font-bold">دفتر کل مالی (تجمیع ساعتی)</h3>
-              <div className="space-y-2">
-                {(!wallet.ledger || wallet.ledger.length === 0) ? (
-                  <p className="rounded-lg bg-slate-950 p-4 text-xs font-light text-slate-400">
-                    تراکنشی برای این اکانت ثبت نشده است.
-                  </p>
-                ) : (
-                  wallet.ledger.map((entry) => (
-                    <div
-                      key={entry.id}
-                      className="flex items-center justify-between rounded-lg bg-slate-950 px-3 py-2 text-xs"
-                    >
-                      <div>
-                        <span className="font-medium text-slate-200">{entry.description}</span>
-                        <p className="font-light text-slate-500 tabular-nums">{new Date(entry.created_at).toLocaleString('fa-IR')}</p>
-                      </div>
-                      <div className="text-left tabular-nums" dir="ltr">
-                        <span className={entry.amount >= 0 ? 'font-bold text-emerald-400' : 'font-bold text-rose-400'}>
-                          {entry.amount >= 0 ? '+' : ''}
-                          {entry.amount.toLocaleString()}
-                        </span>
-                        <p className="font-light text-slate-500">Bal: {entry.balance_after.toLocaleString()}</p>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-          </div>
-          </div>
+          <WalletView
+            me={me}
+            wallet={wallet}
+            adminAccounts={adminAccounts}
+            onSwitchAccount={(accountId) => api.getWallet(accountId).then(setWallet)}
+            onNotify={notify}
+            onRefreshAll={loadAll}
+          />
         )}
 
         {tab === 'apikeys' && (
