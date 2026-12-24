@@ -19,6 +19,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		Mobile     string `json:"mobile"`
 		Username   string `json:"username"`
 		Password   string `json:"password"`
+		AccountID  string `json:"account_id"`
 		InitData   string `json:"init_data"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -39,24 +40,52 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "نام کاربری/موبایل و رمز عبور الزامی است")
 		return
 	}
-	var acc models.Account
-	var pwHash string
-	err := h.pool.QueryRow(r.Context(), `
+	rows, err := h.pool.Query(r.Context(), `
 		SELECT id, name, COALESCE(email, ''), role, password_hash, wallet_balance, negative_grace_limit, commission_rate, total_consumed_bytes, quality_score, is_active, created_at
 		FROM accounts
 		WHERE (mobile <> '' AND mobile = $1)
 		   OR LOWER(name) = LOWER($1)
 		   OR (telegram_username <> '' AND LOWER(REPLACE(telegram_username, '@', '')) = LOWER(REPLACE($1, '@', '')))
 		   OR (email IS NOT NULL AND email <> '' AND LOWER(email) = LOWER($1))
-		LIMIT 1
-	`, ident).Scan(
-		&acc.ID, &acc.Name, &acc.Email, &acc.Role, &pwHash, &acc.WalletBalance,
-		&acc.NegativeGraceLimit, &acc.CommissionRate, &acc.TotalConsumedBytes, &acc.QualityScore, &acc.IsActive, &acc.CreatedAt,
-	)
-	if err != nil || !acc.IsActive || !auth.CheckPassword(pwHash, req.Password) {
+		ORDER BY CASE WHEN role = 'superadmin' THEN 0 ELSE 1 END, created_at ASC
+	`, ident)
+	if err != nil {
 		writeError(w, http.StatusUnauthorized, "نام کاربری/موبایل یا رمز عبور اشتباه است")
 		return
 	}
+	defer rows.Close()
+
+	var matched []models.Account
+	reqAccID := strings.TrimSpace(req.AccountID)
+	for rows.Next() {
+		var candidate models.Account
+		var pwHash string
+		if err := rows.Scan(
+			&candidate.ID, &candidate.Name, &candidate.Email, &candidate.Role, &pwHash, &candidate.WalletBalance,
+			&candidate.NegativeGraceLimit, &candidate.CommissionRate, &candidate.TotalConsumedBytes, &candidate.QualityScore, &candidate.IsActive, &candidate.CreatedAt,
+		); err != nil {
+			continue
+		}
+		if !candidate.IsActive || !auth.CheckPassword(pwHash, req.Password) {
+			continue
+		}
+		if reqAccID != "" && candidate.ID != reqAccID {
+			continue
+		}
+		matched = append(matched, candidate)
+	}
+	if len(matched) == 0 {
+		writeError(w, http.StatusUnauthorized, "نام کاربری/موبایل یا رمز عبور اشتباه است")
+		return
+	}
+	if len(matched) > 1 {
+		writeJSON(w, http.StatusOK, map[string]any{
+			"choose_account": true,
+			"accounts":       matched,
+		})
+		return
+	}
+	acc := matched[0]
 	if strings.TrimSpace(req.InitData) != "" {
 		botToken := h.getSetting(r, "telegram_bot_token", os.Getenv("TELEGRAM_BOT_TOKEN"))
 		if botToken != "" {

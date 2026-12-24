@@ -329,10 +329,10 @@ async function req<T>(url: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   health: () => req<{ status: string }>('/api/health'),
-  login: (identifier: string, password: string, init_data?: string) =>
-    req<{ token: string; account: WalletAccount }>('/api/auth/login', {
+  login: (identifier: string, password: string, init_data?: string, account_id?: string) =>
+    req<{ token?: string; account?: WalletAccount; choose_account?: boolean; accounts?: WalletAccount[] }>('/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ identifier, password, init_data }),
+      body: JSON.stringify({ identifier, password, init_data, account_id }),
     }),
   register: (name: string, mobile: string, telegramUsername: string, password: string, role: 'supplier' | 'reseller', init_data?: string, active_market_users?: number) =>
     req<{ token?: string; pending?: boolean; message?: string; account: WalletAccount }>('/api/auth/register', {

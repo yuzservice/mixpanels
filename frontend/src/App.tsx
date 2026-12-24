@@ -157,6 +157,7 @@ export default function App() {
   }, []);
   const [authRole, setAuthRole] = useState<'reseller' | 'supplier'>('reseller');
   const [tgChooserAccounts, setTgChooserAccounts] = useState<WalletAccount[] | null>(null);
+  const [tgChooserMode, setTgChooserMode] = useState<'telegram' | 'password'>('telegram');
 
   type AppTab = 'supplier_home' | 'reseller_home' | 'marketplace' | 'hosts' | 'panels' | 'users' | 'wallet' | 'apikeys' | 'support' | 'account' | 'admin' | 'quickstart';
   const defaultTabForRole = (role: string): AppTab =>
@@ -454,7 +455,7 @@ export default function App() {
     }
     try {
       const tgInitData = (window as unknown as { Telegram?: { WebApp?: { initData?: string } } }).Telegram?.WebApp?.initData || '';
-      const res: { token?: string; pending?: boolean; message?: string; account: WalletAccount } =
+      const res: { token?: string; pending?: boolean; message?: string; account?: WalletAccount; choose_account?: boolean; accounts?: WalletAccount[] } =
         authMode === 'login'
           ? await api.login(authIdentifier, authPass, tgInitData || undefined)
           : await api.register(
@@ -466,7 +467,12 @@ export default function App() {
               tgInitData || undefined,
               Number(authMarketUsers) || 0,
             );
-      if (authMode === 'register' && authMobile.trim()) {
+      if (res.choose_account && res.accounts?.length) {
+        setTgChooserMode('password');
+        setTgChooserAccounts(res.accounts);
+        return;
+      }
+      if (authMode === 'register' && authMobile.trim() && res.account) {
         try {
           localStorage.setItem(
             `mixpanels_profile_${res.account.id}`,
@@ -476,7 +482,7 @@ export default function App() {
           // ignore
         }
       }
-      if (res.pending || !res.token) {
+      if (res.pending || !res.token || !res.account) {
         setAuthMode('login');
         setAuthPass('');
         notify('ok', res.message || 'درخواست نمایندگی شما ثبت شد و پس از تایید مدیریت فعال می‌شود.');
@@ -1137,6 +1143,7 @@ export default function App() {
                     try {
                       const res = await api.telegramAuth(initData);
                       if (res.choose_account && res.accounts?.length) {
+                        setTgChooserMode('telegram');
                         setTgChooserAccounts(res.accounts);
                         return;
                       }
@@ -1192,9 +1199,11 @@ export default function App() {
                     onClick={async () => {
                       const initData =
                         (window as unknown as { Telegram?: { WebApp?: { initData?: string } } }).Telegram?.WebApp?.initData || '';
-                      if (!initData) return;
                       try {
-                        const res = await api.telegramAuth(initData, acc.id);
+                        const res =
+                          tgChooserMode === 'password'
+                            ? await api.login(authIdentifier, authPass, initData || undefined, acc.id)
+                            : await api.telegramAuth(initData, acc.id);
                         if (res.token && res.account) {
                           setTgChooserAccounts(null);
                           setStoredToken(res.token);
@@ -1225,21 +1234,21 @@ export default function App() {
 
         {/* Left Column: Desktop Brand Showcase */}
         <div className="hidden lg:flex lg:col-span-7 mp-wave-card relative overflow-hidden p-10 xl:p-14 text-white flex-col justify-between">
-          <div className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-cyan-300/20 blur-3xl mp-orb-float" />
-          <div className="pointer-events-none absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-indigo-950/40 blur-3xl" />
+          <div className="pointer-events-none absolute -top-24 -left-24 w-80 h-80 rounded-full bg-cyan-300/15 blur-3xl mp-orb-float" />
+          <div className="pointer-events-none absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-indigo-950/35 blur-3xl" />
 
           {/* Top-Center: Elevated Logo Motion + Brand Display Font */}
           <div className="relative z-10 flex flex-col items-center justify-center text-center pt-4">
             <div className="relative flex items-center justify-center w-40 h-40">
               <div className="absolute inset-0 rounded-full border border-white/25 animate-spin" style={{ animationDuration: '16s' }} />
               <div className="absolute inset-3 rounded-full border-2 border-dashed border-cyan-200/50 animate-spin" style={{ animationDuration: '10s', animationDirection: 'reverse' }} />
-              <div className="absolute inset-6 rounded-full bg-cyan-300/25 blur-2xl animate-pulse" />
+              <div className="absolute inset-6 rounded-full bg-cyan-300/20 blur-2xl animate-pulse" />
               <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-cyan-200 shadow-lg shadow-cyan-300/80 animate-ping" />
-              <div className="relative p-4 rounded-[28px] bg-gradient-to-br from-white/25 to-white/5 backdrop-blur-2xl border border-white/35 shadow-2xl flex items-center justify-center mp-float">
+              <div className="mp-keep-bg relative p-4 rounded-[28px] bg-gradient-to-br from-white/25 to-white/5 backdrop-blur-2xl border border-white/35 shadow-2xl flex items-center justify-center mp-float">
                 <MixPanelsLogo className="w-16 h-16 rounded-2xl" splash />
               </div>
             </div>
-            <div dir="ltr" className="mt-3 text-4xl font-black mp-brand-font bg-gradient-to-b from-white to-cyan-100 bg-clip-text text-transparent drop-shadow-sm">
+            <div dir="ltr" className="mt-3 text-4xl font-black mp-brand-font text-white drop-shadow-sm">
               MixPanels
             </div>
             <div className="mt-1 text-xs font-semibold text-cyan-100/90">بهترین پنل‌های ایران در ساب کاربری شما</div>
@@ -1249,26 +1258,26 @@ export default function App() {
           <div className="relative z-10 max-w-2xl mx-auto text-center space-y-2.5 my-2">
             <div className="text-xl xl:text-2xl font-black text-cyan-100">برای اولین بار در ایران</div>
             <h2 className="text-2xl xl:text-3xl font-black leading-snug text-white">بهترین پنل‌های ایران، یکجا در یک لینک ساب کاربر شما</h2>
-            <p className="text-xs sm:text-sm font-medium text-white/85 pt-1">
+            <p className="text-xs sm:text-sm font-medium text-white/90 pt-1">
               باکیفیت‌ترین و ارزان‌ترین پنل‌های ایران را یکجا ترکیب کن و با یک کلیک تحویل بده.
             </p>
           </div>
 
           {/* Bottom: 3 Clean Animated-Icon Boxes */}
           <div className="relative z-10 max-w-3xl w-full mx-auto grid grid-cols-3 gap-3.5 text-right">
-            <div className="rounded-2xl bg-white/10 backdrop-blur border border-white/15 p-4 flex items-start gap-3">
+            <div className="rounded-2xl bg-slate-950/25 backdrop-blur border border-white/20 p-4 flex items-start gap-3">
               <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 mp-float">
                 <Layers className="w-4 h-4 text-cyan-200" />
               </div>
-              <span className="text-xs font-bold leading-5 text-white/95">بدون نیاز به ساخت اکانت جداگانه و تعویض مداوم پنل</span>
+              <span className="text-xs font-bold leading-5 text-white">بدون نیاز به ساخت اکانت جداگانه و تعویض مداوم پنل</span>
             </div>
-            <div className="rounded-2xl bg-white/10 backdrop-blur border border-white/15 p-4 flex items-start gap-3">
+            <div className="rounded-2xl bg-slate-950/25 backdrop-blur border border-white/20 p-4 flex items-start gap-3">
               <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 mp-float" style={{ animationDelay: '0.4s' }}>
                 <Headphones className="w-4 h-4 text-cyan-200" />
               </div>
-              <span className="text-xs font-bold leading-5 text-white/95">اولین ادعای ما پشتیبانی ماست</span>
+              <span className="text-xs font-bold leading-5 text-white">اولین ادعای ما پشتیبانی ماست</span>
             </div>
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-amber-400/25 via-amber-300/15 to-white/10 backdrop-blur border border-amber-300/45 p-4 space-y-1.5 shadow-lg shadow-amber-500/20 mp-float" style={{ animationDelay: '0.8s' }}>
+            <div className="mp-keep-bg relative overflow-hidden rounded-2xl bg-gradient-to-br from-amber-500/35 via-amber-400/20 to-slate-950/30 backdrop-blur border border-amber-300/50 p-4 space-y-1.5 shadow-lg shadow-amber-500/20 mp-float" style={{ animationDelay: '0.8s' }}>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-base font-black text-amber-200 tabular-nums">۵۰۰,۰۰۰ ت</span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 text-slate-950 px-2 py-0.5 text-[9.5px] font-black">
@@ -1276,7 +1285,7 @@ export default function App() {
                   هدیه
                 </span>
               </div>
-              <div className="text-[11px] text-amber-50/95 leading-5 font-semibold">شارژ هدیه خوش‌آمدگویی برای نمایندگان جدید</div>
+              <div className="text-[11px] text-amber-50 leading-5 font-semibold">شارژ هدیه خوش‌آمدگویی برای نمایندگان جدید</div>
             </div>
           </div>
 

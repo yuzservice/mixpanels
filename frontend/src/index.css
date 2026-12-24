@@ -455,8 +455,8 @@ html.light .bg-slate-800\/80 {
   background-color: #f1f5f9 !important;
 }
 
-html.light .bg-gradient-to-br,
-html.light .bg-gradient-to-l {
+html.light .bg-gradient-to-br:not(.mp-keep-bg),
+html.light .bg-gradient-to-l:not(.mp-keep-bg) {
   background-image: none !important;
   background-color: #ffffff !important;
 }
@@ -486,7 +486,7 @@ html.light .text-slate-500 {
   color: #64748b !important;
 }
 
-html.light .text-white:not(.mp-btn-primary):not(.mp-wave-card):not(.bg-indigo-600):not(.bg-emerald-600):not(.bg-amber-600):not(.bg-rose-600):not([class*="bg-indigo-600"]):not([class*="bg-emerald-600"]):not([class*="bg-amber-600"]):not([class*="bg-rose-600"]) {
+html.light .text-white:not(.mp-btn-primary):not(.mp-wave-card):not(.mp-wave-card *):not(.bg-indigo-600):not(.bg-emerald-600):not(.bg-amber-600):not(.bg-rose-600):not([class*="bg-indigo-600"]):not([class*="bg-emerald-600"]):not([class*="bg-amber-600"]):not([class*="bg-rose-600"]) {
   color: #0f172a !important;
 }
 
