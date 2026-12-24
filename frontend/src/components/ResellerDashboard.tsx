@@ -675,15 +675,6 @@ export default function ResellerDashboard({
             </div>
             <h2 className="text-xs font-extrabold text-slate-900 dark:text-white">ساخت سریع کاربر</h2>
           </div>
-          {onOpenQuickStart && (
-            <button
-              type="button"
-              onClick={onOpenQuickStart}
-              className="rounded-lg bg-indigo-50 border border-indigo-100 px-2.5 py-1 text-[10px] font-bold text-indigo-700 hover:bg-indigo-100 transition shrink-0"
-            >
-              راه‌اندازی سریع
-            </button>
-          )}
         </div>
 
         {panelGroups.length === 0 ? (
