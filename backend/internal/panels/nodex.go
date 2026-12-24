@@ -76,7 +76,7 @@ func (n *NodexAdapter) doJSON(ctx context.Context, method, path string, body any
 			return nil, err
 		}
 	}
-	exec := func() (int, []byte, error) {
+	exec := func(useAPIKey bool) (int, []byte, error) {
 		var r io.Reader
 		if body != nil {
 			b, _ := json.Marshal(body)
@@ -86,7 +86,11 @@ func (n *NodexAdapter) doJSON(ctx context.Context, method, path string, body any
 		if err != nil {
 			return 0, nil, err
 		}
-		req.Header.Set("Authorization", "Bearer "+n.token)
+		if useAPIKey {
+			req.Header.Set("X-API-Key", n.token)
+		} else {
+			req.Header.Set("Authorization", "Bearer "+n.token)
+		}
 		if body != nil {
 			req.Header.Set("Content-Type", "application/json")
 		}
@@ -99,17 +103,26 @@ func (n *NodexAdapter) doJSON(ctx context.Context, method, path string, body any
 		return resp.StatusCode, b, nil
 	}
 
-	status, b, err := exec()
+	useAPIKey := n.username == ""
+	status, b, err := exec(useAPIKey)
 	if err != nil {
 		return nil, err
 	}
-	if status == http.StatusUnauthorized && n.username != "" {
-		if err := n.Authenticate(ctx); err != nil {
-			return nil, err
-		}
-		status, b, err = exec()
-		if err != nil {
-			return nil, err
+	if status == http.StatusUnauthorized {
+		if n.username != "" {
+			if err := n.Authenticate(ctx); err != nil {
+				return nil, err
+			}
+			status, b, err = exec(false)
+			if err != nil {
+				return nil, err
+			}
+		} else {
+			// Fallback to Bearer in case a JWT was pasted into token field
+			status, b, err = exec(false)
+			if err != nil {
+				return nil, err
+			}
 		}
 	}
 	if status >= 400 {
