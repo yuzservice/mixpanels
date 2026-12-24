@@ -73,6 +73,7 @@ export interface SubUser {
   id: string;
   reseller_id: string;
   group_id?: string;
+  panel_group_id?: string | null;
   group_name?: string;
   group_color?: string;
   username: string;
