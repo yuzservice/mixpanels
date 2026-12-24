@@ -342,6 +342,7 @@ sudo docker exec mixpanels-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRE
   - **Desktop PWA Support & Weekly Install Prompt (`manifest.webmanifest`, `sw.js`, `index.html`, `main.tsx`, `PwaInstallPrompt.tsx`, `App.tsx`):** Added Web App Manifest and lightweight Service Worker (network-only for `/api/` & `/sub/`) plus a Desktop-only floating install notification (`PwaInstallPrompt`) with a 7-day dismiss cooldown (`mixpanels_pwa_dismissed_at`).
   - **Desktop Configs & Sub Redesign + Deduplicated Page Headers (`MyHosts.tsx`, `SectionTutorialModal.tsx`):** Removed duplicate `<h2>` page titles on Desktop (`lg:hidden`) inside `SectionHeaderWithTutorial` (aligning the intro strip + tutorial button + action slot into a single sleek horizontal bar on `lg:`) and redesigned `MyHosts.tsx` into a 2-column Desktop workspace (`lg:col-span-4` sticky controls/KPIs/Sub Title/filters + `lg:col-span-8` single-line compact config rows).
   - **Account Settings Brand & Prefix Side-by-Side (`AccountView.tsx`):** Placed `تنظیمات برند و پنل‌ها` and `پیشوند و قالب نام کاربری پنل‌ها` (`UsernameRuleCard`) side-by-side (`lg:grid-cols-12`, 6+6 columns with `items-stretch`) on Desktop so inputs aren't over-stretched across the full width.
+  - **Compact Quick Create Price Preview (`ResellerDashboard.tsx`, `App.tsx`):** Added a compact price preview strip (`حداکثر تعرفه` + expandable per-panel `جزئیات`) inside Quick Create on `ResellerDashboard.tsx` using the selected supplier group's panels.
 
 ---
 

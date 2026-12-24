@@ -1811,6 +1811,7 @@ export default function App() {
             me={me}
             users={users}
             panelGroups={panelGroups}
+            panels={panels}
             panelsCount={panels.length}
             walletLedger={wallet?.ledger}
             onNotify={notify}

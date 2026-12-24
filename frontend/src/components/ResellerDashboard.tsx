@@ -21,13 +21,14 @@ import {
   AlertTriangle,
   Timer,
 } from 'lucide-react';
-import { api, Announcement, PanelGroup, ResellerStats, SubUser, TopupRequest, WalletAccount, WalletLedgerEntry } from '../api/client';
+import { api, Announcement, Panel, PanelGroup, ResellerStats, SubUser, TopupRequest, WalletAccount, WalletLedgerEntry } from '../api/client';
 import { PresetPackage } from '../lib/presets';
 
 interface Props {
   me: WalletAccount;
   users: SubUser[];
   panelGroups: PanelGroup[];
+  panels?: Panel[];
   panelsCount: number;
   walletLedger?: WalletLedgerEntry[];
   onNotify: (type: 'ok' | 'err', msg: string) => void;
@@ -48,6 +49,7 @@ export default function ResellerDashboard({
   me,
   users,
   panelGroups,
+  panels = [],
   panelsCount,
   walletLedger,
   onNotify,
@@ -86,6 +88,7 @@ export default function ResellerDashboard({
   const [qsOnHold, setQsOnHold] = useState<boolean>(true);
   const [qsUsername, setQsUsername] = useState<string>('');
   const [qsCreating, setQsCreating] = useState<boolean>(false);
+  const [showQsPriceDetails, setShowQsPriceDetails] = useState<boolean>(false);
   const [presetPackages, setPresetPackages] = useState<PresetPackage[]>([]);
   const [showAlertCfg, setShowAlertCfg] = useState(false);
   const [alertCfg, setAlertCfg] = useState<{
@@ -776,6 +779,41 @@ export default function ResellerDashboard({
                 className="accent-indigo-600"
               />
             </label>
+
+            {(() => {
+              const activePg = panelGroups.find((pg) => pg.id === (qsGroupId || panelGroups[0]?.id));
+              const selPanels = activePg ? panels.filter((p) => activePg.panel_ids.includes(p.id)) : [];
+              if (selPanels.length === 0) return null;
+              const maxPrice = Math.max(...selPanels.map((p) => p.price_per_gb || 0));
+              return (
+                <div className="rounded-xl border border-indigo-200/80 dark:border-indigo-500/30 bg-indigo-50/70 dark:bg-indigo-500/10 px-3 py-2 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="font-bold text-slate-600 dark:text-slate-300">
+                      حداکثر تعرفه: <strong className="text-indigo-700 dark:text-indigo-300 font-black tabular-nums">{Math.round(maxPrice).toLocaleString('fa-IR')} ت / گیگ</strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowQsPriceDetails((v) => !v)}
+                      className="text-[10.5px] font-extrabold text-indigo-600 dark:text-indigo-300 hover:underline shrink-0"
+                    >
+                      {showQsPriceDetails ? 'بستن' : 'جزئیات'}
+                    </button>
+                  </div>
+                  {showQsPriceDetails && (
+                    <div className="border-t border-indigo-200/60 dark:border-indigo-500/20 pt-1.5 space-y-1">
+                      {selPanels.map((sp) => (
+                        <div key={sp.id} className="flex items-center justify-between text-[10.5px]">
+                          <span className="text-slate-700 dark:text-slate-200 font-semibold truncate">{sp.name}</span>
+                          <span className="text-indigo-600 dark:text-indigo-300 font-extrabold tabular-nums shrink-0">
+                            {Math.round(sp.price_per_gb).toLocaleString('fa-IR')} ت / گیگ
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             <div className="flex items-center gap-2">
               <input
