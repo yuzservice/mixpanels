@@ -663,8 +663,10 @@ export default function ResellerDashboard({
         );
       })()}
 
+      {/* 3 & 4. Desktop Split: Quick Create User + Usage Report */}
+      <div className="grid lg:grid-cols-12 gap-5 items-start">
       {/* 3. Quick Create User Card */}
-      <section className="soft-card mp-stagger rounded-[24px] p-4 space-y-3 border-indigo-100" style={{ animationDelay: '0.13s' }}>
+      <section className="lg:col-span-6 soft-card mp-stagger rounded-[24px] p-4 space-y-3 border-indigo-100" style={{ animationDelay: '0.13s' }}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-sky-500 text-white flex items-center justify-center mp-glow-pulse">
@@ -786,7 +788,7 @@ export default function ResellerDashboard({
       </section>
 
       {/* 4. Usage Report Card */}
-      <section className="soft-card rounded-[24px] p-5 space-y-4">
+      <section className="lg:col-span-6 soft-card rounded-[24px] p-5 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-extrabold text-slate-900">گزارش مصرف</h2>
           <div className="inline-flex items-center rounded-xl bg-slate-100 p-1">
@@ -881,9 +883,12 @@ export default function ResellerDashboard({
           </strong>
         </div>
       </section>
+      </div>
 
+      {/* 5 & 6. Desktop Split: Recent Transactions + My Supplier Groups */}
+      <div className="grid lg:grid-cols-12 gap-5 items-start">
       {/* 5. Segmented Card: Recent Transactions | Topup Requests */}
-      <section className="soft-card mp-stagger rounded-[24px] p-4 space-y-3" style={{ animationDelay: '0.2s' }}>
+      <section className="lg:col-span-6 soft-card mp-stagger rounded-[24px] p-4 space-y-3" style={{ animationDelay: '0.2s' }}>
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">تراکنش‌های اخیر</h2>
           <button
@@ -1002,7 +1007,7 @@ export default function ResellerDashboard({
       </section>
 
       {/* 6. My Supplier Groups Card */}
-      <section className="soft-card rounded-[24px] p-5 space-y-3.5">
+      <section className="lg:col-span-6 soft-card rounded-[24px] p-5 space-y-3.5">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">گروه‌های تامین‌کننده من ({panelGroups.length})</h2>
           <button
@@ -1055,6 +1060,7 @@ export default function ResellerDashboard({
           </div>
         )}
       </section>
+      </div>
 
       {/* Topup Request Modal / Sheet (Full Card-to-Card Form) */}
       {showTopupModal && (

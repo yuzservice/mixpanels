@@ -143,7 +143,7 @@ export default function WalletView({
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div className="mx-auto max-w-2xl lg:max-w-none space-y-4">
       <SectionHeaderWithTutorial
         title="کیف پول و تراکنش‌ها"
         intro="مدیریت موجودی، شارژ کارت‌به‌کارت با کارت‌های چرخشی و دفتر کل مالی ۱۵ دقیقه‌ای."
@@ -167,6 +167,9 @@ export default function WalletView({
         </div>
       )}
 
+      {/* Desktop 2-Column Split: Hero + Topup (Left/Right) & 15m Ledger */}
+      <div className="grid lg:grid-cols-12 gap-5 items-start">
+      <div className="lg:col-span-5 space-y-4">
       {/* Hero Wallet Card */}
       <div className="mp-wave-card mp-stagger relative overflow-hidden rounded-[24px] p-5 text-white space-y-3" style={{ animationDelay: '0.04s' }}>
         <div className="mp-orb-float pointer-events-none absolute -top-8 -left-8 w-28 h-28 rounded-full bg-cyan-300/20 blur-xl" />
@@ -307,9 +310,10 @@ export default function WalletView({
           {submitting ? 'در حال ثبت...' : 'ثبت درخواست شارژ کیف پول'}
         </button>
       </form>
+      </div>
 
       {/* Collapsible 15-Minute Persian Financial Ledger */}
-      <div className="soft-card mp-stagger rounded-[24px] overflow-hidden" style={{ animationDelay: '0.12s' }}>
+      <div className="lg:col-span-7 soft-card mp-stagger rounded-[24px] overflow-hidden" style={{ animationDelay: '0.12s' }}>
         <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Receipt className="h-4 w-4 text-indigo-500" />
@@ -408,6 +412,7 @@ export default function WalletView({
             })}
           </div>
         )}
+      </div>
       </div>
     </div>
   );

@@ -193,7 +193,7 @@ export default function AccountView({ me, panelGroups, onNotify }: Props) {
   };
 
   return (
-    <div className="mx-auto max-w-xl space-y-3.5">
+    <div className="mx-auto max-w-xl lg:max-w-none space-y-4">
       <SectionHeaderWithTutorial
         title="تنظیمات پنل"
         intro="تنظیمات برند و پیشوند پنل، اطلاعات حساب کاربری و بسته‌های آماده."
@@ -366,8 +366,8 @@ export default function AccountView({ me, panelGroups, onNotify }: Props) {
 
       {/* TAB 2: ACCOUNT INFO */}
       {activeTab === 'account' && (
-        <div className="space-y-3.5 mp-stagger">
-          <div className="soft-card rounded-[24px] overflow-hidden">
+        <div className="grid lg:grid-cols-12 gap-5 items-start mp-stagger">
+          <div className="lg:col-span-5 soft-card rounded-[24px] overflow-hidden">
             <div className="p-4 flex items-center gap-3 border-b border-slate-100 dark:border-slate-800">
               <label className="relative flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-2xl border border-indigo-500/30 bg-indigo-500/15 text-lg font-extrabold text-indigo-600 dark:text-indigo-300 overflow-hidden group">
                 {avatarUrl ? (
@@ -429,7 +429,7 @@ export default function AccountView({ me, panelGroups, onNotify }: Props) {
             </div>
           </div>
 
-          <form onSubmit={handleSaveProfile} className="soft-card rounded-[24px] p-4 space-y-3">
+          <form onSubmit={handleSaveProfile} className="lg:col-span-7 soft-card rounded-[24px] p-4 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 flex items-center justify-center">
@@ -515,8 +515,8 @@ export default function AccountView({ me, panelGroups, onNotify }: Props) {
 
       {/* TAB 3: PACKAGES SETTINGS */}
       {activeTab === 'packages' && (
-        <div className="space-y-3.5 mp-stagger">
-          <form onSubmit={handleAddPackage} className="soft-card rounded-[24px] p-4 space-y-3">
+        <div className="grid lg:grid-cols-12 gap-5 items-start mp-stagger">
+          <form onSubmit={handleAddPackage} className="lg:col-span-5 soft-card rounded-[24px] p-4 space-y-3">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
                 <Package className="h-4 w-4 mp-float" />
@@ -587,7 +587,7 @@ export default function AccountView({ me, panelGroups, onNotify }: Props) {
           </form>
 
           {/* Apple-Style Unified Compact Packages List */}
-          <div className="soft-card rounded-[24px] overflow-hidden">
+          <div className="lg:col-span-7 soft-card rounded-[24px] overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800">
               <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">بسته‌های تعریف‌شده شما</h3>
               <span className="rounded-lg bg-indigo-50 dark:bg-indigo-500/20 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:text-indigo-300 tabular-nums">
