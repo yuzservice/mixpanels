@@ -67,6 +67,7 @@ export default function WalletView({
   const [tAmount, setTAmount] = useState('500000');
   const [tRef, setTRef] = useState('');
   const [tReceiptUrl, setTReceiptUrl] = useState('');
+  const [receiptMode, setReceiptMode] = useState<'image' | 'text'>('image');
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [expandedSlot, setExpandedSlot] = useState<number | null>(null);
@@ -119,7 +120,7 @@ export default function WalletView({
   const handleSubmitTopup = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!tRef.trim() && !tReceiptUrl.trim()) {
-      onNotify('err', 'لطفاً کد پیگیری یا تصویر رسید را ثبت کنید');
+      onNotify('err', 'لطفاً تصویر رسید یا متن رسید واریزی را ثبت کنید');
       return;
     }
     setSubmitting(true);
@@ -204,7 +205,7 @@ export default function WalletView({
           </div>
           <div>
             <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">افزایش اعتبار (کارت‌به‌کارت)</h3>
-            <p className="text-[10px] text-slate-400">واریز به کارت چرخشی و ثبت کد پیگیری یا تصویر رسید</p>
+            <p className="text-[10px] text-slate-400">واریز به کارت چرخشی و ثبت تصویر یا متن رسید واریز</p>
           </div>
         </div>
 
@@ -251,57 +252,95 @@ export default function WalletView({
           ))}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <div>
-            <label className="block text-[10.5px] font-semibold text-slate-400 mb-1">مبلغ واریزی (تومان)</label>
-            <input
-              required
-              dir="ltr"
-              type="number"
-              min="10000"
-              value={tAmount}
-              onChange={(e) => setTAmount(e.target.value)}
-              className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs text-left font-bold text-slate-900 dark:text-white tabular-nums"
-            />
-          </div>
-          <div>
-            <label className="block text-[10.5px] font-semibold text-slate-400 mb-1">کد پیگیری / ۴ رقم آخر (متنی)</label>
-            <input
-              dir="ltr"
-              placeholder="Ref / Last 4 digits"
-              value={tRef}
-              onChange={(e) => setTRef(e.target.value)}
-              className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs text-left text-slate-900 dark:text-white"
-            />
-          </div>
+        <div>
+          <label className="block text-[10.5px] font-bold text-slate-500 dark:text-slate-300 mb-1">مبلغ واریزی (تومان)</label>
+          <input
+            required
+            dir="ltr"
+            type="number"
+            min="10000"
+            value={tAmount}
+            onChange={(e) => setTAmount(e.target.value)}
+            className="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-sm text-left font-black text-slate-900 dark:text-white tabular-nums focus:border-indigo-500 focus:outline-none"
+          />
         </div>
 
-        <label className="flex items-center justify-between rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 py-2 text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer hover:border-indigo-400">
-          <span className="flex items-center gap-1.5 font-semibold">
-            <Upload className="h-3.5 w-3.5 text-indigo-500" />
-            {uploading ? 'در حال آپلود رسید...' : tReceiptUrl ? '✅ تصویر رسید پیوست شد (تغییر)' : 'آپلود تصویر رسید (اختیاری)'}
-          </span>
-          <input
-            type="file"
-            accept="image/*"
-            className="hidden"
-            disabled={uploading}
-            onChange={async (e) => {
-              const f = e.target.files?.[0];
-              if (!f) return;
-              setUploading(true);
-              try {
-                const res = await api.uploadTopupReceipt(f);
-                setTReceiptUrl(res.url);
-                onNotify('ok', 'تصویر رسید آپلود شد');
-              } catch (err) {
-                onNotify('err', err instanceof Error ? err.message : 'خطا در آپلود رسید');
-              } finally {
-                setUploading(false);
-              }
-            }}
-          />
-        </label>
+        {/* Mandatory Bold Receipt Upload / Text Box */}
+        <div className="rounded-2xl border border-indigo-200/80 dark:border-indigo-500/30 bg-indigo-50/40 dark:bg-indigo-500/5 p-3 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-black text-slate-900 dark:text-white">
+              رسید واریزی <span className="text-rose-500">*</span>
+            </span>
+            <div className="inline-flex rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-0.5 text-[10.5px]">
+              <button
+                type="button"
+                onClick={() => setReceiptMode('image')}
+                className={`rounded-lg px-2.5 py-1 font-bold transition ${
+                  receiptMode === 'image'
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                }`}
+              >
+                تصویر رسید
+              </button>
+              <button
+                type="button"
+                onClick={() => setReceiptMode('text')}
+                className={`rounded-lg px-2.5 py-1 font-bold transition ${
+                  receiptMode === 'text'
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                }`}
+              >
+                متن رسید
+              </button>
+            </div>
+          </div>
+
+          {receiptMode === 'image' ? (
+            <label className="flex flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-indigo-300 dark:border-indigo-500/40 bg-white dark:bg-slate-950 px-4 py-4 text-center cursor-pointer hover:border-indigo-500 transition">
+              <div className="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
+                <Upload className="h-4 w-4" />
+              </div>
+              <span className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
+                {uploading
+                  ? 'در حال آپلود تصویر رسید...'
+                  : tReceiptUrl
+                    ? 'تصویر رسید پیوست شد (برای تغییر کلیک کنید)'
+                    : 'انتخاب و آپلود تصویر فیش واریزی'}
+              </span>
+              <span className="text-[10px] text-slate-400">فرمت‌های مجاز: JPG, PNG, WebP</span>
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                disabled={uploading}
+                onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  if (!f) return;
+                  setUploading(true);
+                  try {
+                    const res = await api.uploadTopupReceipt(f);
+                    setTReceiptUrl(res.url);
+                    onNotify('ok', 'تصویر رسید با موفقیت آپلود شد');
+                  } catch (err) {
+                    onNotify('err', err instanceof Error ? err.message : 'خطا در آپلود رسید');
+                  } finally {
+                    setUploading(false);
+                  }
+                }}
+              />
+            </label>
+          ) : (
+            <textarea
+              rows={3}
+              value={tRef}
+              onChange={(e) => setTRef(e.target.value)}
+              placeholder="متن پیامک بانکی یا جزئیات رسید واریزی را اینجا بنویسید یا پیست کنید..."
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 p-3 text-xs text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+            />
+          )}
+        </div>
 
         <button
           disabled={submitting}

@@ -70,6 +70,7 @@ export default function ResellerDashboard({
   const [tAmount, setTAmount] = useState('500000');
   const [tRef, setTRef] = useState('');
   const [tReceiptUrl, setTReceiptUrl] = useState('');
+  const [tReceiptMode, setTReceiptMode] = useState<'image' | 'text'>('image');
   const [tUploadingReceipt, setTUploadingReceipt] = useState(false);
   const [rotatingCard, setRotatingCard] = useState<{ card_number: string; owner_name: string; bank_name: string } | null>(null);
 
@@ -184,7 +185,7 @@ export default function ResellerDashboard({
   const handleTopupSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!tRef.trim() && !tReceiptUrl.trim()) {
-      onNotify('err', 'لطفاً کد پیگیری یا تصویر رسید واریز را وارد کنید');
+      onNotify('err', 'لطفاً تصویر رسید یا متن رسید واریزی را وارد کنید');
       return;
     }
     try {
@@ -664,9 +665,9 @@ export default function ResellerDashboard({
       })()}
 
       {/* 3 & 4. Desktop Split: Quick Create User + Usage Report */}
-      <div className="grid lg:grid-cols-12 gap-5 items-start">
+      <div className="grid lg:grid-cols-12 gap-5 items-stretch">
       {/* 3. Quick Create User Card */}
-      <section className="lg:col-span-6 soft-card mp-stagger rounded-[24px] p-4 space-y-3 border-indigo-100" style={{ animationDelay: '0.13s' }}>
+      <section className="lg:col-span-7 soft-card mp-stagger rounded-[24px] p-5 space-y-4 border-indigo-100 flex flex-col justify-between" style={{ animationDelay: '0.13s' }}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-sky-500 text-white flex items-center justify-center mp-glow-pulse">
@@ -788,7 +789,7 @@ export default function ResellerDashboard({
       </section>
 
       {/* 4. Usage Report Card */}
-      <section className="lg:col-span-6 soft-card rounded-[24px] p-5 space-y-4">
+      <section className="lg:col-span-5 soft-card rounded-[24px] p-5 space-y-4 flex flex-col justify-between">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-extrabold text-slate-900">گزارش مصرف</h2>
           <div className="inline-flex items-center rounded-xl bg-slate-100 p-1">
@@ -886,9 +887,9 @@ export default function ResellerDashboard({
       </div>
 
       {/* 5 & 6. Desktop Split: Recent Transactions + My Supplier Groups */}
-      <div className="grid lg:grid-cols-12 gap-5 items-start">
+      <div className="grid lg:grid-cols-12 gap-5 items-stretch">
       {/* 5. Segmented Card: Recent Transactions | Topup Requests */}
-      <section className="lg:col-span-6 soft-card mp-stagger rounded-[24px] p-4 space-y-3" style={{ animationDelay: '0.2s' }}>
+      <section className="lg:col-span-6 soft-card mp-stagger rounded-[24px] p-5 space-y-3 flex flex-col justify-between" style={{ animationDelay: '0.2s' }}>
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">تراکنش‌های اخیر</h2>
           <button
@@ -1007,7 +1008,7 @@ export default function ResellerDashboard({
       </section>
 
       {/* 6. My Supplier Groups Card */}
-      <section className="lg:col-span-6 soft-card rounded-[24px] p-5 space-y-3.5">
+      <section className="lg:col-span-6 soft-card rounded-[24px] p-5 space-y-3.5 flex flex-col justify-between">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">گروه‌های تامین‌کننده من ({panelGroups.length})</h2>
           <button
@@ -1131,42 +1132,74 @@ export default function ResellerDashboard({
               />
             </div>
 
-            <div>
-              <label className="text-[11px] font-medium text-slate-400">کد پیگیری / ۴ رقم آخر کارت (متنی)</label>
-              <input
-                dir="ltr"
-                placeholder="Ref / Last 4 digits"
-                value={tRef}
-                onChange={(e) => setTRef(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-left"
-              />
-            </div>
+            {/* Mandatory Bold Receipt Upload / Text Box */}
+            <div className="rounded-2xl border border-indigo-500/35 bg-indigo-500/10 p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-black text-white">
+                  رسید واریزی <span className="text-rose-400">*</span>
+                </span>
+                <div className="inline-flex rounded-xl bg-slate-950 border border-slate-800 p-0.5 text-[10.5px]">
+                  <button
+                    type="button"
+                    onClick={() => setTReceiptMode('image')}
+                    className={`rounded-lg px-2.5 py-1 font-bold transition ${
+                      tReceiptMode === 'image' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    تصویر رسید
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTReceiptMode('text')}
+                    className={`rounded-lg px-2.5 py-1 font-bold transition ${
+                      tReceiptMode === 'text' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    متن رسید
+                  </button>
+                </div>
+              </div>
 
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-medium text-slate-400 block">آپلود تصویر رسید (اختیاری در صورت وارد کردن کد پیگیری)</label>
-              <label className="flex items-center justify-between rounded-xl border border-dashed border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-slate-300 cursor-pointer hover:border-indigo-500">
-                <span>{tUploadingReceipt ? 'در حال آپلود...' : tReceiptUrl ? '✅ تصویر رسید پیوست شد (تغییر)' : '📷 انتخاب تصویر رسید واریز'}</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  disabled={tUploadingReceipt}
-                  onChange={async (e) => {
-                    const f = e.target.files?.[0];
-                    if (!f) return;
-                    setTUploadingReceipt(true);
-                    try {
-                      const res = await api.uploadTopupReceipt(f);
-                      setTReceiptUrl(res.url);
-                      onNotify('ok', 'تصویر رسید آپلود شد');
-                    } catch (err) {
-                      onNotify('err', err instanceof Error ? err.message : 'خطا در آپلود رسید');
-                    } finally {
-                      setTUploadingReceipt(false);
-                    }
-                  }}
+              {tReceiptMode === 'image' ? (
+                <label className="flex flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-indigo-400/50 bg-slate-950 px-4 py-4 text-center cursor-pointer hover:border-indigo-400 transition">
+                  <span className="text-xs font-extrabold text-slate-100">
+                    {tUploadingReceipt
+                      ? 'در حال آپلود تصویر رسید...'
+                      : tReceiptUrl
+                        ? 'تصویر رسید پیوست شد (برای تغییر کلیک کنید)'
+                        : 'انتخاب و آپلود تصویر فیش واریزی'}
+                  </span>
+                  <span className="text-[10px] text-slate-400">فرمت‌های مجاز: JPG, PNG, WebP</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    disabled={tUploadingReceipt}
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      setTUploadingReceipt(true);
+                      try {
+                        const res = await api.uploadTopupReceipt(f);
+                        setTReceiptUrl(res.url);
+                        onNotify('ok', 'تصویر رسید آپلود شد');
+                      } catch (err) {
+                        onNotify('err', err instanceof Error ? err.message : 'خطا در آپلود رسید');
+                      } finally {
+                        setTUploadingReceipt(false);
+                      }
+                    }}
+                  />
+                </label>
+              ) : (
+                <textarea
+                  rows={3}
+                  value={tRef}
+                  onChange={(e) => setTRef(e.target.value)}
+                  placeholder="متن پیامک بانکی یا جزئیات رسید واریزی را اینجا بنویسید یا پیست کنید..."
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-xs text-white outline-none focus:border-indigo-500"
                 />
-              </label>
+              )}
             </div>
             <button className="mp-btn-primary w-full rounded-2xl py-3 text-xs font-bold text-white">
               ثبت درخواست شارژ
