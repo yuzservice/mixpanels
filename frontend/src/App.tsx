@@ -1067,19 +1067,20 @@ export default function App() {
                 <button
                   type="button"
                   onClick={async () => {
-                    const initData = window.Telegram?.WebApp?.initData || '';
+                    const initData =
+                      (window as unknown as { Telegram?: { WebApp?: { initData?: string } } }).Telegram?.WebApp?.initData || '';
                     if (!initData) {
-                      setAuthErr('برای ورود سریع با تلگرام، مینی‌اپ را از داخل ربات تلگرام باز کنید.');
+                      notify('err', 'برای ورود سریع با تلگرام، مینی‌اپ را از داخل ربات تلگرام باز کنید.');
                       return;
                     }
-                    setAuthErr('');
                     try {
                       const res = await api.telegramAuth(initData);
                       setStoredToken(res.token);
                       setMe(res.account);
-                      loadAll();
+                      setTab(res.account.role === 'supplier' ? 'supplier_home' : res.account.role === 'reseller' ? 'reseller_home' : 'panels');
+                      loadAll(res.account);
                     } catch (err: unknown) {
-                      setAuthErr(err instanceof Error ? err.message : 'حساب فعالی برای تلگرام شما یافت نشد؛ ابتدا درخواست نمایندگی بدهید.');
+                      notify('err', err instanceof Error ? err.message : 'حساب فعالی برای تلگرام شما یافت نشد؛ ابتدا درخواست نمایندگی بدهید.');
                     }
                   }}
                   className="w-full h-10 rounded-2xl border border-sky-500/35 bg-sky-500/10 hover:bg-sky-500/20 text-xs font-extrabold text-sky-600 dark:text-sky-300 flex items-center justify-center gap-2 transition"
