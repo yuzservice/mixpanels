@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -1584,6 +1585,42 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 	}
 
 	allLinks := ApplyHostOverrides(rawItems, overrides, user.Username, dataLeft, daysLeft)
+
+	var infoRaw json.RawMessage
+	if err := s.pool.QueryRow(ctx, `SELECT COALESCE(custom_info_configs, '[]'::jsonb) FROM reseller_settings WHERE account_id = $1`, user.ResellerID).Scan(&infoRaw); err == nil && len(infoRaw) > 0 {
+		var customInfos []struct {
+			Remark    string `json:"remark"`
+			IsEnabled bool   `json:"is_enabled"`
+			Position  string `json:"position"`
+		}
+		if json.Unmarshal(infoRaw, &customInfos) == nil && len(customInfos) > 0 {
+			replacer := strings.NewReplacer(
+				"{USERNAME}", user.Username,
+				"{DATA_LEFT}", dataLeft,
+				"{DAYS_LEFT}", daysLeft,
+			)
+			var topLinks, bottomLinks []string
+			for _, ci := range customInfos {
+				if !ci.IsEnabled || strings.TrimSpace(ci.Remark) == "" {
+					continue
+				}
+				label := replacer.Replace(strings.TrimSpace(ci.Remark))
+				uri := "vless://00000000-0000-0000-0000-000000000000@127.0.0.1:443?encryption=none&security=none&type=tcp#" + url.PathEscape(label)
+				if ci.Position == "bottom" {
+					bottomLinks = append(bottomLinks, uri)
+				} else {
+					topLinks = append(topLinks, uri)
+				}
+			}
+			if len(topLinks) > 0 || len(bottomLinks) > 0 {
+				merged := make([]string, 0, len(topLinks)+len(allLinks)+len(bottomLinks))
+				merged = append(merged, topLinks...)
+				merged = append(merged, allLinks...)
+				merged = append(merged, bottomLinks...)
+				allLinks = merged
+			}
+		}
+	}
 
 	joined := strings.Join(allLinks, "\n")
 	encoded := base64.StdEncoding.EncodeToString([]byte(joined))

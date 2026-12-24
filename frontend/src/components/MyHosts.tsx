@@ -10,6 +10,9 @@ import {
   Layers,
   ChevronDown,
   X,
+  Plus,
+  Trash2,
+  Info,
 } from 'lucide-react';
 import { api, PanelGroup, ResellerHostItem } from '../api/client';
 import { SectionHeaderWithTutorial } from './SectionTutorialModal';
@@ -35,6 +38,9 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
   );
   const [panelFilter, setPanelFilter] = useState<string>('all');
   const [subTitle, setSubTitle] = useState<string>(() => localStorage.getItem('mixpanels_sub_title') || 'MixShop VIP');
+  const [customInfoConfigs, setCustomInfoConfigs] = useState<
+    { id: string; remark: string; is_enabled: boolean; position: 'top' | 'bottom' }[]
+  >([]);
   const [dragPos, setDragPos] = useState<number | null>(null);
   const [dragOverPos, setDragOverPos] = useState<number | null>(null);
 
@@ -62,6 +68,9 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
       .then((rs) => {
         if (rs && typeof rs.sub_title === 'string' && rs.sub_title.trim()) {
           setSubTitle(rs.sub_title);
+        }
+        if (rs && Array.isArray(rs.custom_info_configs)) {
+          setCustomInfoConfigs(rs.custom_info_configs);
         }
       })
       .catch(() => {});
@@ -208,7 +217,11 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
                 localStorage.setItem('mixpanels_sub_title', subTitle.trim());
                 const cur = await api.getResellerSettings().catch(() => null);
                 if (cur) {
-                  await api.saveResellerSettings({ ...cur, sub_title: subTitle.trim() }).catch(() => {});
+                  await api.saveResellerSettings({
+                    ...cur,
+                    sub_title: subTitle.trim(),
+                    custom_info_configs: customInfoConfigs,
+                  }).catch(() => {});
                 }
               } catch {
                 // ignore
@@ -340,6 +353,118 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
             <span>بازنشانی</span>
           </button>
         </div>
+      </div>
+
+      {/* Custom Info & Traffic Configs Card */}
+      <div className="soft-card mp-stagger rounded-[22px] p-3.5 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <Info className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
+            <span className="text-xs font-extrabold text-slate-900 dark:text-white">کانفیگ اطلاعات و حجم</span>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              setCustomInfoConfigs((prev) => [
+                ...prev,
+                {
+                  id: `info_${Date.now()}`,
+                  remark: '👤 {USERNAME} • 📊 {DATA_LEFT} • ⏳ {DAYS_LEFT} روز',
+                  is_enabled: true,
+                  position: 'top',
+                },
+              ])
+            }
+            className="inline-flex items-center gap-1 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 hover:bg-indigo-100 border border-indigo-200/80 dark:border-indigo-500/30 px-2.5 py-1 text-[10.5px] font-extrabold text-indigo-700 dark:text-indigo-300 transition active:scale-95"
+          >
+            <Plus className="h-3 w-3" /> افزودن
+          </button>
+        </div>
+        {customInfoConfigs.length === 0 ? (
+          <p className="text-[10.5px] text-slate-400 leading-relaxed">
+            هنوز کانفیگ اطلاعاتی اضافه نکرده‌اید. با زدن «افزودن» یک خط نمایش نام، حجم و روز باقی‌مانده به ساب مشتریان اضافه می‌شود.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {customInfoConfigs.map((ci, idx) => (
+              <div
+                key={ci.id}
+                className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 p-2.5 space-y-2"
+              >
+                <input
+                  dir="auto"
+                  value={ci.remark}
+                  onChange={(e) =>
+                    setCustomInfoConfigs((prev) =>
+                      prev.map((item, i) => (i === idx ? { ...item, remark: e.target.value } : item)),
+                    )
+                  }
+                  placeholder="مثلاً: 👤 {USERNAME} • 📊 {DATA_LEFT}"
+                  className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
+                />
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <div className="flex items-center gap-1 text-[9.5px]" dir="ltr">
+                    {['{USERNAME}', '{DATA_LEFT}', '{DAYS_LEFT}'].map((v) => (
+                      <button
+                        key={v}
+                        type="button"
+                        onClick={() =>
+                          setCustomInfoConfigs((prev) =>
+                            prev.map((item, i) =>
+                              i === idx ? { ...item, remark: `${item.remark}${item.remark ? ' ' : ''}${v}` } : item,
+                            ),
+                          )
+                        }
+                        className="rounded bg-indigo-50 dark:bg-indigo-500/15 hover:bg-indigo-100 px-1.5 py-0.5 font-mono font-bold text-indigo-700 dark:text-indigo-300"
+                      >
+                        {v}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <select
+                      value={ci.position}
+                      onChange={(e) =>
+                        setCustomInfoConfigs((prev) =>
+                          prev.map((item, i) =>
+                            i === idx ? { ...item, position: e.target.value as 'top' | 'bottom' } : item,
+                          ),
+                        )
+                      }
+                      className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 dark:text-slate-300"
+                    >
+                      <option value="top">بالای لیست</option>
+                      <option value="bottom">پایین لیست</option>
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCustomInfoConfigs((prev) =>
+                          prev.map((item, i) => (i === idx ? { ...item, is_enabled: !item.is_enabled } : item)),
+                        )
+                      }
+                      className={`rounded-lg px-2 py-0.5 text-[10px] font-bold ${
+                        ci.is_enabled
+                          ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-slate-200 dark:bg-slate-800 text-slate-500'
+                      }`}
+                    >
+                      {ci.is_enabled ? 'روشن' : 'خاموش'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCustomInfoConfigs((prev) => prev.filter((_, i) => i !== idx))}
+                      className="p-1 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/15 rounded-lg"
+                      title="حذف"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Supplier Groups Selector */}

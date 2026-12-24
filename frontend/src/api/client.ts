@@ -604,6 +604,7 @@ export const api = {
       default_gb: number;
       default_days: number;
       preset_packages: { id: string; title: string; gb: number; days: number; forCreate: boolean; forRenew: boolean }[];
+      custom_info_configs?: { id: string; remark: string; is_enabled: boolean; position: 'top' | 'bottom' }[];
       mobile: string;
       display_name: string;
     }>('/api/reseller/settings'),
@@ -614,6 +615,7 @@ export const api = {
     default_gb: number;
     default_days: number;
     preset_packages: { id: string; title: string; gb: number; days: number; forCreate: boolean; forRenew: boolean }[];
+    custom_info_configs?: { id: string; remark: string; is_enabled: boolean; position: 'top' | 'bottom' }[];
     mobile: string;
     display_name: string;
   }) => req('/api/reseller/settings', { method: 'PUT', body: JSON.stringify(payload) }),
