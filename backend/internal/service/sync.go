@@ -1356,15 +1356,20 @@ func (s *SyncService) InvalidateResellerSubCache(ctx context.Context, resellerID
 	if s.rdb == nil {
 		return
 	}
-	rows, err := s.pool.Query(ctx, `SELECT sub_token FROM sub_users WHERE reseller_id = $1`, resellerID)
+	rows, err := s.pool.Query(ctx, `SELECT sub_token, COALESCE(panel_group_id::text, '') FROM sub_users WHERE reseller_id = $1`, resellerID)
 	if err != nil {
 		return
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var tok string
-		if rows.Scan(&tok) == nil && tok != "" {
+		var tok, gid string
+		if rows.Scan(&tok, &gid) == nil && tok != "" {
 			_ = s.rdb.Del(ctx, "mixpanels:sub:"+tok).Err()
+			if gid != "" {
+				if rev, rerr := s.rdb.Get(ctx, "mixpanels:group_rev:"+gid).Result(); rerr == nil && rev != "" {
+					_ = s.rdb.Del(ctx, "mixpanels:sub:"+tok+":"+rev).Err()
+				}
+			}
 		}
 	}
 }
@@ -1586,39 +1591,54 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 
 	allLinks := ApplyHostOverrides(rawItems, overrides, user.Username, dataLeft, daysLeft)
 
+	type customInfoEntry struct {
+		Remark    string `json:"remark"`
+		IsEnabled bool   `json:"is_enabled"`
+		Position  string `json:"position"`
+	}
+	var customInfos []customInfoEntry
 	var infoRaw json.RawMessage
 	if err := s.pool.QueryRow(ctx, `SELECT COALESCE(custom_info_configs, '[]'::jsonb) FROM reseller_settings WHERE account_id = $1`, user.ResellerID).Scan(&infoRaw); err == nil && len(infoRaw) > 0 {
-		var customInfos []struct {
-			Remark    string `json:"remark"`
-			IsEnabled bool   `json:"is_enabled"`
-			Position  string `json:"position"`
+		_ = json.Unmarshal(infoRaw, &customInfos)
+	}
+	if len(customInfos) == 0 {
+		var adminInfoRaw json.RawMessage
+		if err := s.pool.QueryRow(ctx, `
+			SELECT COALESCE(rs.custom_info_configs, '[]'::jsonb)
+			FROM reseller_settings rs
+			JOIN accounts a ON a.id = rs.account_id
+			WHERE a.role = 'superadmin'
+			ORDER BY rs.updated_at DESC
+			LIMIT 1
+		`).Scan(&adminInfoRaw); err == nil && len(adminInfoRaw) > 0 {
+			_ = json.Unmarshal(adminInfoRaw, &customInfos)
 		}
-		if json.Unmarshal(infoRaw, &customInfos) == nil && len(customInfos) > 0 {
-			replacer := strings.NewReplacer(
-				"{USERNAME}", user.Username,
-				"{DATA_LEFT}", dataLeft,
-				"{DAYS_LEFT}", daysLeft,
-			)
-			var topLinks, bottomLinks []string
-			for _, ci := range customInfos {
-				if !ci.IsEnabled || strings.TrimSpace(ci.Remark) == "" {
-					continue
-				}
-				label := replacer.Replace(strings.TrimSpace(ci.Remark))
-				uri := "vless://00000000-0000-0000-0000-000000000000@127.0.0.1:443?encryption=none&security=none&type=tcp#" + url.PathEscape(label)
-				if ci.Position == "bottom" {
-					bottomLinks = append(bottomLinks, uri)
-				} else {
-					topLinks = append(topLinks, uri)
-				}
+	}
+	if len(customInfos) > 0 {
+		replacer := strings.NewReplacer(
+			"{USERNAME}", user.Username,
+			"{DATA_LEFT}", dataLeft,
+			"{DAYS_LEFT}", daysLeft,
+		)
+		var topLinks, bottomLinks []string
+		for _, ci := range customInfos {
+			if !ci.IsEnabled || strings.TrimSpace(ci.Remark) == "" {
+				continue
 			}
-			if len(topLinks) > 0 || len(bottomLinks) > 0 {
-				merged := make([]string, 0, len(topLinks)+len(allLinks)+len(bottomLinks))
-				merged = append(merged, topLinks...)
-				merged = append(merged, allLinks...)
-				merged = append(merged, bottomLinks...)
-				allLinks = merged
+			label := replacer.Replace(strings.TrimSpace(ci.Remark))
+			uri := "vless://00000000-0000-0000-0000-000000000000@127.0.0.1:443?encryption=none&security=none&type=tcp#" + url.PathEscape(label)
+			if ci.Position == "bottom" {
+				bottomLinks = append(bottomLinks, uri)
+			} else {
+				topLinks = append(topLinks, uri)
 			}
+		}
+		if len(topLinks) > 0 || len(bottomLinks) > 0 {
+			merged := make([]string, 0, len(topLinks)+len(allLinks)+len(bottomLinks))
+			merged = append(merged, topLinks...)
+			merged = append(merged, allLinks...)
+			merged = append(merged, bottomLinks...)
+			allLinks = merged
 		}
 	}
 

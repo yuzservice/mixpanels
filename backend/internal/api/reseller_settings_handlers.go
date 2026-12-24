@@ -163,6 +163,9 @@ func (h *Handler) SaveResellerSettings(w http.ResponseWriter, r *http.Request) {
 	if strings.TrimSpace(req.DisplayName) != "" {
 		_, _ = h.pool.Exec(r.Context(), `UPDATE accounts SET name = $1 WHERE id = $2`, strings.TrimSpace(req.DisplayName), claims.AccountID)
 	}
+	if h.syncSvc != nil {
+		h.syncSvc.InvalidateResellerSubCache(r.Context(), claims.AccountID)
+	}
 
 	writeJSON(w, http.StatusOK, req)
 }
