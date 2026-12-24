@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowDownLeft,
   ArrowUpRight,
-  ChevronLeft,
-  ChevronRight,
+  ChevronDown,
   Clock,
   Copy,
   CreditCard,
@@ -70,12 +69,12 @@ export default function WalletView({
   const [tReceiptUrl, setTReceiptUrl] = useState('');
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [expandedSlot, setExpandedSlot] = useState<number | null>(null);
   const [rotatingCard, setRotatingCard] = useState<{
     card_number: string;
     owner_name: string;
     bank_name: string;
   } | null>(null);
-  const carouselRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     api.getRotatingPaymentCard()
@@ -83,7 +82,7 @@ export default function WalletView({
       .catch(() => setRotatingCard(null));
   }, []);
 
-  // Group ledger entries into 15-minute carousel buckets
+  // Group ledger entries into 15-minute collapsible rows
   const buckets15m = useMemo(() => {
     const map = new Map<
       number,
@@ -91,8 +90,8 @@ export default function WalletView({
         bucketStart: number;
         totalIn: number;
         totalOut: number;
-        count: number;
         endingBalance: number;
+        items: WalletLedgerEntry[];
       }
     >();
     const entries = wallet.ledger || [];
@@ -105,16 +104,16 @@ export default function WalletView({
           bucketStart: slot,
           totalIn: e.amount > 0 ? e.amount : 0,
           totalOut: e.amount < 0 ? Math.abs(e.amount) : 0,
-          count: 1,
           endingBalance: e.balance_after,
+          items: [e],
         });
       } else {
         if (e.amount > 0) cur.totalIn += e.amount;
         else cur.totalOut += Math.abs(e.amount);
-        cur.count += 1;
+        cur.items.push(e);
       }
     }
-    return Array.from(map.values()).sort((a, b) => b.bucketStart - a.bucketStart).slice(0, 24);
+    return Array.from(map.values()).sort((a, b) => b.bucketStart - a.bucketStart);
   }, [wallet.ledger]);
 
   const handleSubmitTopup = async (e: React.FormEvent) => {
@@ -143,15 +142,11 @@ export default function WalletView({
     }
   };
 
-  const scrollCarousel = (dir: -1 | 1) => {
-    carouselRef.current?.scrollBy({ left: dir * 220, behavior: 'smooth' });
-  };
-
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <SectionHeaderWithTutorial
         title="کیف پول و تراکنش‌ها"
-        intro="مدیریت موجودی، شارژ کارت‌به‌کارت با کارت‌های چرخشی و گزارش ۱۵ دقیقه‌ای دفتر کل مالی."
+        intro="مدیریت موجودی، شارژ کارت‌به‌کارت با کارت‌های چرخشی و دفتر کل مالی ۱۵ دقیقه‌ای."
         sectionKey="wallet"
       />
 
@@ -193,22 +188,20 @@ export default function WalletView({
           </span>
           <span className="inline-flex items-center gap-1 rounded-xl bg-white/15 px-2.5 py-1">
             <Clock className="h-3.5 w-3.5 text-cyan-200" />
-            تجمیع خودکار هر ۱۵ دقیقه
+            تجمیع هر ۱۵ دقیقه
           </span>
         </div>
       </div>
 
       {/* Card-to-Card Top-Up Form */}
       <form onSubmit={handleSubmitTopup} className="soft-card mp-stagger rounded-[24px] p-4 space-y-3" style={{ animationDelay: '0.08s' }}>
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">
-              <CreditCard className="h-4 w-4" />
-            </div>
-            <div>
-              <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">افزایش اعتبار (کارت‌به‌کارت)</h3>
-              <p className="text-[10px] text-slate-400">واریز به کارت چرخشی و ثبت کد پیگیری یا تصویر رسید</p>
-            </div>
+        <div className="flex items-center gap-2">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">
+            <CreditCard className="h-4 w-4" />
+          </div>
+          <div>
+            <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">افزایش اعتبار (کارت‌به‌کارت)</h3>
+            <p className="text-[10px] text-slate-400">واریز به کارت چرخشی و ثبت کد پیگیری یا تصویر رسید</p>
           </div>
         </div>
 
@@ -315,119 +308,101 @@ export default function WalletView({
         </button>
       </form>
 
-      {/* 15-Minute Summary Carousel */}
-      {buckets15m.length > 0 && (
-        <div className="soft-card mp-stagger rounded-[24px] p-4 space-y-2.5" style={{ animationDelay: '0.12s' }}>
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">گزارش‌های تجمیعی ۱۵ دقیقه‌ای</h3>
-              <p className="text-[10px] text-slate-400">خلاصه مالی هر بازه ۱۵ دقیقه به صورت اسلایدی</p>
-            </div>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => scrollCarousel(1)}
-                className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500"
-              >
-                <ChevronRight className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollCarousel(-1)}
-                className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500"
-              >
-                <ChevronLeft className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-
-          <div
-            ref={carouselRef}
-            className="flex gap-2.5 overflow-x-auto snap-x snap-mandatory pb-1 no-scrollbar"
-          >
-            {buckets15m.map((b) => {
-              const startD = new Date(b.bucketStart);
-              const endD = new Date(b.bucketStart + 15 * 60 * 1000);
-              const fmtTime = (d: Date) =>
-                d.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
-              const net = b.totalIn - b.totalOut;
-              return (
-                <div
-                  key={b.bucketStart}
-                  className="snap-start shrink-0 w-48 rounded-2xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 p-3 space-y-1.5"
-                >
-                  <div className="flex items-center justify-between text-[10px] text-slate-400 tabular-nums">
-                    <span className="font-bold text-indigo-600 dark:text-indigo-400">
-                      {fmtTime(startD)} تا {fmtTime(endD)}
-                    </span>
-                    <span>{toFaDigits(b.count)} تراکنش</span>
-                  </div>
-                  <div className={`text-xs font-black tabular-nums ${net >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`}>
-                    {net >= 0 ? '+' : '-'}
-                    {formatToman(Math.abs(net))} تومان
-                  </div>
-                  <div className="text-[9.5px] text-slate-400 tabular-nums flex items-center justify-between border-t border-slate-200/70 dark:border-slate-800 pt-1">
-                    <span>مانده:</span>
-                    <span className="font-bold text-slate-600 dark:text-slate-300">{formatToman(b.endingBalance)} ت</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Full Persian Ledger List */}
-      <div className="soft-card mp-stagger rounded-[24px] overflow-hidden" style={{ animationDelay: '0.16s' }}>
+      {/* Collapsible 15-Minute Persian Financial Ledger */}
+      <div className="soft-card mp-stagger rounded-[24px] overflow-hidden" style={{ animationDelay: '0.12s' }}>
         <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Receipt className="h-4 w-4 text-indigo-500" />
-            <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">دفتر کل مالی (گزارش ۱۵ دقیقه‌ای)</h3>
+            <div>
+              <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">دفتر کل مالی (تجمیع ۱۵ دقیقه‌ای)</h3>
+              <p className="text-[10px] text-slate-400">برای مشاهده ریز تامین‌کننده‌ها روی هر ردیف بزنید</p>
+            </div>
           </div>
           <span className="text-[10.5px] font-bold text-slate-400 tabular-nums">
-            {toFaDigits(wallet.ledger?.length || 0)} ردیف
+            {toFaDigits(buckets15m.length)} بازه
           </span>
         </div>
 
-        {!wallet.ledger || wallet.ledger.length === 0 ? (
+        {buckets15m.length === 0 ? (
           <div className="p-6 text-center text-xs text-slate-400">
             هنوز تراکنشی در دفتر کل مالی ثبت نشده است.
           </div>
         ) : (
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
-            {wallet.ledger.map((entry) => {
-              const isPos = entry.amount >= 0;
+            {buckets15m.map((b) => {
+              const isOpen = expandedSlot === b.bucketStart;
+              const startD = new Date(b.bucketStart);
+              const endD = new Date(b.bucketStart + 15 * 60 * 1000);
+              const fmtTime = (d: Date) =>
+                d.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
+              const fmtDate = startD.toLocaleDateString('fa-IR');
+              const net = b.totalIn - b.totalOut;
+              const isPos = net >= 0;
+
               return (
-                <div
-                  key={entry.id}
-                  className="px-4 py-3 flex items-center justify-between gap-3 bg-[#F8FAFC]/60 dark:bg-slate-950/60"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
-                        isPos
-                          ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-                          : 'bg-rose-500/15 text-rose-500'
-                      }`}
-                    >
-                      {isPos ? <ArrowDownLeft className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}
+                <div key={b.bucketStart} className="bg-[#F8FAFC]/60 dark:bg-slate-950/60">
+                  <button
+                    type="button"
+                    onClick={() => setExpandedSlot(isOpen ? null : b.bucketStart)}
+                    className="w-full px-4 py-3 flex items-center justify-between gap-2 text-right hover:bg-slate-100/70 dark:hover:bg-slate-900/70 transition"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
+                          isPos
+                            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                            : 'bg-rose-500/15 text-rose-500'
+                        }`}
+                      >
+                        {isPos ? <ArrowDownLeft className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[11.5px] font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
+                          بازه {fmtTime(startD)} تا {fmtTime(endD)}
+                        </p>
+                        <p className="text-[10px] text-slate-400 tabular-nums">
+                          {fmtDate} • {toFaDigits(b.items.length)} مورد
+                        </p>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <p className="text-[11.5px] font-bold text-slate-900 dark:text-slate-100 truncate">
-                        {translateLedgerDesc(entry.description, entry.entry_type)}
-                      </p>
-                      <p className="text-[10px] text-slate-400 tabular-nums">
-                        {translateLedgerType(entry.entry_type)} • {new Date(entry.created_at).toLocaleString('fa-IR')}
-                      </p>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <div className="text-left tabular-nums">
+                        <p className={`text-xs font-extrabold ${isPos ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`}>
+                          {isPos ? '+' : '-'}
+                          {formatToman(Math.abs(net))} ت
+                        </p>
+                        <p className="text-[9.5px] text-slate-400">مانده: {formatToman(b.endingBalance)} ت</p>
+                      </div>
+                      <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
                     </div>
-                  </div>
-                  <div className="text-left shrink-0 tabular-nums">
-                    <p className={`text-xs font-extrabold ${isPos ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`}>
-                      {isPos ? '+' : '-'}
-                      {formatToman(Math.abs(entry.amount))} ت
-                    </p>
-                    <p className="text-[9.5px] text-slate-400">مانده: {formatToman(entry.balance_after)} ت</p>
-                  </div>
+                  </button>
+
+                  {isOpen && (
+                    <div className="px-4 pb-3 pt-1 space-y-1.5 border-t border-slate-200/60 dark:border-slate-800/80 bg-white/70 dark:bg-slate-900/50">
+                      {b.items.map((entry) => {
+                        const ePos = entry.amount >= 0;
+                        return (
+                          <div
+                            key={entry.id}
+                            className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/70 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 px-3 py-2 text-[11px]"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-bold text-slate-800 dark:text-slate-200 truncate">
+                                {translateLedgerDesc(entry.description, entry.entry_type)}
+                              </p>
+                              <p className="text-[9.5px] text-slate-400 tabular-nums">
+                                {translateLedgerType(entry.entry_type)} • {new Date(entry.created_at).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })}
+                              </p>
+                            </div>
+                            <span className={`font-extrabold tabular-nums shrink-0 ${ePos ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`}>
+                              {ePos ? '+' : '-'}
+                              {formatToman(Math.abs(entry.amount))} ت
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               );
             })}
