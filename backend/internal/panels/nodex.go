@@ -230,7 +230,7 @@ func (n *NodexAdapter) CreateUser(ctx context.Context, req CreateUserRequest) (*
 		}
 	}
 
-	var rnd [8]byte
+	var rnd [16]byte
 	_, _ = rand.Read(rnd[:])
 	accessKey := hex.EncodeToString(rnd[:])
 

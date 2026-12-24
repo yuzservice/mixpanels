@@ -2,10 +2,12 @@ package service
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net"
 	"net/url"
 	"os"
@@ -38,7 +40,7 @@ func xrayPingAll(ctx context.Context, items []probedItem) ([]CachedConfig, int) 
 	ports := make([]int, len(items))
 
 	for i, it := range items {
-		if it.Outbound == nil {
+		if it.Outbound == nil || it.Config.Address == "" || it.Config.Port <= 0 || DynamicRemarkKey(it.Config.Remark) != "" {
 			continue
 		}
 		port, err := freeLocalPort()
@@ -103,8 +105,11 @@ func xrayPingAll(ctx context.Context, items []probedItem) ([]CachedConfig, int) 
 	runCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 
+	var stderrBuf bytes.Buffer
 	cmd := exec.CommandContext(runCtx, xrayBin, "run", "-c", tmpPath)
+	cmd.Stderr = &stderrBuf
 	if err := cmd.Start(); err != nil {
+		log.Printf("[xray-probe] start failed: %v", err)
 		return nil, -1
 	}
 	defer func() {
@@ -122,13 +127,19 @@ func xrayPingAll(ctx context.Context, items []probedItem) ([]CachedConfig, int) 
 			break
 		}
 	}
-	deadline := time.Now().Add(2 * time.Second)
+	ready := false
+	deadline := time.Now().Add(2500 * time.Millisecond)
 	for firstPort > 0 && time.Now().Before(deadline) {
 		if c, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", firstPort), 100*time.Millisecond); err == nil {
 			_ = c.Close()
+			ready = true
 			break
 		}
 		time.Sleep(50 * time.Millisecond)
+	}
+	if !ready {
+		log.Printf("[xray-probe] xray failed to listen on port %d: %s", firstPort, strings.TrimSpace(stderrBuf.String()))
+		return nil, -1
 	}
 
 	results := make([]CachedConfig, len(items))
@@ -307,9 +318,18 @@ func buildURIOutbound(line string, cfg CachedConfig) map[string]any {
 		if fp := q.Get("fp"); fp != "" {
 			tlsSet["fingerprint"] = fp
 		}
+		if alpn := q.Get("alpn"); alpn != "" {
+			tlsSet["alpn"] = strings.Split(alpn, ",")
+		}
+		if q.Get("allowInsecure") == "1" || strings.EqualFold(q.Get("allowInsecure"), "true") {
+			tlsSet["allowInsecure"] = true
+		}
 		stream["security"] = "tls"
 		stream["tlsSettings"] = tlsSet
 	} else if security == "reality" {
+		if q.Get("pbk") == "" {
+			return nil
+		}
 		stream["security"] = "reality"
 		stream["realitySettings"] = map[string]any{
 			"serverName":  q.Get("sni"),
