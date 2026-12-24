@@ -138,12 +138,17 @@ export default function App() {
   const [authSupplierInfo, setAuthSupplierInfo] = useState('');
   const [authIdentifier, setAuthIdentifier] = useState('');
   const [authPass, setAuthPass] = useState('');
+  const [authPassConfirm, setAuthPassConfirm] = useState('');
+  const [authMarketUsers, setAuthMarketUsers] = useState('');
+  const [tgLockedUsername, setTgLockedUsername] = useState('');
 
   useEffect(() => {
     try {
       const tgUser = (window as unknown as { Telegram?: { WebApp?: { initDataUnsafe?: { user?: { username?: string } } } } }).Telegram?.WebApp?.initDataUnsafe?.user;
       if (tgUser?.username) {
-        setAuthTelegram((prev) => (prev ? prev : `@${tgUser.username}`));
+        setTgLockedUsername(tgUser.username);
+        setAuthTelegram(`@${tgUser.username}`);
+        setAuthName(tgUser.username);
       }
     } catch {
       // ignore
@@ -438,12 +443,28 @@ export default function App() {
       notify('err', 'وارد کردن شماره موبایل معتبر اجباری است (مثلاً 09123456789)');
       return;
     }
+    if (authMode === 'register' && authPass !== authPassConfirm) {
+      notify('err', 'رمز عبور و تکرار رمز عبور یکسان نیستند');
+      return;
+    }
+    if (authMode === 'register' && authMarketUsers.trim() === '') {
+      notify('err', 'لطفاً تعداد کاربران فعال فعلی خود در بازار را وارد کنید');
+      return;
+    }
     try {
       const tgInitData = (window as unknown as { Telegram?: { WebApp?: { initData?: string } } }).Telegram?.WebApp?.initData || '';
       const res: { token?: string; pending?: boolean; message?: string; account: WalletAccount } =
         authMode === 'login'
           ? await api.login(authIdentifier, authPass, tgInitData || undefined)
-          : await api.register(authName, authMobile.trim(), authTelegram.trim(), authPass, authRole, tgInitData || undefined);
+          : await api.register(
+              tgLockedUsername || authName || authTelegram.replace(/^@/, ''),
+              authMobile.trim(),
+              tgLockedUsername ? `@${tgLockedUsername}` : authTelegram.trim(),
+              authPass,
+              authRole,
+              tgInitData || undefined,
+              Number(authMarketUsers) || 0,
+            );
       if (authMode === 'register' && authMobile.trim()) {
         try {
           localStorage.setItem(
@@ -964,40 +985,55 @@ export default function App() {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-2">
                     <div className="relative">
-                      <Sparkles className="pointer-events-none absolute right-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                      <Send className="pointer-events-none absolute right-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
                       <input
                         required
-                        placeholder="نام / برند *"
-                        value={authName}
-                        onChange={(e) => setAuthName(e.target.value)}
-                        className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 pr-8 pl-2.5 text-[11px] focus:border-indigo-500 focus:outline-none"
+                        dir="ltr"
+                        readOnly={Boolean(tgLockedUsername)}
+                        placeholder="نام کاربری / آیدی تلگرام یکتا (username)"
+                        value={tgLockedUsername ? tgLockedUsername : authTelegram}
+                        onChange={(e) => {
+                          if (!tgLockedUsername) {
+                            setAuthTelegram(e.target.value);
+                            setAuthName(e.target.value.replace(/^@/, ''));
+                          }
+                        }}
+                        className={`w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 pr-8 pl-3 text-[11px] text-left focus:outline-none ${
+                          tgLockedUsername
+                            ? 'bg-slate-100 dark:bg-slate-900 text-slate-500 dark:text-slate-300 font-bold cursor-not-allowed'
+                            : 'bg-[#F8FAFC] dark:bg-slate-950 focus:border-indigo-500'
+                        }`}
                       />
                     </div>
+
                     <div className="relative">
                       <Phone className="pointer-events-none absolute right-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
                       <input
                         required
                         dir="ltr"
                         type="tel"
-                        placeholder="0912xxxxxxx"
+                        placeholder="شماره موبایل (0912xxxxxxx) *"
                         value={authMobile}
                         onChange={(e) => setAuthMobile(e.target.value)}
-                        className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 pr-8 pl-2.5 text-[11px] text-left tabular-nums focus:border-indigo-500 focus:outline-none"
+                        className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 pr-8 pl-3 text-[11px] text-left tabular-nums focus:border-indigo-500 focus:outline-none"
                       />
                     </div>
-                  </div>
 
-                  <div className="relative">
-                    <Send className="pointer-events-none absolute right-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
-                    <input
-                      dir="ltr"
-                      placeholder="آیدی تلگرام (@username)"
-                      value={authTelegram}
-                      onChange={(e) => setAuthTelegram(e.target.value)}
-                      className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 pr-8 pl-3 text-[11px] text-left focus:border-indigo-500 focus:outline-none"
-                    />
+                    <div className="relative">
+                      <Users className="pointer-events-none absolute right-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                      <input
+                        required
+                        dir="ltr"
+                        type="number"
+                        min="0"
+                        placeholder="الان تو بازار چندتا کاربر فعال داری؟ *"
+                        value={authMarketUsers}
+                        onChange={(e) => setAuthMarketUsers(e.target.value)}
+                        className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 pr-8 pl-3 text-[11px] text-left tabular-nums focus:border-indigo-500 focus:outline-none"
+                      />
+                    </div>
                   </div>
 
                   {authRole === 'supplier' && (
@@ -1065,6 +1101,21 @@ export default function App() {
                   className="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 pr-9 pl-3 text-xs text-left focus:border-indigo-500 focus:outline-none"
                 />
               </div>
+
+              {authMode === 'register' && (
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute right-3 top-3 h-3.5 w-3.5 text-slate-400" />
+                  <input
+                    required
+                    dir="ltr"
+                    type="password"
+                    placeholder="تکرار رمز عبور"
+                    value={authPassConfirm}
+                    onChange={(e) => setAuthPassConfirm(e.target.value)}
+                    className="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 pr-9 pl-3 text-xs text-left focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+              )}
 
               <button className="mp-btn-primary w-full h-10 rounded-2xl text-xs font-extrabold text-white">
                 {authMode === 'login' ? 'ورود به حساب کاربری' : 'ثبت درخواست نمایندگی'}

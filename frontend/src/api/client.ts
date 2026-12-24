@@ -331,10 +331,10 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ identifier, password, init_data }),
     }),
-  register: (name: string, mobile: string, telegramUsername: string, password: string, role: 'supplier' | 'reseller', init_data?: string) =>
+  register: (name: string, mobile: string, telegramUsername: string, password: string, role: 'supplier' | 'reseller', init_data?: string, active_market_users?: number) =>
     req<{ token?: string; pending?: boolean; message?: string; account: WalletAccount }>('/api/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ name, mobile, telegram_username: telegramUsername, password, role, init_data }),
+      body: JSON.stringify({ name, mobile, telegram_username: telegramUsername, password, role, init_data, active_market_users }),
     }),
   telegramAuth: (init_data: string, account_id?: string) =>
     req<{ token?: string; account?: WalletAccount; choose_account?: boolean; accounts?: WalletAccount[] }>('/api/auth/telegram', {

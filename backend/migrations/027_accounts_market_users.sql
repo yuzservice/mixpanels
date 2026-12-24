@@ -1,0 +1,2 @@
+ALTER TABLE accounts
+    ADD COLUMN IF NOT EXISTS active_market_users INT NOT NULL DEFAULT 0;

@@ -87,12 +87,13 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Name             string `json:"name"`
-		Mobile           string `json:"mobile"`
-		TelegramUsername string `json:"telegram_username"`
-		Password         string `json:"password"`
-		Role             string `json:"role"` // supplier | reseller
-		InitData         string `json:"init_data"`
+		Name              string `json:"name"`
+		Mobile            string `json:"mobile"`
+		TelegramUsername  string `json:"telegram_username"`
+		Password          string `json:"password"`
+		Role              string `json:"role"` // supplier | reseller
+		ActiveMarketUsers int    `json:"active_market_users"`
+		InitData          string `json:"init_data"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || strings.TrimSpace(req.Mobile) == "" || len(req.Password) < 6 {
 		writeError(w, http.StatusBadRequest, "شماره موبایل معتبر و رمز عبور (حداقل ۶ کاراکتر) الزامی است")
@@ -116,6 +117,14 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if cleanTG != "" {
+		var tgExists bool
+		_ = h.pool.QueryRow(r.Context(), `
+			SELECT EXISTS(SELECT 1 FROM accounts WHERE telegram_username <> '' AND LOWER(REPLACE(telegram_username, '@', '')) = LOWER($1))
+		`, cleanTG).Scan(&tgExists)
+		if tgExists {
+			writeError(w, http.StatusBadRequest, "این آیدی تلگرام قبلاً ثبت شده است؛ از بخش ورود وارد شوید")
+			return
+		}
 		req.Name = cleanTG
 	} else if strings.TrimSpace(req.Name) == "" {
 		req.Name = cleanMobile
@@ -132,10 +141,10 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 
 	var acc models.Account
 	err = h.pool.QueryRow(r.Context(), `
-		INSERT INTO accounts (name, mobile, telegram_username, role, password_hash, commission_rate, is_active)
-		VALUES ($1, $2, $3, $4, $5, $6, FALSE)
+		INSERT INTO accounts (name, mobile, telegram_username, role, password_hash, commission_rate, active_market_users, is_active)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, FALSE)
 		RETURNING id, name, COALESCE(email, ''), role, wallet_balance, negative_grace_limit, commission_rate, total_consumed_bytes, quality_score, is_active, created_at
-	`, strings.TrimSpace(req.Name), cleanMobile, cleanTG, req.Role, pwHash, commRate).Scan(
+	`, strings.TrimSpace(req.Name), cleanMobile, cleanTG, req.Role, pwHash, commRate, req.ActiveMarketUsers).Scan(
 		&acc.ID, &acc.Name, &acc.Email, &acc.Role, &acc.WalletBalance,
 		&acc.NegativeGraceLimit, &acc.CommissionRate, &acc.TotalConsumedBytes, &acc.QualityScore, &acc.IsActive, &acc.CreatedAt,
 	)
