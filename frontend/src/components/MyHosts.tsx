@@ -94,10 +94,28 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
     [panelGroups, selectedGroupId],
   );
 
+  const matchesGroupConfigFilter = (pg: PanelGroup | null, panelId: string, originalRemark: string): boolean => {
+    if (!pg || !pg.config_filters) return true;
+    const list = pg.config_filters[panelId];
+    if (!list || list.length === 0) return true;
+    const r = originalRemark.trim();
+    if (!r) return false;
+    if (list.some((x) => x.trim() === r)) return true;
+    // Match 3x-ui per-user remark prefix (e.g. "🇩🇪 المان-userA" vs "🇩🇪 المان-userB")
+    const dash = r.lastIndexOf('-');
+    if (dash > 0 && !/\s/.test(r.slice(dash + 1))) {
+      const pref = r.slice(0, dash + 1);
+      if (list.some((x) => x.trim().startsWith(pref))) return true;
+    }
+    return false;
+  };
+
   const groupScopedHosts = useMemo(() => {
     if (!activeGroup) return hosts;
     const allowed = new Set(activeGroup.panel_ids || []);
-    return hosts.filter((h) => allowed.has(h.panel_id));
+    return hosts.filter(
+      (h) => allowed.has(h.panel_id) && matchesGroupConfigFilter(activeGroup, h.panel_id, h.original_remark),
+    );
   }, [hosts, activeGroup]);
 
   const panelNames = useMemo(() => {
@@ -116,7 +134,10 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
     return hosts
       .map((h, idx) => ({ ...h, _idx: idx }))
       .filter((h) => {
-        if (activeGroup && !(activeGroup.panel_ids || []).includes(h.panel_id)) return false;
+        if (activeGroup) {
+          if (!(activeGroup.panel_ids || []).includes(h.panel_id)) return false;
+          if (!matchesGroupConfigFilter(activeGroup, h.panel_id, h.original_remark)) return false;
+        }
         if (panelFilter !== 'all' && h.panel_id !== panelFilter) return false;
         if (statusFilter === 'on' && !h.is_enabled) return false;
         if (statusFilter === 'off' && h.is_enabled) return false;

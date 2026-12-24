@@ -368,6 +368,7 @@ func DynamicRemarkKey(remark string) string {
 func BuildHiddenConfigMatcher(hiddenList []string) func(string) bool {
 	exact := make(map[string]bool, len(hiddenList))
 	dyn := make(map[string]bool)
+	prefixes := make(map[string]bool)
 	for _, rm := range hiddenList {
 		t := strings.TrimSpace(rm)
 		if t == "" {
@@ -376,6 +377,11 @@ func BuildHiddenConfigMatcher(hiddenList []string) func(string) bool {
 		exact[t] = true
 		if dk := DynamicRemarkKey(t); dk != "" {
 			dyn[dk] = true
+		} else if dash := strings.LastIndex(t, "-"); dash > 0 {
+			suf := t[dash+1:]
+			if len(suf) >= 3 && !strings.ContainsAny(suf, " \t") {
+				prefixes[t[:dash]] = true
+			}
 		}
 	}
 	return func(remark string) bool {
@@ -388,6 +394,12 @@ func BuildHiddenConfigMatcher(hiddenList []string) func(string) bool {
 		}
 		if dk := DynamicRemarkKey(t); dk != "" && dyn[dk] {
 			return true
+		}
+		if dash := strings.LastIndex(t, "-"); dash > 0 {
+			suf := t[dash+1:]
+			if len(suf) >= 3 && !strings.ContainsAny(suf, " \t") && prefixes[t[:dash]] {
+				return true
+			}
 		}
 		return false
 	}
