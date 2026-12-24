@@ -344,6 +344,7 @@ sudo docker exec mixpanels-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRE
   - **Account Settings Brand & Prefix Side-by-Side (`AccountView.tsx`):** Placed `تنظیمات برند و پنل‌ها` and `پیشوند و قالب نام کاربری پنل‌ها` (`UsernameRuleCard`) side-by-side (`lg:grid-cols-12`, 6+6 columns with `items-stretch`) on Desktop so inputs aren't over-stretched across the full width.
   - **Compact Quick Create Price Preview (`ResellerDashboard.tsx`, `App.tsx`):** Added a compact price preview strip (`حداکثر تعرفه` + expandable per-panel `جزئیات`) inside Quick Create on `ResellerDashboard.tsx` using the selected supplier group's panels.
   - **Desktop Wallet Redesign (`WalletView.tsx`):** Implemented the approved Desktop Wallet prototype (`prototype-wallet-desktop.html`) in `WalletView.tsx`: balanced top row (`5` cols Hero Balance Card + `7` cols 3 Financial KPIs: today's usage, total credits, pending topup requests), sticky `5`-col Card-to-Card topup form, and `7`-col unified `گردش حساب و درخواست‌ها` with `دفتر کل` / `درخواست‌های شارژ` tabs, usage/credit filters, summary chips, and pagination.
+  - **Desktop Configs & Sub v3 Layout (`MyHosts.tsx`):** Implemented the approved `prototype-configs-desktop.html` v3 layout: 3 KPI cards across the top, sticky right column (`lg:col-span-4`) with Sub Title + variable chips + Supplier Groups + bulk Enable/Disable buttons, and left column (`lg:col-span-8`) with integrated search/filter header and single-line config rows.
 
 ---
 

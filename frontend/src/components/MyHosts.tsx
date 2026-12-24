@@ -222,172 +222,133 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
         }
       />
 
-      <div className="space-y-3 lg:grid lg:grid-cols-12 lg:gap-5 lg:space-y-0 lg:items-start">
-      <div className="space-y-3 lg:col-span-4 lg:sticky lg:top-20">
-      {/* 3 Compact Summary KPI Cards */}
-      <div className="grid grid-cols-3 gap-2.5 mp-stagger">
-        <div className="rounded-2xl p-3 bg-gradient-to-br from-emerald-50/90 to-white dark:from-emerald-950/50 dark:to-slate-900 border border-emerald-100/90 dark:border-emerald-500/30 shadow-xs flex flex-col justify-between space-y-2 hover:-translate-y-0.5 transition">
-          <div className="flex items-center justify-between">
-            <div className="w-8 h-8 rounded-xl bg-emerald-100/80 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 flex items-center justify-center">
-              <Zap className="h-4 w-4 mp-float" />
+      {/* TOP ROW: 3 Compact Summary KPI Cards */}
+      <div className="grid grid-cols-3 gap-2.5 lg:gap-4 mp-stagger">
+        <div className="rounded-2xl p-3 lg:p-4 bg-gradient-to-br from-emerald-50/90 to-white dark:from-emerald-950/50 dark:to-slate-900 border border-emerald-100/90 dark:border-emerald-500/30 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-2 hover:-translate-y-0.5 transition">
+          <div className="flex items-center justify-between lg:order-2">
+            <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl lg:rounded-2xl bg-emerald-100/80 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 flex items-center justify-center">
+              <Zap className="h-4 w-4 lg:h-5 lg:w-5 mp-float" />
             </div>
-            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse lg:hidden" />
           </div>
-          <div>
-            <div className="text-base font-extrabold text-emerald-700 dark:text-emerald-300 leading-none tabular-nums">
+          <div className="lg:order-1">
+            <div className="text-[10px] lg:text-[11px] font-semibold text-emerald-600/80 dark:text-emerald-300/80">لینک‌های روشن</div>
+            <div className="text-base lg:text-xl font-black text-emerald-700 dark:text-emerald-300 leading-none tabular-nums mt-1">
               {toFaDigits(enabledCount)} / {toFaDigits(groupScopedHosts.length)}
             </div>
-            <div className="text-[10px] font-semibold text-emerald-600/80 dark:text-emerald-300/80 mt-1">لینک‌های روشن</div>
           </div>
         </div>
 
-        <div className="rounded-2xl p-3 bg-gradient-to-br from-indigo-50/90 to-white dark:from-indigo-950/50 dark:to-slate-900 border border-indigo-100/90 dark:border-indigo-500/30 shadow-xs flex flex-col justify-between space-y-2 hover:-translate-y-0.5 transition">
-          <div className="flex items-center justify-between">
-            <div className="w-8 h-8 rounded-xl bg-indigo-100/80 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
-              <Tag className="h-4 w-4 mp-float" />
+        <div className="rounded-2xl p-3 lg:p-4 bg-gradient-to-br from-indigo-50/90 to-white dark:from-indigo-950/50 dark:to-slate-900 border border-indigo-100/90 dark:border-indigo-500/30 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-2 hover:-translate-y-0.5 transition">
+          <div className="flex items-center justify-between lg:order-2 shrink-0">
+            <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl lg:rounded-2xl bg-indigo-100/80 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
+              <Tag className="h-4 w-4 lg:h-5 lg:w-5 mp-float" />
             </div>
-            <span className="text-[9px] font-bold text-indigo-400">Title</span>
+            <span className="text-[9px] font-bold text-indigo-400 lg:hidden">Title</span>
           </div>
-          <div>
-            <div className="text-xs font-extrabold text-indigo-700 dark:text-indigo-300 leading-tight truncate">
+          <div className="min-w-0 lg:order-1">
+            <div className="text-[10px] lg:text-[11px] font-semibold text-indigo-600/80 dark:text-indigo-300/80">عنوان ساب فعلی</div>
+            <div className="text-xs lg:text-sm font-black text-indigo-700 dark:text-indigo-300 leading-tight truncate mt-1">
               {subTitle.trim() || '—'}
             </div>
-            <div className="text-[10px] font-semibold text-indigo-600/80 dark:text-indigo-300/80 mt-1">عنوان ساب</div>
           </div>
         </div>
 
-        <div className="rounded-2xl p-3 bg-gradient-to-br from-slate-50 to-white dark:from-slate-800/80 dark:to-slate-900 border border-slate-200/80 dark:border-slate-700/70 shadow-xs flex flex-col justify-between space-y-2 hover:-translate-y-0.5 transition">
-          <div className="flex items-center justify-between">
-            <div className="w-8 h-8 rounded-xl bg-slate-900 dark:bg-indigo-500/20 text-white dark:text-indigo-300 flex items-center justify-center">
-              <Layers className="h-4 w-4 mp-float" />
+        <div className="rounded-2xl p-3 lg:p-4 bg-gradient-to-br from-slate-50 to-white dark:from-slate-800/80 dark:to-slate-900 border border-slate-200/80 dark:border-slate-700/70 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-2 hover:-translate-y-0.5 transition">
+          <div className="flex items-center justify-between lg:order-2 shrink-0">
+            <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl lg:rounded-2xl bg-slate-900 dark:bg-indigo-500/20 text-white dark:text-indigo-300 flex items-center justify-center">
+              <Layers className="h-4 w-4 lg:h-5 lg:w-5 mp-float" />
             </div>
-            <span className="text-[9px] font-bold text-slate-400 tabular-nums">
+            <span className="text-[9px] font-bold text-slate-400 tabular-nums lg:hidden">
               {toFaDigits(panelNames.length)} پنل
             </span>
           </div>
-          <div>
-            <div className="text-xs font-extrabold text-slate-800 dark:text-slate-100 leading-tight truncate">
-              {activeGroup ? activeGroup.name : 'همه پنل‌ها'}
+          <div className="min-w-0 lg:order-1">
+            <div className="text-[10px] lg:text-[11px] font-semibold text-slate-500 dark:text-slate-400">گروه فعال</div>
+            <div className="text-xs lg:text-sm font-black text-slate-800 dark:text-slate-100 leading-tight truncate mt-1">
+              {activeGroup ? activeGroup.name : 'همه پنل‌ها'}{' '}
+              <span className="hidden lg:inline text-xs font-bold text-slate-400 tabular-nums">
+                ({toFaDigits(panelNames.length)} پنل)
+              </span>
             </div>
-            <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-1">گروه فعال</div>
           </div>
         </div>
       </div>
 
+      <div className="space-y-3 lg:grid lg:grid-cols-12 lg:gap-5 lg:space-y-0 lg:items-start">
+      {/* RIGHT COLUMN (4 cols, sticky): Sub Title + Groups + Bulk Actions */}
+      <div className="space-y-3 lg:col-span-4 lg:sticky lg:top-20">
       {/* Compact Sub Title + Variable Chips + Refresh/Reset */}
-      <div className="soft-card mp-stagger rounded-[22px] p-3 space-y-2.5">
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 shrink-0">عنوان ساب:</span>
-          <input
-            type="text"
-            value={subTitle}
-            onChange={(e) => {
-              setSubTitle(e.target.value);
-              try {
-                localStorage.setItem('mixpanels_sub_title', e.target.value);
-              } catch {
-                // ignore
-              }
-            }}
-            placeholder="نام نمایشی در اپلیکیشن مشتری"
-            className="flex-1 min-w-0 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
-          />
+      <div className="soft-card mp-stagger rounded-[22px] p-3.5 space-y-2.5">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-extrabold text-slate-900 dark:text-white">عنوان ساب مشتریان</span>
+          <span className="text-[10px] font-bold text-indigo-500">نمایش در کلاینت</span>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-100 dark:border-slate-800">
-          <div className="flex items-center gap-1 text-[10px]" dir="ltr">
-            <button
-              type="button"
-              onClick={() => copyVar('{USERNAME}')}
-              className="rounded-lg bg-sky-50 dark:bg-sky-500/15 hover:bg-sky-100 border border-sky-200/70 dark:border-sky-500/30 px-1.5 py-0.5 font-mono font-bold text-sky-700 dark:text-sky-300 transition"
-            >
-              {'{USERNAME}'}
-            </button>
-            <button
-              type="button"
-              onClick={() => copyVar('{DATA_LEFT}')}
-              className="rounded-lg bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 border border-emerald-200/70 dark:border-emerald-500/30 px-1.5 py-0.5 font-mono font-bold text-emerald-700 dark:text-emerald-300 transition"
-            >
-              {'{DATA_LEFT}'}
-            </button>
-            <button
-              type="button"
-              onClick={() => copyVar('{DAYS_LEFT}')}
-              className="rounded-lg bg-amber-50 dark:bg-amber-500/15 hover:bg-amber-100 border border-amber-200/70 dark:border-amber-500/30 px-1.5 py-0.5 font-mono font-bold text-amber-700 dark:text-amber-300 transition"
-            >
-              {'{DAYS_LEFT}'}
-            </button>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              disabled={refreshing}
-              onClick={handleRefreshConfigs}
-              className="inline-flex items-center gap-1 rounded-xl bg-sky-50 dark:bg-sky-500/15 hover:bg-sky-100 border border-sky-200/80 dark:border-sky-500/30 px-2.5 py-1 text-[10.5px] font-bold text-sky-700 dark:text-sky-300 transition active:scale-95 disabled:opacity-50"
-            >
-              <RefreshCw className={`h-3 w-3 ${refreshing ? 'animate-spin' : ''}`} />
-              <span>{refreshing ? '...' : 'بروزرسانی'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleReset}
-              className="inline-flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 px-2.5 py-1 text-[10.5px] font-bold text-slate-600 dark:text-slate-300 transition active:scale-95"
-            >
-              <RotateCcw className="h-3 w-3" />
-              <span>بازنشانی</span>
-            </button>
-          </div>
+        <input
+          type="text"
+          value={subTitle}
+          onChange={(e) => {
+            setSubTitle(e.target.value);
+            try {
+              localStorage.setItem('mixpanels_sub_title', e.target.value);
+            } catch {
+              // ignore
+            }
+          }}
+          placeholder="نام نمایشی در اپلیکیشن مشتری"
+          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
+        />
+        <div className="flex flex-wrap items-center gap-1 text-[10px]" dir="ltr">
+          <button
+            type="button"
+            onClick={() => copyVar('{USERNAME}')}
+            className="rounded-lg bg-sky-50 dark:bg-sky-500/15 hover:bg-sky-100 border border-sky-200/70 dark:border-sky-500/30 px-2 py-0.5 font-mono font-bold text-sky-700 dark:text-sky-300 transition"
+          >
+            {'{USERNAME}'}
+          </button>
+          <button
+            type="button"
+            onClick={() => copyVar('{DATA_LEFT}')}
+            className="rounded-lg bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 border border-emerald-200/70 dark:border-emerald-500/30 px-2 py-0.5 font-mono font-bold text-emerald-700 dark:text-emerald-300 transition"
+          >
+            {'{DATA_LEFT}'}
+          </button>
+          <button
+            type="button"
+            onClick={() => copyVar('{DAYS_LEFT}')}
+            className="rounded-lg bg-amber-50 dark:bg-amber-500/15 hover:bg-amber-100 border border-amber-200/70 dark:border-amber-500/30 px-2 py-0.5 font-mono font-bold text-amber-700 dark:text-amber-300 transition"
+          >
+            {'{DAYS_LEFT}'}
+          </button>
+        </div>
+        <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <button
+            type="button"
+            disabled={refreshing}
+            onClick={handleRefreshConfigs}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-sky-50 dark:bg-sky-500/15 hover:bg-sky-100 border border-sky-200/80 dark:border-sky-500/30 py-2 text-[11px] font-bold text-sky-700 dark:text-sky-300 transition active:scale-95 disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+            <span>{refreshing ? '...' : 'بروزرسانی کانفیگ‌ها'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleReset}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 py-2 text-[11px] font-bold text-slate-600 dark:text-slate-300 transition active:scale-95"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span>بازنشانی</span>
+          </button>
         </div>
       </div>
 
-      {/* Pro Search + Status & Panel Filter + Group Pills */}
-      <div className="soft-card mp-stagger rounded-[22px] p-2.5 space-y-2">
-        <div className="flex items-center gap-1.5">
-          <div className="relative flex-1 min-w-0">
-            <Search className="pointer-events-none absolute right-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
-            <input
-              placeholder="جستجوی کانفیگ یا پنل..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full rounded-xl border border-slate-200/80 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 py-1.5 pr-8 pl-7 text-xs focus:border-indigo-500 focus:outline-none"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                className="absolute left-2 top-1.5 text-slate-400 hover:text-slate-600 p-0.5"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-          <div className="relative shrink-0">
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as 'all' | 'on' | 'off')}
-              className="appearance-none h-8 rounded-xl border border-indigo-200/80 dark:border-slate-700 bg-indigo-50/70 dark:bg-slate-900 pr-2.5 pl-6 text-[11px] font-bold text-indigo-700 dark:text-slate-200 focus:border-indigo-500 focus:outline-none cursor-pointer"
-            >
-              <option value="all">همه</option>
-              <option value="on">روشن</option>
-              <option value="off">خاموش</option>
-            </select>
-            <ChevronDown className="pointer-events-none absolute left-1.5 top-2.5 h-3.5 w-3.5 text-indigo-500 dark:text-slate-400" />
-          </div>
-          <div className="relative shrink-0">
-            <select
-              value={panelFilter}
-              onChange={(e) => setPanelFilter(e.target.value)}
-              className="appearance-none h-8 max-w-[125px] rounded-xl border border-indigo-200/80 dark:border-slate-700 bg-indigo-50/70 dark:bg-slate-900 pr-2.5 pl-6 text-[11px] font-bold text-indigo-700 dark:text-slate-200 focus:border-indigo-500 focus:outline-none truncate cursor-pointer"
-            >
-              <option value="all">همه پنل‌ها</option>
-              {panelNames.map(([id, name]) => (
-                <option key={id} value={id}>{name}</option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute left-1.5 top-2.5 h-3.5 w-3.5 text-indigo-500 dark:text-slate-400" />
-          </div>
+      {/* Supplier Groups Selector */}
+      <div className="soft-card mp-stagger rounded-[22px] p-3.5 space-y-2.5">
+        <div className="flex items-center justify-between">
+          <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">گروه‌های تامین‌کننده</h3>
+          <span className="text-[10.5px] font-bold text-slate-400 tabular-nums">{toFaDigits(panelGroups.length)} گروه</span>
         </div>
-
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:flex-col lg:items-stretch lg:overflow-visible lg:pb-0 lg:gap-2">
           {panelGroups.map((pg) => {
             const active = selectedGroupId === pg.id;
             return (
@@ -398,15 +359,19 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
                   setSelectedGroupId(pg.id);
                   setPanelFilter('all');
                 }}
-                className={`shrink-0 inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[11px] font-bold transition active:scale-95 ${
+                className={`shrink-0 inline-flex lg:w-full items-center justify-between gap-2 rounded-xl lg:rounded-2xl px-3 py-1.5 lg:py-2.5 text-[11px] lg:text-xs font-bold transition active:scale-95 ${
                   active
                     ? 'mp-btn-primary text-white shadow-xs'
                     : 'bg-[#F8FAFC] dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100'
                 }`}
               >
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: active ? '#fff' : pg.color }} />
-                <span>{pg.name}</span>
-                <span className="opacity-75 tabular-nums">({toFaDigits(pg.panel_ids.length)})</span>
+                <span className="flex items-center gap-2 min-w-0">
+                  <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: active ? '#fff' : pg.color }} />
+                  <span className="truncate">{pg.name}</span>
+                </span>
+                <span className="opacity-80 tabular-nums shrink-0 text-[10.5px]">
+                  {toFaDigits(pg.panel_ids.length)} پنل
+                </span>
               </button>
             );
           })}
@@ -416,26 +381,102 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
               setSelectedGroupId('all');
               setPanelFilter('all');
             }}
-            className={`shrink-0 rounded-xl px-2.5 py-1 text-[11px] font-bold transition active:scale-95 ${
+            className={`shrink-0 inline-flex lg:w-full items-center justify-between gap-2 rounded-xl lg:rounded-2xl px-3 py-1.5 lg:py-2.5 text-[11px] lg:text-xs font-bold transition active:scale-95 ${
               selectedGroupId === 'all'
                 ? 'mp-btn-primary text-white shadow-xs'
                 : 'bg-[#F8FAFC] dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100'
             }`}
           >
-            همه ({toFaDigits(hosts.length)})
+            <span>همه پنل‌ها</span>
+            <span className="opacity-80 tabular-nums text-[10.5px]">{toFaDigits(hosts.length)} کانفیگ</span>
           </button>
         </div>
       </div>
+
+      {/* Bulk Quick Actions (Desktop) */}
+      {filtered.length > 0 && (
+        <div className="hidden lg:block soft-card mp-stagger rounded-[22px] p-3.5 space-y-2.5">
+          <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">عملیات سریع روی لیست</h3>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const idxSet = new Set(filtered.map((f) => f._idx));
+                setHosts((prev) => prev.map((item, idx) => (idxSet.has(idx) ? { ...item, is_enabled: true } : item)));
+              }}
+              className="rounded-xl bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 border border-emerald-200/80 dark:border-emerald-500/30 py-2 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 transition"
+            >
+              روشن کردن همه
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const idxSet = new Set(filtered.map((f) => f._idx));
+                setHosts((prev) => prev.map((item, idx) => (idxSet.has(idx) ? { ...item, is_enabled: false } : item)));
+              }}
+              className="rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 py-2 text-[11px] font-bold text-slate-600 dark:text-slate-300 transition"
+            >
+              خاموش کردن همه
+            </button>
+          </div>
+        </div>
+      )}
       </div>
 
-      {/* Apple-Style Unified Compact Configs List */}
-      <div className="lg:col-span-8">
+      {/* LEFT COLUMN (8 cols): Integrated Filter Header + Configs List */}
+      <div className="lg:col-span-8 soft-card mp-stagger rounded-[24px] overflow-hidden">
+        <div className="p-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/40 flex flex-wrap items-center gap-2">
+          <div className="relative flex-1 min-w-[180px]">
+            <Search className="pointer-events-none absolute right-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+            <input
+              placeholder="جستجوی کانفیگ یا پنل..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full h-8.5 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-900 py-1.5 pr-8 pl-7 text-xs focus:border-indigo-500 focus:outline-none"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                className="absolute left-2 top-2 text-slate-400 hover:text-slate-600 p-0.5"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+          <div className="relative shrink-0">
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as 'all' | 'on' | 'off')}
+              className="appearance-none h-8.5 rounded-xl border border-indigo-200/80 dark:border-slate-700 bg-white dark:bg-slate-900 pr-2.5 pl-6 text-[11px] font-bold text-indigo-700 dark:text-slate-200 focus:border-indigo-500 focus:outline-none cursor-pointer"
+            >
+              <option value="all">همه وضعیت‌ها</option>
+              <option value="on">فقط روشن</option>
+              <option value="off">فقط خاموش</option>
+            </select>
+            <ChevronDown className="pointer-events-none absolute left-1.5 top-2.5 h-3.5 w-3.5 text-indigo-500 dark:text-slate-400" />
+          </div>
+          <div className="relative shrink-0">
+            <select
+              value={panelFilter}
+              onChange={(e) => setPanelFilter(e.target.value)}
+              className="appearance-none h-8.5 max-w-[140px] rounded-xl border border-indigo-200/80 dark:border-slate-700 bg-white dark:bg-slate-900 pr-2.5 pl-6 text-[11px] font-bold text-indigo-700 dark:text-slate-200 focus:border-indigo-500 focus:outline-none truncate cursor-pointer"
+            >
+              <option value="all">همه پنل‌ها</option>
+              {panelNames.map(([id, name]) => (
+                <option key={id} value={id}>{name}</option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute left-1.5 top-2.5 h-3.5 w-3.5 text-indigo-500 dark:text-slate-400" />
+          </div>
+        </div>
+
       {loading ? (
-        <div className="soft-card rounded-2xl p-8 text-center text-xs text-slate-400">
+        <div className="p-8 text-center text-xs text-slate-400">
           در حال دریافت لیست کانفیگ‌ها...
         </div>
       ) : filtered.length === 0 ? (
-        <div className="soft-card space-y-3 rounded-2xl p-8 text-center text-xs text-slate-400">
+        <div className="space-y-3 p-8 text-center text-xs text-slate-400">
           <p>کانفیگی مطابق فیلتر یا گروه انتخابی یافت نشد.</p>
           <button
             type="button"
@@ -448,7 +489,7 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
           </button>
         </div>
       ) : (
-        <div className="soft-card mp-stagger rounded-[24px] overflow-hidden divide-y divide-slate-100 dark:divide-slate-800">
+        <div className="divide-y divide-slate-100 dark:divide-slate-800">
           {filtered.map((h, fPos) => (
             <div
               key={`${h.panel_id}|${h.original_remark}|${h._idx}`}
