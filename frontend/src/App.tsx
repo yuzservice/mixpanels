@@ -1849,7 +1849,7 @@ export default function App() {
                 </div>
               ) : (
                 <>
-                  <div className="soft-card mp-stagger rounded-[24px] overflow-hidden divide-y divide-slate-100 dark:divide-slate-800">
+                  <div className="mp-stagger rounded-[24px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden divide-y divide-slate-200/80 dark:divide-slate-800">
                     {filteredUsers.slice(0, visibleUsersLimit).map((u) => {
                       const pct = u.data_limit_bytes > 0 ? Math.min(100, (u.used_bytes / u.data_limit_bytes) * 100) : 0;
                       const remainBytes = u.data_limit_bytes > 0 ? Math.max(0, u.data_limit_bytes - u.used_bytes) : 0;
