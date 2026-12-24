@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"sort"
-	"strings"
 
 	"github.com/yuzservice/mixpanels/backend/internal/auth"
 	"github.com/yuzservice/mixpanels/backend/internal/service"
