@@ -455,6 +455,20 @@ func FilterRawLinksByConfigFilters(items []PanelLinkItem, filters map[string][]s
 	return out
 }
 
+// ResolveResellerProfitRate resolves the effective markup rate for a panel in priority order:
+// 1) specific panel override ("panel:<id>"), 2) panel type override ("type:<panel_type>"), 3) group baseRate.
+func ResolveResellerProfitRate(baseRate float64, overrides map[string]float64, panelID, panelType string) float64 {
+	if len(overrides) > 0 {
+		if v, ok := overrides["panel:"+panelID]; ok && v >= 0 {
+			return v
+		}
+		if v, ok := overrides["type:"+panelType]; ok && v >= 0 {
+			return v
+		}
+	}
+	return baseRate
+}
+
 func ApplyHostOverrides(items []PanelLinkItem, overrides map[string]HostOverride, username, dataLeft, daysLeft string) []string {
 	// Build secondary lookup for dynamic info lines per panel (applies both enabled/disabled and sort_order)
 	dynamicByKey := make(map[string]HostOverride)

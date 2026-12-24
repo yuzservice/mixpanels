@@ -276,6 +276,7 @@ export default function App() {
   const [uDays, setUDays] = useState('30');
   const [uOnHold, setUOnHold] = useState(true);
   const [uNote, setUNote] = useState('');
+  const [showCreatePriceDetails, setShowCreatePriceDetails] = useState(false);
   const [selectedPanelIds, setSelectedPanelIds] = useState<string[]>([]);
   const [inboundOverrides, setInboundOverrides] = useState<Record<string, number>>({});
 
@@ -2878,6 +2879,46 @@ export default function App() {
                         className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none"
                       />
                     </div>
+
+                    {/* Separate Price Breakdown Box for Resellers */}
+                    {me.role === 'reseller' && selectedPanelIds.length > 0 && (() => {
+                      const selPanels = panels.filter((p) => selectedPanelIds.includes(p.id));
+                      const maxPrice = selPanels.length > 0 ? Math.max(...selPanels.map((p) => p.price_per_gb || 0)) : 0;
+                      return (
+                        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-950/20 p-3 space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <div>
+                              <div className="text-[10.5px] font-bold text-slate-300">حداکثر تعرفه هر گیگابایت برای شما</div>
+                              <div className="text-sm font-black text-emerald-400 tabular-nums mt-0.5">
+                                {Math.round(maxPrice).toLocaleString('fa-IR')} <span className="text-[10.5px] font-semibold">تومان / گیگ</span>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setShowCreatePriceDetails((v) => !v)}
+                              className="shrink-0 rounded-xl border border-emerald-500/35 bg-emerald-500/15 px-3 py-1.5 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/25 transition"
+                            >
+                              {showCreatePriceDetails ? 'بستن جزئیات' : 'جزئیات قیمت'}
+                            </button>
+                          </div>
+                          <p className="text-[10px] text-slate-400">
+                            هزینه نهایی بر اساس مصرف واقعی کاربر از هر تامین‌کننده محاسبه می‌شود؛ برای مشاهده قیمت دقیق هر پنل روی «جزئیات قیمت» بزنید.
+                          </p>
+                          {showCreatePriceDetails && (
+                            <div className="border-t border-emerald-500/20 pt-2 space-y-1.5">
+                              {selPanels.map((sp) => (
+                                <div key={sp.id} className="flex items-center justify-between text-[11px]">
+                                  <span className="text-slate-200 font-semibold truncate">{sp.name}</span>
+                                  <span className="text-emerald-300 font-extrabold tabular-nums shrink-0">
+                                    {Math.round(sp.price_per_gb).toLocaleString('fa-IR')} ت / گیگ
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   <button type="submit" className="mp-btn-primary w-full rounded-2xl py-3 text-xs font-bold text-white shrink-0">

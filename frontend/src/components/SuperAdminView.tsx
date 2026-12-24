@@ -478,7 +478,7 @@ export default function SuperAdminView({
       {/* ==================== SUBTAB 2: RESELLERS & GROUPS ==================== */}
       {subTab === 'resellers' && (
         <div className="space-y-3.5 mp-stagger">
-          <AdminResellerGroupsCard accounts={accounts} onNotify={onNotify} onRefreshAccounts={onRefreshAll} />
+          <AdminResellerGroupsCard accounts={accounts} panels={panels} onNotify={onNotify} onRefreshAccounts={onRefreshAll} />
 
           <div className="soft-card rounded-[24px] overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">

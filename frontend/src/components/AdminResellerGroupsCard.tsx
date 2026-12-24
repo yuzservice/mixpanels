@@ -1,20 +1,30 @@
 import { useEffect, useState } from 'react';
-import { Layers, Pencil, Plus, Trash2, Users } from 'lucide-react';
-import { api, ResellerGroup, WalletAccount } from '../api/client';
+import { ChevronDown, Layers, Pencil, Plus, Trash2, Users } from 'lucide-react';
+import { api, Panel, ResellerGroup, WalletAccount } from '../api/client';
 
 interface Props {
   accounts: WalletAccount[];
+  panels?: Panel[];
   onNotify: (type: 'ok' | 'err', msg: string) => void;
   onRefreshAccounts: () => void;
 }
 
-export default function AdminResellerGroupsCard({ accounts, onNotify, onRefreshAccounts }: Props) {
+const PANEL_TYPES = [
+  { key: 'pasarguard', label: 'پاسارگارد' },
+  { key: '3x-ui', label: 'ثنایی (3x-ui)' },
+  { key: 'nodex', label: 'نودکس' },
+  { key: 'marzban', label: 'مرزبان' },
+];
+
+export default function AdminResellerGroupsCard({ accounts, panels = [], onNotify, onRefreshAccounts }: Props) {
   const [groups, setGroups] = useState<ResellerGroup[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [profitPct, setProfitPct] = useState('10');
   const [welcomeCredit, setWelcomeCredit] = useState('500000');
+  const [panelRatesPct, setPanelRatesPct] = useState<Record<string, string>>({});
+  const [showRatesMatrix, setShowRatesMatrix] = useState(false);
   const [isDefault, setIsDefault] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -37,6 +47,8 @@ export default function AdminResellerGroupsCard({ accounts, onNotify, onRefreshA
     setDescription('');
     setProfitPct('10');
     setWelcomeCredit('500000');
+    setPanelRatesPct({});
+    setShowRatesMatrix(false);
     setIsDefault(false);
   };
 
@@ -46,6 +58,14 @@ export default function AdminResellerGroupsCard({ accounts, onNotify, onRefreshA
     setDescription(g.description || '');
     setProfitPct(String(Number((g.profit_rate * 100).toFixed(2))));
     setWelcomeCredit(String(Math.round(g.welcome_credit || 0)));
+    const nextRates: Record<string, string> = {};
+    if (g.panel_profit_rates) {
+      for (const [k, v] of Object.entries(g.panel_profit_rates)) {
+        nextRates[k] = String(Number((v * 100).toFixed(2)));
+      }
+    }
+    setPanelRatesPct(nextRates);
+    setShowRatesMatrix(Object.keys(nextRates).length > 0);
     setIsDefault(g.is_default);
   };
 
@@ -62,12 +82,24 @@ export default function AdminResellerGroupsCard({ accounts, onNotify, onRefreshA
       onNotify('err', 'درصد سود باید بین ۰ تا ۲۰۰ باشد');
       return;
     }
+    const cleanOverrides: Record<string, number> = {};
+    for (const [k, rawVal] of Object.entries(panelRatesPct)) {
+      const trimmed = rawVal.trim();
+      if (trimmed === '') continue;
+      const num = Number(trimmed);
+      if (Number.isNaN(num) || num < 0 || num > 200) {
+        onNotify('err', 'درصد سود اختصاصی باید بین ۰ تا ۲۰۰ باشد');
+        return;
+      }
+      cleanOverrides[k] = num / 100;
+    }
     setSaving(true);
     try {
       const payload = {
         name: cleanName,
         description: description.trim(),
         profit_rate: pct / 100,
+        panel_profit_rates: cleanOverrides,
         welcome_credit: gift,
         is_default: isDefault,
       };
@@ -189,6 +221,87 @@ export default function AdminResellerGroupsCard({ accounts, onNotify, onRefreshA
           <span className="text-slate-400 tabular-nums">
             مثال: {sampleBase.toLocaleString()} ت ← <strong className="text-emerald-300">{sampleFinal.toLocaleString()} ت</strong>
           </span>
+        </div>
+
+        {/* Optional Per-Type & Per-Panel Profit Rate Overrides */}
+        <div className="rounded-xl border border-slate-800 bg-slate-900/60 overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setShowRatesMatrix((v) => !v)}
+            className="w-full flex items-center justify-between px-3 py-2 text-[11px] font-bold text-indigo-300 hover:bg-slate-800/60 transition"
+          >
+            <span>ضریب سود اختصاصی بر اساس نوع پنل و پنل خاص (اختیاری)</span>
+            <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showRatesMatrix ? 'rotate-180' : ''}`} />
+          </button>
+          {showRatesMatrix && (
+            <div className="border-t border-slate-800 p-3 space-y-3 text-[11px]">
+              <div className="space-y-1.5">
+                <div className="text-[10.5px] font-bold text-slate-400">درصد سود بر اساس نوع پنل (خالی = نرخ پایه گروه):</div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {PANEL_TYPES.map((pt) => {
+                    const key = `type:${pt.key}`;
+                    return (
+                      <div key={key} className="space-y-1">
+                        <label className="block text-[10px] text-slate-400">{pt.label}</label>
+                        <input
+                          type="number"
+                          dir="ltr"
+                          min={0}
+                          max={200}
+                          step="0.5"
+                          placeholder={`${pctNum}%`}
+                          value={panelRatesPct[key] ?? ''}
+                          onChange={(e) => setPanelRatesPct((prev) => ({ ...prev, [key]: e.target.value }))}
+                          className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-left text-xs font-bold text-emerald-300 tabular-nums focus:border-indigo-500 focus:outline-none"
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {panels.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="text-[10.5px] font-bold text-slate-400">درصد سود اختصاصی برای هر پنل تامین‌کننده (اولویت بالاتر):</div>
+                  <div className="grid sm:grid-cols-2 gap-2">
+                    {panels.map((p) => {
+                      const pKey = `panel:${p.id}`;
+                      const tKey = `type:${p.panel_type}`;
+                      const effPct =
+                        panelRatesPct[pKey]?.trim() !== '' && panelRatesPct[pKey] !== undefined
+                          ? Number(panelRatesPct[pKey]) || 0
+                          : panelRatesPct[tKey]?.trim() !== '' && panelRatesPct[tKey] !== undefined
+                            ? Number(panelRatesPct[tKey]) || 0
+                            : pctNum;
+                      const finalPrice = Math.round((p.price_per_gb || 0) * (1 + effPct / 100));
+                      return (
+                        <div key={p.id} className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950 px-2.5 py-2">
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-bold text-white truncate">{p.name}</div>
+                            <div className="text-[10px] text-slate-400 tabular-nums">
+                              پایه {Math.round(p.price_per_gb).toLocaleString()} ت ←{' '}
+                              <span className="text-emerald-300 font-bold">{finalPrice.toLocaleString()} ت</span>
+                            </div>
+                          </div>
+                          <input
+                            type="number"
+                            dir="ltr"
+                            min={0}
+                            max={200}
+                            step="0.5"
+                            placeholder={`${effPct}%`}
+                            value={panelRatesPct[pKey] ?? ''}
+                            onChange={(e) => setPanelRatesPct((prev) => ({ ...prev, [pKey]: e.target.value }))}
+                            className="w-16 shrink-0 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-left text-xs font-bold text-amber-300 tabular-nums focus:border-indigo-500 focus:outline-none"
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-2">

@@ -13,16 +13,17 @@ import (
 )
 
 type ResellerGroup struct {
-	ID            string          `json:"id"`
-	Name          string          `json:"name"`
-	Description   string          `json:"description"`
-	ProfitRate    float64         `json:"profit_rate"`
-	WelcomeCredit float64         `json:"welcome_credit"`
-	IsDefault     bool            `json:"is_default"`
-	Features      json.RawMessage `json:"features"`
-	MembersCount  int             `json:"members_count"`
-	CreatedAt     time.Time       `json:"created_at"`
-	UpdatedAt     time.Time       `json:"updated_at"`
+	ID               string             `json:"id"`
+	Name             string             `json:"name"`
+	Description      string             `json:"description"`
+	ProfitRate       float64            `json:"profit_rate"`
+	PanelProfitRates map[string]float64 `json:"panel_profit_rates"`
+	WelcomeCredit    float64            `json:"welcome_credit"`
+	IsDefault        bool               `json:"is_default"`
+	Features         json.RawMessage    `json:"features"`
+	MembersCount     int                `json:"members_count"`
+	CreatedAt        time.Time          `json:"created_at"`
+	UpdatedAt        time.Time          `json:"updated_at"`
 }
 
 func (h *Handler) AdminListResellerGroups(w http.ResponseWriter, r *http.Request) {
@@ -30,7 +31,7 @@ func (h *Handler) AdminListResellerGroups(w http.ResponseWriter, r *http.Request
 		return
 	}
 	rows, err := h.pool.Query(r.Context(), `
-		SELECT rg.id, rg.name, rg.description, rg.profit_rate, COALESCE(rg.welcome_credit, 0), rg.is_default, rg.features,
+		SELECT rg.id, rg.name, rg.description, rg.profit_rate, COALESCE(rg.panel_profit_rates, '{}'::jsonb), COALESCE(rg.welcome_credit, 0), rg.is_default, rg.features,
 		       COUNT(a.id) AS members_count, rg.created_at, rg.updated_at
 		FROM reseller_groups rg
 		LEFT JOIN accounts a ON a.reseller_group_id = rg.id
@@ -46,10 +47,14 @@ func (h *Handler) AdminListResellerGroups(w http.ResponseWriter, r *http.Request
 	out := []ResellerGroup{}
 	for rows.Next() {
 		var g ResellerGroup
+		var prRaw json.RawMessage
 		if err := rows.Scan(
-			&g.ID, &g.Name, &g.Description, &g.ProfitRate, &g.WelcomeCredit, &g.IsDefault, &g.Features,
+			&g.ID, &g.Name, &g.Description, &g.ProfitRate, &prRaw, &g.WelcomeCredit, &g.IsDefault, &g.Features,
 			&g.MembersCount, &g.CreatedAt, &g.UpdatedAt,
 		); err == nil {
+			if len(prRaw) > 0 {
+				_ = json.Unmarshal(prRaw, &g.PanelProfitRates)
+			}
 			out = append(out, g)
 		}
 	}
@@ -61,11 +66,12 @@ func (h *Handler) AdminCreateResellerGroup(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	var req struct {
-		Name          string  `json:"name"`
-		Description   string  `json:"description"`
-		ProfitRate    float64 `json:"profit_rate"`
-		WelcomeCredit float64 `json:"welcome_credit"`
-		IsDefault     bool    `json:"is_default"`
+		Name             string             `json:"name"`
+		Description      string             `json:"description"`
+		ProfitRate       float64            `json:"profit_rate"`
+		PanelProfitRates map[string]float64 `json:"panel_profit_rates"`
+		WelcomeCredit    float64            `json:"welcome_credit"`
+		IsDefault        bool               `json:"is_default"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid JSON")
@@ -84,6 +90,13 @@ func (h *Handler) AdminCreateResellerGroup(w http.ResponseWriter, r *http.Reques
 		writeError(w, http.StatusBadRequest, "مبلغ شارژ هدیه نمی‌تواند منفی باشد")
 		return
 	}
+	cleanRates := make(map[string]float64)
+	for k, v := range req.PanelProfitRates {
+		if v >= 0 && v <= 2 {
+			cleanRates[strings.TrimSpace(k)] = v
+		}
+	}
+	prJSON, _ := json.Marshal(cleanRates)
 
 	tx, err := h.pool.Begin(r.Context())
 	if err != nil {
@@ -97,12 +110,16 @@ func (h *Handler) AdminCreateResellerGroup(w http.ResponseWriter, r *http.Reques
 	}
 
 	var g ResellerGroup
+	var prRaw json.RawMessage
 	err = tx.QueryRow(r.Context(), `
-		INSERT INTO reseller_groups (name, description, profit_rate, welcome_credit, is_default)
-		VALUES ($1, $2, $3, $4, $5)
-		RETURNING id, name, description, profit_rate, COALESCE(welcome_credit, 0), is_default, features, created_at, updated_at
-	`, req.Name, strings.TrimSpace(req.Description), req.ProfitRate, req.WelcomeCredit, req.IsDefault).
-		Scan(&g.ID, &g.Name, &g.Description, &g.ProfitRate, &g.WelcomeCredit, &g.IsDefault, &g.Features, &g.CreatedAt, &g.UpdatedAt)
+		INSERT INTO reseller_groups (name, description, profit_rate, panel_profit_rates, welcome_credit, is_default)
+		VALUES ($1, $2, $3, $4, $5, $6)
+		RETURNING id, name, description, profit_rate, COALESCE(panel_profit_rates, '{}'::jsonb), COALESCE(welcome_credit, 0), is_default, features, created_at, updated_at
+	`, req.Name, strings.TrimSpace(req.Description), req.ProfitRate, prJSON, req.WelcomeCredit, req.IsDefault).
+		Scan(&g.ID, &g.Name, &g.Description, &g.ProfitRate, &prRaw, &g.WelcomeCredit, &g.IsDefault, &g.Features, &g.CreatedAt, &g.UpdatedAt)
+	if len(prRaw) > 0 {
+		_ = json.Unmarshal(prRaw, &g.PanelProfitRates)
+	}
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -120,11 +137,12 @@ func (h *Handler) AdminUpdateResellerGroup(w http.ResponseWriter, r *http.Reques
 	}
 	id := chi.URLParam(r, "id")
 	var req struct {
-		Name          string  `json:"name"`
-		Description   string  `json:"description"`
-		ProfitRate    float64 `json:"profit_rate"`
-		WelcomeCredit float64 `json:"welcome_credit"`
-		IsDefault     bool    `json:"is_default"`
+		Name             string             `json:"name"`
+		Description      string             `json:"description"`
+		ProfitRate       float64            `json:"profit_rate"`
+		PanelProfitRates map[string]float64 `json:"panel_profit_rates"`
+		WelcomeCredit    float64            `json:"welcome_credit"`
+		IsDefault        bool               `json:"is_default"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid JSON")
@@ -143,6 +161,13 @@ func (h *Handler) AdminUpdateResellerGroup(w http.ResponseWriter, r *http.Reques
 		writeError(w, http.StatusBadRequest, "مبلغ شارژ هدیه نمی‌تواند منفی باشد")
 		return
 	}
+	cleanRates := make(map[string]float64)
+	for k, v := range req.PanelProfitRates {
+		if v >= 0 && v <= 2 {
+			cleanRates[strings.TrimSpace(k)] = v
+		}
+	}
+	prJSON, _ := json.Marshal(cleanRates)
 
 	tx, err := h.pool.Begin(r.Context())
 	if err != nil {
@@ -156,13 +181,17 @@ func (h *Handler) AdminUpdateResellerGroup(w http.ResponseWriter, r *http.Reques
 	}
 
 	var g ResellerGroup
+	var prRaw json.RawMessage
 	err = tx.QueryRow(r.Context(), `
 		UPDATE reseller_groups
-		SET name = $1, description = $2, profit_rate = $3, welcome_credit = $4, is_default = $5, updated_at = NOW()
-		WHERE id = $6
-		RETURNING id, name, description, profit_rate, COALESCE(welcome_credit, 0), is_default, features, created_at, updated_at
-	`, req.Name, strings.TrimSpace(req.Description), req.ProfitRate, req.WelcomeCredit, req.IsDefault, id).
-		Scan(&g.ID, &g.Name, &g.Description, &g.ProfitRate, &g.WelcomeCredit, &g.IsDefault, &g.Features, &g.CreatedAt, &g.UpdatedAt)
+		SET name = $1, description = $2, profit_rate = $3, panel_profit_rates = $4, welcome_credit = $5, is_default = $6, updated_at = NOW()
+		WHERE id = $7
+		RETURNING id, name, description, profit_rate, COALESCE(panel_profit_rates, '{}'::jsonb), COALESCE(welcome_credit, 0), is_default, features, created_at, updated_at
+	`, req.Name, strings.TrimSpace(req.Description), req.ProfitRate, prJSON, req.WelcomeCredit, req.IsDefault, id).
+		Scan(&g.ID, &g.Name, &g.Description, &g.ProfitRate, &prRaw, &g.WelcomeCredit, &g.IsDefault, &g.Features, &g.CreatedAt, &g.UpdatedAt)
+	if len(prRaw) > 0 {
+		_ = json.Unmarshal(prRaw, &g.PanelProfitRates)
+	}
 	if err != nil {
 		writeError(w, http.StatusNotFound, "گروه یافت نشد")
 		return

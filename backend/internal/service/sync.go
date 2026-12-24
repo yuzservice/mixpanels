@@ -721,18 +721,27 @@ func (s *SyncService) recordPanelUsage(
 
 			resRate := 0.08
 			var grpRate float64
+			var grpRatesRaw json.RawMessage
 			grpErr := s.pool.QueryRow(ctx, `
-				SELECT rg.profit_rate
+				SELECT rg.profit_rate, COALESCE(rg.panel_profit_rates, '{}'::jsonb)
 				FROM accounts a
 				JOIN reseller_groups rg ON rg.id = a.reseller_group_id
 				WHERE a.id = $1
-			`, resellerID).Scan(&grpRate)
+			`, resellerID).Scan(&grpRate, &grpRatesRaw)
 			if grpErr == nil {
-				resRate = grpRate
+				var grpPanelRates map[string]float64
+				if len(grpRatesRaw) > 0 {
+					_ = json.Unmarshal(grpRatesRaw, &grpPanelRates)
+				}
+				resRate = ResolveResellerProfitRate(grpRate, grpPanelRates, pModel.ID, pModel.PanelType)
 			} else if defErr := s.pool.QueryRow(ctx, `
-				SELECT profit_rate FROM reseller_groups WHERE is_default = TRUE LIMIT 1
-			`).Scan(&grpRate); defErr == nil {
-				resRate = grpRate
+				SELECT profit_rate, COALESCE(panel_profit_rates, '{}'::jsonb) FROM reseller_groups WHERE is_default = TRUE LIMIT 1
+			`).Scan(&grpRate, &grpRatesRaw); defErr == nil {
+				var grpPanelRates map[string]float64
+				if len(grpRatesRaw) > 0 {
+					_ = json.Unmarshal(grpRatesRaw, &grpPanelRates)
+				}
+				resRate = ResolveResellerProfitRate(grpRate, grpPanelRates, pModel.ID, pModel.PanelType)
 			} else if resellerAcc != nil {
 				resRate = s.marketplace.GetTierRate(ctx, "reseller", resellerAcc.TotalConsumedBytes, resellerAcc.CommissionRate)
 			}

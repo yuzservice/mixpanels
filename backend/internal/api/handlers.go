@@ -227,16 +227,21 @@ func (h *Handler) ListPanels(w http.ResponseWriter, r *http.Request) {
 	defer rows.Close()
 
 	var resellerProfitRate float64
+	var resellerPanelRates map[string]float64
 	if claims != nil && claims.Role == "reseller" {
+		var prRaw json.RawMessage
 		if err := h.pool.QueryRow(r.Context(), `
-			SELECT rg.profit_rate
+			SELECT rg.profit_rate, COALESCE(rg.panel_profit_rates, '{}'::jsonb)
 			FROM accounts a
 			JOIN reseller_groups rg ON rg.id = a.reseller_group_id
 			WHERE a.id = $1
-		`, claims.AccountID).Scan(&resellerProfitRate); err != nil {
+		`, claims.AccountID).Scan(&resellerProfitRate, &prRaw); err != nil {
 			_ = h.pool.QueryRow(r.Context(), `
-				SELECT profit_rate FROM reseller_groups WHERE is_default = TRUE LIMIT 1
-			`).Scan(&resellerProfitRate)
+				SELECT profit_rate, COALESCE(panel_profit_rates, '{}'::jsonb) FROM reseller_groups WHERE is_default = TRUE LIMIT 1
+			`).Scan(&resellerProfitRate, &prRaw)
+		}
+		if len(prRaw) > 0 {
+			_ = json.Unmarshal(prRaw, &resellerPanelRates)
 		}
 	}
 
@@ -254,8 +259,9 @@ func (h *Handler) ListPanels(w http.ResponseWriter, r *http.Request) {
 		if claims != nil && claims.Role == "reseller" {
 			p.BaseURL = ""
 			p.LastError = ""
-			if resellerProfitRate > 0 {
-				p.PricePerGB = math.Round(p.PricePerGB * (1.0 + resellerProfitRate))
+			effRate := service.ResolveResellerProfitRate(resellerProfitRate, resellerPanelRates, p.ID, p.PanelType)
+			if effRate > 0 {
+				p.PricePerGB = math.Round(p.PricePerGB * (1.0 + effRate))
 			}
 		}
 		out = append(out, p)
