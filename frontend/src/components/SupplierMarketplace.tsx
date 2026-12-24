@@ -66,6 +66,8 @@ export default function SupplierMarketplace({ me, panels, panelGroups, onNotify,
   const [selectedForGroup, setSelectedForGroup] = useState<string[]>([]);
   const [newGroupName, setNewGroupName] = useState('');
   const [newGroupConfigFilters, setNewGroupConfigFilters] = useState<Record<string, string[]>>({});
+  const [newGroupIsRecommended, setNewGroupIsRecommended] = useState(false);
+  const [editGroupIsRecommended, setEditGroupIsRecommended] = useState(false);
   const [showCreateGroupModal, setShowCreateGroupModal] = useState(false);
   const [expandedConfigs, setExpandedConfigs] = useState<Record<string, boolean>>({});
   const [introText, setIntroText] = useState(
@@ -140,10 +142,12 @@ export default function SupplierMarketplace({ me, panels, panelGroups, onNotify,
         color: '#4f46e5',
         panel_ids: selectedForGroup,
         config_filters: newGroupConfigFilters,
+        is_recommended: me.role === 'superadmin' ? newGroupIsRecommended : false,
       });
       setNewGroupName('');
       setSelectedForGroup([]);
       setNewGroupConfigFilters({});
+      setNewGroupIsRecommended(false);
       setShowCreateGroupModal(false);
       onNotify('ok', 'گروه تامین‌کننده با موفقیت ساخته شد.');
       setSubTab('groups');
@@ -158,6 +162,7 @@ export default function SupplierMarketplace({ me, panels, panelGroups, onNotify,
     setEditGroupName(pg.name);
     setEditGroupPanelIds(pg.panel_ids || []);
     setEditGroupConfigFilters(pg.config_filters || {});
+    setEditGroupIsRecommended(Boolean(pg.is_recommended));
   };
 
   const handleSaveEditGroup = async (e: React.FormEvent) => {
@@ -179,6 +184,7 @@ export default function SupplierMarketplace({ me, panels, panelGroups, onNotify,
         color: editingGroup.color || '#4f46e5',
         panel_ids: editGroupPanelIds,
         config_filters: editGroupConfigFilters,
+        is_recommended: me.role === 'superadmin' ? editGroupIsRecommended : Boolean(editingGroup.is_recommended),
       });
       setEditingGroup(null);
       onNotify('ok', 'تغییرات گروه ذخیره شد و در پس‌زمینه روی کاربران اعمال می‌شود.');
@@ -628,6 +634,17 @@ export default function SupplierMarketplace({ me, panels, panelGroups, onNotify,
                   }}
                 />
               </div>
+              {me.role === 'superadmin' && (
+                <label className="flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={editGroupIsRecommended}
+                    onChange={(e) => setEditGroupIsRecommended(e.target.checked)}
+                    className="accent-amber-500"
+                  />
+                  نمایش به عنوان «گروه پیشنهادی MixPanels» برای همه همکاران
+                </label>
+              )}
             </div>
             <div className="flex items-center gap-2 pt-1 shrink-0">
               <button className="mp-btn-primary flex-1 rounded-2xl py-3 text-xs font-bold text-white">ذخیره تغییرات</button>
@@ -694,6 +711,17 @@ export default function SupplierMarketplace({ me, panels, panelGroups, onNotify,
                   }}
                 />
               </div>
+              {me.role === 'superadmin' && (
+                <label className="flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={newGroupIsRecommended}
+                    onChange={(e) => setNewGroupIsRecommended(e.target.checked)}
+                    className="accent-amber-500"
+                  />
+                  نمایش به عنوان «گروه پیشنهادی MixPanels» برای همه همکاران
+                </label>
+              )}
             </div>
             <div className="flex items-center gap-2 pt-1 shrink-0">
               <button className="mp-btn-primary flex-1 rounded-2xl py-3 text-xs font-bold text-white">

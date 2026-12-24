@@ -1392,6 +1392,8 @@ export default function App() {
                 {[
                   { id: 'admin', label: 'مرکز مدیریت کل', icon: ShieldCheck },
                   { id: 'panels', label: 'مدیریت پنل‌ها', icon: Server },
+                  { id: 'marketplace', label: 'تامین‌کننده‌ها و گروه‌ها', icon: Store },
+                  { id: 'hosts', label: 'کانفیگ‌ها و ساب', icon: Sliders },
                   { id: 'users', label: 'همه کاربران', icon: Users, badge: users.length },
                   { id: 'wallet', label: 'فیش‌ها، تسویه و تعرفه', icon: Wallet },
                   { id: 'support', label: 'تیکت‌های پشتیبانی', icon: Headphones },
@@ -1851,7 +1853,7 @@ export default function App() {
           />
         )}
 
-        {tab === 'marketplace' && me.role === 'reseller' && (
+        {tab === 'marketplace' && (me.role === 'reseller' || me.role === 'superadmin') && (
           <SupplierMarketplace
             me={me}
             panels={panels}
@@ -1861,7 +1863,7 @@ export default function App() {
           />
         )}
 
-        {tab === 'hosts' && me.role === 'reseller' && (
+        {tab === 'hosts' && (me.role === 'reseller' || me.role === 'superadmin') && (
           <MyHosts panelGroups={panelGroups} onNotify={notify} />
         )}
         </Suspense>
