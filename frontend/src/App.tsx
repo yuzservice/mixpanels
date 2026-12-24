@@ -262,7 +262,7 @@ export default function App() {
 
   // Panel form
   const [pName, setPName] = useState('');
-  const [pType, setPType] = useState<'3x-ui' | 'marzban' | 'pasarguard'>('3x-ui');
+  const [pType, setPType] = useState<'3x-ui' | 'marzban' | 'pasarguard' | 'nodex'>('3x-ui');
   const [pURL, setPURL] = useState('');
   const [pAuthType, setPAuthType] = useState<'password' | 'token'>('password');
   const [pUser, setPUser] = useState('');
@@ -1521,6 +1521,7 @@ export default function App() {
                   <option value="3x-ui">3x-ui (ثنایی)</option>
                   <option value="marzban">Marzban (مرزبان)</option>
                   <option value="pasarguard">PasarGuard (پاسارگارد)</option>
+                  <option value="nodex">Nodex (نودکس)</option>
                 </select>
                 <input
                   required
@@ -2485,11 +2486,11 @@ export default function App() {
                                 <span>{p.name}</span>
                                 <span className="font-light text-slate-500">({p.panel_type})</span>
                               </label>
-                              {(p.panel_type === '3x-ui' || p.panel_type === 'pasarguard') && selectedPanelIds.includes(p.id) && (
+                              {(p.panel_type === '3x-ui' || p.panel_type === 'pasarguard' || p.panel_type === 'nodex') && selectedPanelIds.includes(p.id) && (
                                 <input
                                   dir="ltr"
                                   type="number"
-                                  placeholder={p.panel_type === 'pasarguard' ? 'Group ID' : 'Inb ID'}
+                                  placeholder={p.panel_type === 'pasarguard' ? 'Group ID' : p.panel_type === 'nodex' ? 'Service ID' : 'Inb ID'}
                                   className="w-20 rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-xs text-left"
                                   onChange={(e) =>
                                     setInboundOverrides((prev) => ({ ...prev, [p.id]: Number(e.target.value) || 0 }))
@@ -3243,11 +3244,11 @@ export default function App() {
                           <span className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[10.5px] font-bold text-emerald-300 tabular-nums">
                             هر گیگ {faSlashMoney(p.price_per_gb || 0)} تومان
                           </span>
-                        {!alreadyLinked && checked && (p.panel_type === '3x-ui' || p.panel_type === 'pasarguard') && (
+                        {!alreadyLinked && checked && (p.panel_type === '3x-ui' || p.panel_type === 'pasarguard' || p.panel_type === 'nodex') && (
                           <input
                             dir="ltr"
                             type="number"
-                            placeholder={p.panel_type === 'pasarguard' ? 'Group ID' : 'Inb ID'}
+                            placeholder={p.panel_type === 'pasarguard' ? 'Group ID' : p.panel_type === 'nodex' ? 'Service ID' : 'Inb ID'}
                             className="w-20 rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-xs text-left"
                             onChange={(e) =>
                               setEditInboundOverrides((prev) => ({ ...prev, [p.id]: Number(e.target.value) || 0 }))

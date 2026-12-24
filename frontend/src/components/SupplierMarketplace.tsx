@@ -25,6 +25,8 @@ function panelTypeLabel(t: string): string {
       return 'ثنایی (3x-ui)';
     case 'pasarguard':
       return 'پاسارگارد';
+    case 'nodex':
+      return 'نودکس';
     case 'marzban':
       return 'مرزبان';
     default:
@@ -35,7 +37,7 @@ function panelTypeLabel(t: string): string {
 export default function SupplierMarketplace({ me, panels, panelGroups, onNotify, onRefresh }: Props) {
   const [subTab, setSubTab] = useState<'suppliers' | 'groups'>('suppliers');
   const [search, setSearch] = useState('');
-  const [typeFilter, setTypeFilter] = useState<'all' | '3x-ui' | 'marzban' | 'pasarguard'>('all');
+  const [typeFilter, setTypeFilter] = useState<'all' | '3x-ui' | 'marzban' | 'pasarguard' | 'nodex'>('all');
   const [sortBy, setSortBy] = useState<'quality' | 'price_asc' | 'ping_asc'>('quality');
 
   const [selectedForGroup, setSelectedForGroup] = useState<string[]>([]);
@@ -271,13 +273,14 @@ export default function SupplierMarketplace({ me, panels, panelGroups, onNotify,
             <div className="relative shrink-0">
               <select
                 value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value as 'all' | '3x-ui' | 'marzban' | 'pasarguard')}
+                onChange={(e) => setTypeFilter(e.target.value as 'all' | '3x-ui' | 'marzban' | 'pasarguard' | 'nodex')}
                 className="appearance-none h-8 rounded-xl border border-indigo-200/80 dark:border-slate-700 bg-indigo-50/70 dark:bg-slate-900 pr-2.5 pl-6 text-[11px] font-bold text-indigo-700 dark:text-slate-200 focus:border-indigo-500 focus:outline-none cursor-pointer"
               >
                 <option value="all">همه</option>
                 <option value="3x-ui">3x-ui</option>
                 <option value="pasarguard">پاسارگارد</option>
                 <option value="marzban">مرزبان</option>
+                <option value="nodex">نودکس</option>
               </select>
               <ChevronDown className="pointer-events-none absolute left-1.5 top-2.5 h-3.5 w-3.5 text-indigo-500 dark:text-slate-400" />
             </div>

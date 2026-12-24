@@ -32,7 +32,7 @@ type Panel struct {
 	SupplierID      string          `json:"supplier_id"`
 	SupplierName    string          `json:"supplier_name,omitempty"`
 	Name            string          `json:"name"`
-	PanelType       string          `json:"panel_type"` // 3x-ui | marzban | pasarguard
+	PanelType       string          `json:"panel_type"` // 3x-ui | marzban | pasarguard | nodex
 	BaseURL         string          `json:"base_url"`
 	AuthType        string          `json:"auth_type"` // password | token
 	PricePerGB      float64         `json:"price_per_gb"`

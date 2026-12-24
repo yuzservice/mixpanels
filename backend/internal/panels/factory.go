@@ -29,6 +29,8 @@ func NewProvider(panelType, baseURL string, creds models.PanelCredentials, rawOp
 		return NewMarzbanAdapter(baseURL, creds.Username, creds.Password, creds.Token, insecureTLS), nil
 	case "pasarguard":
 		return NewPasarGuardAdapter(baseURL, creds.Username, creds.Password, creds.Token, insecureTLS), nil
+	case "nodex":
+		return NewNodexAdapter(baseURL, creds.Username, creds.Password, creds.Token, insecureTLS), nil
 	default:
 		return nil, fmt.Errorf("unsupported panel type: %s", panelType)
 	}

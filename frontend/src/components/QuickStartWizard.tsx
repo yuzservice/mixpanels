@@ -13,12 +13,14 @@ interface Props {
 function panelTypeFa(t: string): string {
   if (t === '3x-ui') return 'ثنایی (3x-ui)';
   if (t === 'pasarguard') return 'پاسارگارد';
+  if (t === 'nodex') return 'نودکس';
   if (t === 'marzban') return 'مرزبان';
   return t;
 }
 
 function panelBadgeCls(t: string): string {
   if (t === 'pasarguard') return 'bg-indigo-50 text-indigo-700';
+  if (t === 'nodex') return 'bg-cyan-50 text-cyan-700';
   if (t === '3x-ui') return 'bg-emerald-50 text-emerald-700';
   return 'bg-sky-50 text-sky-700';
 }

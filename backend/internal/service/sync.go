@@ -1707,7 +1707,7 @@ func (s *SyncService) ProbePanelConfigs(ctx context.Context, prov panels.PanelPr
 		panelOpts := map[string]interface{}{}
 		if len(inbounds) > 0 {
 			inboundID = inbounds[0].ID
-			if prov.Type() == "pasarguard" {
+			if prov.Type() == "pasarguard" || prov.Type() == "nodex" {
 				gids := make([]int, 0, len(inbounds))
 				for _, ib := range inbounds {
 					if ib.ID > 0 {

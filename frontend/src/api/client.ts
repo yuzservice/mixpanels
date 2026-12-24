@@ -3,7 +3,7 @@ export interface Panel {
   supplier_id: string;
   supplier_name?: string;
   name: string;
-  panel_type: '3x-ui' | 'marzban' | 'pasarguard';
+  panel_type: '3x-ui' | 'marzban' | 'pasarguard' | 'nodex';
   base_url: string;
   auth_type: 'password' | 'token';
   price_per_gb: number;
