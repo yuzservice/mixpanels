@@ -733,7 +733,7 @@ func (s *SyncService) recordPanelUsage(
 				if len(grpRatesRaw) > 0 {
 					_ = json.Unmarshal(grpRatesRaw, &grpPanelRates)
 				}
-				resRate = ResolveResellerProfitRate(grpRate, grpPanelRates, pModel.ID, pModel.PanelType)
+				resRate = ResolveResellerProfitRate(grpRate, grpPanelRates, pModel.ID)
 			} else if defErr := s.pool.QueryRow(ctx, `
 				SELECT profit_rate, COALESCE(panel_profit_rates, '{}'::jsonb) FROM reseller_groups WHERE is_default = TRUE LIMIT 1
 			`).Scan(&grpRate, &grpRatesRaw); defErr == nil {
@@ -741,7 +741,7 @@ func (s *SyncService) recordPanelUsage(
 				if len(grpRatesRaw) > 0 {
 					_ = json.Unmarshal(grpRatesRaw, &grpPanelRates)
 				}
-				resRate = ResolveResellerProfitRate(grpRate, grpPanelRates, pModel.ID, pModel.PanelType)
+				resRate = ResolveResellerProfitRate(grpRate, grpPanelRates, pModel.ID)
 			} else if resellerAcc != nil {
 				resRate = s.marketplace.GetTierRate(ctx, "reseller", resellerAcc.TotalConsumedBytes, resellerAcc.CommissionRate)
 			}

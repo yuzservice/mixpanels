@@ -92,8 +92,9 @@ func (h *Handler) AdminCreateResellerGroup(w http.ResponseWriter, r *http.Reques
 	}
 	cleanRates := make(map[string]float64)
 	for k, v := range req.PanelProfitRates {
-		if v >= 0 && v <= 2 {
-			cleanRates[strings.TrimSpace(k)] = v
+		key := strings.TrimSpace(k)
+		if strings.HasPrefix(key, "panel:") && v >= 0 && v <= 2 {
+			cleanRates[key] = v
 		}
 	}
 	prJSON, _ := json.Marshal(cleanRates)
@@ -163,8 +164,9 @@ func (h *Handler) AdminUpdateResellerGroup(w http.ResponseWriter, r *http.Reques
 	}
 	cleanRates := make(map[string]float64)
 	for k, v := range req.PanelProfitRates {
-		if v >= 0 && v <= 2 {
-			cleanRates[strings.TrimSpace(k)] = v
+		key := strings.TrimSpace(k)
+		if strings.HasPrefix(key, "panel:") && v >= 0 && v <= 2 {
+			cleanRates[key] = v
 		}
 	}
 	prJSON, _ := json.Marshal(cleanRates)

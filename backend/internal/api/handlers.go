@@ -259,7 +259,7 @@ func (h *Handler) ListPanels(w http.ResponseWriter, r *http.Request) {
 		if claims != nil && claims.Role == "reseller" {
 			p.BaseURL = ""
 			p.LastError = ""
-			effRate := service.ResolveResellerProfitRate(resellerProfitRate, resellerPanelRates, p.ID, p.PanelType)
+			effRate := service.ResolveResellerProfitRate(resellerProfitRate, resellerPanelRates, p.ID)
 			if effRate > 0 {
 				p.PricePerGB = math.Round(p.PricePerGB * (1.0 + effRate))
 			}
