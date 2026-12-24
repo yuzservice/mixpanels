@@ -189,7 +189,6 @@ export default function App() {
   const [userSort, setUserSort] = useState<'newest' | 'low_gb' | 'low_days' | 'name'>('newest');
   const [refreshingUsers, setRefreshingUsers] = useState(false);
   const [showCreateUserModal, setShowCreateUserModal] = useState(false);
-  const [showCreateRateDetails, setShowCreateRateDetails] = useState(false);
   const [subPreviewSearch, setSubPreviewSearch] = useState('');
   const [visibleUsersLimit, setVisibleUsersLimit] = useState(30);
   const [splashDone, setSplashDone] = useState(false);
@@ -2102,7 +2101,7 @@ export default function App() {
                 type="button"
                 onClick={() => {
                   setPresetPackages(loadPresetPackages());
-                  setShowCreateRateDetails(false);
+                  setShowCreatePriceDetails(false);
                   setShowCreateUserModal(true);
                 }}
                 className="mp-btn-primary flex flex-1 items-center justify-center gap-1.5 rounded-2xl py-3 text-xs font-bold text-white shadow-sm"
@@ -2738,13 +2737,16 @@ export default function App() {
                                   setULimitGB(String(pkg.gb));
                                   setUDays(String(pkg.days));
                                 }}
-                                className={`rounded-lg border px-2.5 py-1 transition ${
+                                className={`flex flex-col items-start rounded-xl border px-3 py-1.5 text-right transition ${
                                   Number(uLimitGB) === pkg.gb && Number(uDays) === pkg.days
-                                    ? 'border-indigo-500 bg-indigo-500/20 text-indigo-300'
-                                    : 'border-slate-700/80 bg-slate-950/70 text-slate-400 hover:text-slate-200'
+                                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-200 shadow-xs'
+                                    : 'border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-950/70 text-slate-600 dark:text-slate-300 hover:border-indigo-300'
                                 }`}
                               >
-                                {toFaDigits(pkg.gb)}G • {toFaDigits(pkg.days)}روز
+                                <span className="text-[10.5px] font-extrabold leading-tight">{pkg.title}</span>
+                                <span className="text-[9.5px] opacity-75 tabular-nums">
+                                  {toFaDigits(pkg.gb)} گیگ • {toFaDigits(pkg.days)} روز
+                                </span>
                               </button>
                             ))}
                         </div>
@@ -2755,23 +2757,13 @@ export default function App() {
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
                         <label className="text-[11px] font-bold text-slate-300">گروه تامین‌کننده</label>
-                        <div className="flex items-center gap-2.5">
-                          <button
-                            type="button"
-                            onClick={() => setShowCreateRateDetails((v) => !v)}
-                            className="text-[10.5px] font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-1"
-                          >
-                            <span>مشاهده جزئیات نرخ‌های این گروه</span>
-                            {showCreateRateDetails ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setShowManualPanels((v) => !v)}
-                            className="text-[10.5px] font-medium text-slate-400 hover:text-slate-200"
-                          >
-                            {showManualPanels ? 'بستن تکی' : 'انتخاب تکی'}
-                          </button>
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowManualPanels((v) => !v)}
+                          className="text-[10.5px] font-semibold text-indigo-500 dark:text-indigo-400 hover:underline"
+                        >
+                          {showManualPanels ? 'بستن انتخاب تکی' : 'انتخاب تکی پنل‌ها'}
+                        </button>
                       </div>
                       <select
                         value={
@@ -2795,37 +2787,6 @@ export default function App() {
                           </option>
                         ))}
                       </select>
-
-                      {selectedPanelIds.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5 pt-0.5">
-                          {panels
-                            .filter((p) => selectedPanelIds.includes(p.id))
-                            .map((p) => (
-                              <span
-                                key={p.id}
-                                className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-950 px-2 py-0.5 text-[10px] font-semibold text-slate-300"
-                              >
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                                {p.name}
-                              </span>
-                            ))}
-                        </div>
-                      )}
-
-                      {showCreateRateDetails && selectedPanelIds.length > 0 && (
-                        <div className="rounded-xl border border-indigo-500/25 bg-indigo-950/30 p-2.5 space-y-1 text-[10.5px] tabular-nums">
-                          {panels
-                            .filter((p) => selectedPanelIds.includes(p.id))
-                            .map((p) => (
-                              <div key={p.id} className="flex items-center justify-between rounded-lg bg-slate-950/80 border border-slate-800 px-2.5 py-1.5">
-                                <span className="font-semibold text-slate-200">{p.name} ({p.panel_type})</span>
-                                <span className="font-extrabold text-indigo-300">
-                                  هر گیگ {toFaDigits(Math.round(p.price_per_gb).toLocaleString('en-US')).replace(/,/g, '/')} ت
-                                </span>
-                              </div>
-                            ))}
-                        </div>
-                      )}
 
                       {showManualPanels && (
                         <div className="max-h-36 space-y-1.5 overflow-y-auto pt-1">
@@ -2886,31 +2847,31 @@ export default function App() {
                       const selPanels = panels.filter((p) => selectedPanelIds.includes(p.id));
                       const maxPrice = selPanels.length > 0 ? Math.max(...selPanels.map((p) => p.price_per_gb || 0)) : 0;
                       return (
-                        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-950/20 p-3 space-y-2">
+                        <div className="rounded-2xl border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50/75 dark:bg-indigo-500/10 p-3.5 space-y-2">
                           <div className="flex items-center justify-between gap-2">
                             <div>
-                              <div className="text-[10.5px] font-bold text-slate-300">حداکثر تعرفه هر گیگابایت برای شما</div>
-                              <div className="text-sm font-black text-emerald-400 tabular-nums mt-0.5">
-                                {Math.round(maxPrice).toLocaleString('fa-IR')} <span className="text-[10.5px] font-semibold">تومان / گیگ</span>
+                              <div className="text-[11px] font-bold text-slate-600 dark:text-slate-300">حداکثر تعرفه هر گیگابایت برای شما</div>
+                              <div className="text-base font-black text-indigo-700 dark:text-indigo-300 tabular-nums mt-0.5">
+                                {Math.round(maxPrice).toLocaleString('fa-IR')} <span className="text-[11px] font-semibold">تومان / گیگ</span>
                               </div>
                             </div>
                             <button
                               type="button"
                               onClick={() => setShowCreatePriceDetails((v) => !v)}
-                              className="shrink-0 rounded-xl border border-emerald-500/35 bg-emerald-500/15 px-3 py-1.5 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/25 transition"
+                              className="shrink-0 rounded-xl border border-indigo-200 dark:border-indigo-500/40 bg-white dark:bg-slate-900 px-3 py-1.5 text-[11px] font-extrabold text-indigo-600 dark:text-indigo-300 shadow-xs hover:border-indigo-400 transition"
                             >
                               {showCreatePriceDetails ? 'بستن جزئیات' : 'جزئیات قیمت'}
                             </button>
                           </div>
-                          <p className="text-[10px] text-slate-400">
-                            هزینه نهایی بر اساس مصرف واقعی کاربر از هر تامین‌کننده محاسبه می‌شود؛ برای مشاهده قیمت دقیق هر پنل روی «جزئیات قیمت» بزنید.
+                          <p className="text-[10.5px] text-slate-500 dark:text-slate-400 leading-4">
+                            هزینه نهایی بر اساس مصرف واقعی کاربر از هر تامین‌کننده محاسبه می‌شود؛ برای مشاهده تعرفه دقیق هر پنل روی «جزئیات قیمت» بزنید.
                           </p>
                           {showCreatePriceDetails && (
-                            <div className="border-t border-emerald-500/20 pt-2 space-y-1.5">
+                            <div className="border-t border-indigo-200/70 dark:border-indigo-500/20 pt-2 space-y-1.5">
                               {selPanels.map((sp) => (
-                                <div key={sp.id} className="flex items-center justify-between text-[11px]">
-                                  <span className="text-slate-200 font-semibold truncate">{sp.name}</span>
-                                  <span className="text-emerald-300 font-extrabold tabular-nums shrink-0">
+                                <div key={sp.id} className="flex items-center justify-between rounded-xl bg-white/80 dark:bg-slate-900/70 px-2.5 py-1.5 text-[11px]">
+                                  <span className="text-slate-700 dark:text-slate-200 font-bold truncate">{sp.name}</span>
+                                  <span className="text-indigo-600 dark:text-indigo-300 font-extrabold tabular-nums shrink-0">
                                     {Math.round(sp.price_per_gb).toLocaleString('fa-IR')} ت / گیگ
                                   </span>
                                 </div>
