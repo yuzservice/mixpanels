@@ -150,6 +150,7 @@ export default function App() {
     }
   }, []);
   const [authRole, setAuthRole] = useState<'reseller' | 'supplier'>('reseller');
+  const [tgChooserAccounts, setTgChooserAccounts] = useState<WalletAccount[] | null>(null);
 
   type AppTab = 'supplier_home' | 'reseller_home' | 'marketplace' | 'hosts' | 'panels' | 'users' | 'wallet' | 'apikeys' | 'support' | 'account' | 'admin' | 'quickstart';
   const defaultTabForRole = (role: string): AppTab =>
@@ -398,10 +399,16 @@ export default function App() {
         api
           .telegramAuth(tg.initData)
           .then((res) => {
-            setStoredToken(res.token);
-            setMe(res.account);
-            setTab(resolveSavedTab(res.account.role));
-            loadAll(res.account);
+            if (res.choose_account && res.accounts?.length) {
+              setTgChooserAccounts(res.accounts);
+              return;
+            }
+            if (res.token && res.account) {
+              setStoredToken(res.token);
+              setMe(res.account);
+              setTab(resolveSavedTab(res.account.role));
+              loadAll(res.account);
+            }
           })
           .catch(() => setStoredToken(''))
           .finally(() => setAuthChecked(true));
@@ -1075,10 +1082,16 @@ export default function App() {
                     }
                     try {
                       const res = await api.telegramAuth(initData);
-                      setStoredToken(res.token);
-                      setMe(res.account);
-                      setTab(res.account.role === 'supplier' ? 'supplier_home' : res.account.role === 'reseller' ? 'reseller_home' : 'panels');
-                      loadAll(res.account);
+                      if (res.choose_account && res.accounts?.length) {
+                        setTgChooserAccounts(res.accounts);
+                        return;
+                      }
+                      if (res.token && res.account) {
+                        setStoredToken(res.token);
+                        setMe(res.account);
+                        setTab(res.account.role === 'supplier' ? 'supplier_home' : res.account.role === 'reseller' ? 'reseller_home' : 'panels');
+                        loadAll(res.account);
+                      }
                     } catch (err: unknown) {
                       notify('err', err instanceof Error ? err.message : 'حساب فعالی برای تلگرام شما یافت نشد؛ ابتدا درخواست نمایندگی بدهید.');
                     }
@@ -1092,6 +1105,63 @@ export default function App() {
             </form>
           </div>
         </div>
+        {tgChooserAccounts && (
+          <div
+            onClick={() => setTgChooserAccounts(null)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-sm rounded-[24px] border border-slate-700 bg-slate-900 p-5 shadow-2xl space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-black text-white">انتخاب حساب برای ورود</h3>
+                <button
+                  type="button"
+                  onClick={() => setTgChooserAccounts(null)}
+                  className="text-slate-400 hover:text-white text-xs"
+                >
+                  بستن
+                </button>
+              </div>
+              <p className="text-[11px] text-slate-400">چند حساب فعال به تلگرام شما متصل است. حساب مورد نظر را انتخاب کنید:</p>
+              <div className="space-y-2">
+                {tgChooserAccounts.map((acc) => (
+                  <button
+                    key={acc.id}
+                    type="button"
+                    onClick={async () => {
+                      const initData =
+                        (window as unknown as { Telegram?: { WebApp?: { initData?: string } } }).Telegram?.WebApp?.initData || '';
+                      if (!initData) return;
+                      try {
+                        const res = await api.telegramAuth(initData, acc.id);
+                        if (res.token && res.account) {
+                          setTgChooserAccounts(null);
+                          setStoredToken(res.token);
+                          setMe(res.account);
+                          setTab(res.account.role === 'supplier' ? 'supplier_home' : res.account.role === 'reseller' ? 'reseller_home' : 'panels');
+                          loadAll(res.account);
+                        }
+                      } catch (err) {
+                        notify('err', err instanceof Error ? err.message : 'خطا در ورود');
+                      }
+                    }}
+                    className="w-full flex items-center justify-between rounded-2xl border border-slate-700 bg-slate-950 hover:border-indigo-500 px-3.5 py-2.5 text-right transition"
+                  >
+                    <div>
+                      <p className="text-xs font-extrabold text-white">{acc.name}</p>
+                      <p className="text-[10px] text-indigo-400">{roleLabel(acc.role)}</p>
+                    </div>
+                    <span className="text-[11px] font-bold text-emerald-400 tabular-nums">
+                      {Math.round(acc.wallet_balance).toLocaleString('fa-IR')} ت
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }

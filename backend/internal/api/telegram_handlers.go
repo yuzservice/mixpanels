@@ -83,7 +83,8 @@ func verifyTelegramInitData(initData, botToken string) (int64, string, string, b
 
 func (h *Handler) TelegramMiniAppAuth(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		InitData string `json:"init_data"`
+		InitData  string `json:"init_data"`
+		AccountID string `json:"account_id"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || strings.TrimSpace(req.InitData) == "" {
 		writeError(w, http.StatusBadRequest, "init_data is required")
@@ -102,52 +103,84 @@ func (h *Handler) TelegramMiniAppAuth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var acc models.Account
-	err := h.pool.QueryRow(r.Context(), `
-		SELECT id, name, COALESCE(email, ''), role, wallet_balance, negative_grace_limit, commission_rate, total_consumed_bytes, quality_score, is_active, created_at
-		FROM accounts WHERE telegram_id = $1
-	`, tgID).Scan(
-		&acc.ID, &acc.Name, &acc.Email, &acc.Role, &acc.WalletBalance,
-		&acc.NegativeGraceLimit, &acc.CommissionRate, &acc.TotalConsumedBytes, &acc.QualityScore, &acc.IsActive, &acc.CreatedAt,
-	)
-	if err != nil && tgUser != "" {
-		// Try matching an existing approved/registered account by telegram_username and bind telegram_id
-		err = h.pool.QueryRow(r.Context(), `
-			UPDATE accounts
-			SET telegram_id = $1
-			WHERE telegram_id IS NULL
-			  AND telegram_username <> ''
-			  AND LOWER(REPLACE(telegram_username, '@', '')) = LOWER($2)
-			RETURNING id, name, COALESCE(email, ''), role, wallet_balance, negative_grace_limit, commission_rate, total_consumed_bytes, quality_score, is_active, created_at
-		`, tgID, tgUser).Scan(
-			&acc.ID, &acc.Name, &acc.Email, &acc.Role, &acc.WalletBalance,
-			&acc.NegativeGraceLimit, &acc.CommissionRate, &acc.TotalConsumedBytes, &acc.QualityScore, &acc.IsActive, &acc.CreatedAt,
-		)
-	}
+	rows, err := h.pool.Query(r.Context(), `
+		SELECT id, name, COALESCE(email, ''), COALESCE(mobile, ''), COALESCE(avatar_url, ''), role, wallet_balance, negative_grace_limit, commission_rate, total_consumed_bytes, quality_score, is_active, created_at
+		FROM accounts
+		WHERE telegram_id = $1
+		   OR (telegram_id IS NULL AND $2 <> '' AND telegram_username <> '' AND LOWER(REPLACE(telegram_username, '@', '')) = LOWER($2))
+		ORDER BY CASE WHEN role = 'superadmin' THEN 0 WHEN role = 'supplier' THEN 1 ELSE 2 END, created_at ASC
+	`, tgID, tgUser)
 	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	defer rows.Close()
+
+	var matched []models.Account
+	for rows.Next() {
+		var a models.Account
+		if rows.Scan(
+			&a.ID, &a.Name, &a.Email, &a.Mobile, &a.AvatarURL, &a.Role, &a.WalletBalance,
+			&a.NegativeGraceLimit, &a.CommissionRate, &a.TotalConsumedBytes, &a.QualityScore, &a.IsActive, &a.CreatedAt,
+		) == nil {
+			matched = append(matched, a)
+		}
+	}
+	if len(matched) == 0 {
 		writeError(w, http.StatusUnauthorized, "حساب نمایندگی برای این تلگرام ثبت نشده است؛ لطفاً ابتدا درخواست نمایندگی بدهید")
 		return
 	}
-	if tgUser != "" {
-		if acc.Role != "superadmin" {
-			_, _ = h.pool.Exec(r.Context(), `UPDATE accounts SET telegram_username = $1, name = $1 WHERE id = $2`, tgUser, acc.ID)
-			acc.Name = tgUser
-		} else {
-			_, _ = h.pool.Exec(r.Context(), `UPDATE accounts SET telegram_username = $1 WHERE id = $2`, tgUser, acc.ID)
+
+	var active []models.Account
+	for _, a := range matched {
+		if a.IsActive {
+			active = append(active, a)
 		}
 	}
-
-	if !acc.IsActive {
+	if len(active) == 0 {
 		writeError(w, http.StatusForbidden, "حساب شما در انتظار تایید مدیریت یا غیرفعال است")
 		return
 	}
 
-	token, err := auth.SignJWT(acc.ID, acc.Role, acc.Name, h.jwtSecret, 7*24*time.Hour)
+	var chosen *models.Account
+	if strings.TrimSpace(req.AccountID) != "" {
+		for i := range active {
+			if active[i].ID == strings.TrimSpace(req.AccountID) {
+				chosen = &active[i]
+				break
+			}
+		}
+		if chosen == nil {
+			writeError(w, http.StatusForbidden, "اکانت انتخاب‌شده معتبر نیست")
+			return
+		}
+	} else if len(active) > 1 {
+		writeJSON(w, http.StatusOK, map[string]any{
+			"choose_account": true,
+			"accounts":       active,
+		})
+		return
+	} else {
+		chosen = &active[0]
+	}
+
+	if tgUser != "" {
+		if chosen.Role != "superadmin" {
+			_, _ = h.pool.Exec(r.Context(), `UPDATE accounts SET telegram_id = $1, telegram_username = $2, name = $2 WHERE id = $3`, tgID, tgUser, chosen.ID)
+			chosen.Name = tgUser
+		} else {
+			_, _ = h.pool.Exec(r.Context(), `UPDATE accounts SET telegram_id = $1, telegram_username = $2 WHERE id = $3`, tgID, tgUser, chosen.ID)
+		}
+	} else {
+		_, _ = h.pool.Exec(r.Context(), `UPDATE accounts SET telegram_id = $1 WHERE id = $2 AND telegram_id IS NULL`, tgID, chosen.ID)
+	}
+
+	token, err := auth.SignJWT(chosen.ID, chosen.Role, chosen.Name, h.jwtSecret, 7*24*time.Hour)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "token error")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"token": token, "account": acc})
+	writeJSON(w, http.StatusOK, map[string]any{"token": token, "account": chosen})
 }
 
 func (h *Handler) AdminGetTelegramSettings(w http.ResponseWriter, r *http.Request) {

@@ -336,10 +336,10 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ name, mobile, telegram_username: telegramUsername, password, role, init_data }),
     }),
-  telegramAuth: (init_data: string) =>
-    req<{ token: string; account: WalletAccount }>('/api/auth/telegram', {
+  telegramAuth: (init_data: string, account_id?: string) =>
+    req<{ token?: string; account?: WalletAccount; choose_account?: boolean; accounts?: WalletAccount[] }>('/api/auth/telegram', {
       method: 'POST',
-      body: JSON.stringify({ init_data }),
+      body: JSON.stringify({ init_data, account_id }),
     }),
   me: () => req<WalletAccount>('/api/auth/me'),
   updateMe: (payload: { name?: string; mobile?: string; avatar_url?: string; current_password?: string; password?: string }) =>

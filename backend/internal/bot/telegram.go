@@ -247,6 +247,8 @@ func (b *TelegramBot) getActiveAccount(ctx context.Context, tgID int64) (botAcco
 		SELECT id::text, name, role, wallet_balance, negative_grace_limit
 		FROM accounts
 		WHERE telegram_id = $1 AND is_active = TRUE
+		ORDER BY CASE WHEN role = 'superadmin' THEN 0 WHEN role = 'supplier' THEN 1 ELSE 2 END, created_at ASC
+		LIMIT 1
 	`, tgID).Scan(&acc.ID, &acc.Name, &acc.Role, &acc.Balance, &acc.GraceLimit)
 	if err != nil {
 		return botAccount{}, false
