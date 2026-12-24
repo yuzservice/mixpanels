@@ -44,6 +44,7 @@ import {
 import { SectionHeaderWithTutorial } from './components/SectionTutorialModal';
 import { loadPresetPackages, PresetPackage } from './lib/presets';
 import PanelConfigPicker from './components/PanelConfigPicker';
+import PwaInstallPrompt from './components/PwaInstallPrompt';
 const SupplierDashboard = lazy(() => import('./components/SupplierDashboard'));
 const ResellerDashboard = lazy(() => import('./components/ResellerDashboard'));
 const SupplierMarketplace = lazy(() => import('./components/SupplierMarketplace'));
@@ -4032,6 +4033,7 @@ export default function App() {
         </nav>
       )}
       </div>
+      <PwaInstallPrompt />
     </div>
   );
 }
