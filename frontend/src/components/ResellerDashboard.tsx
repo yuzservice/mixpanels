@@ -896,9 +896,64 @@ export default function ResellerDashboard({
       </section>
       </div>
 
-      {/* 5 & 6. Desktop Split: Recent Transactions + My Supplier Groups */}
+      {/* 5 & 6. Desktop Split: My Supplier Groups (5 cols) + Recent Transactions (7 cols) */}
       <div className="grid lg:grid-cols-12 gap-5 items-start">
-      {/* 5. Segmented Card: Recent Transactions | Topup Requests */}
+      {/* 5. My Supplier Groups Card */}
+      <section className="lg:col-span-5 soft-card rounded-[24px] p-5 space-y-3.5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white">گروه‌های تامین‌کننده من ({panelGroups.length})</h2>
+          <button
+            type="button"
+            onClick={onOpenMarketplace}
+            className="flex items-center gap-0.5 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+          >
+            <span>مشاهده همه ({panelsCount})</span>
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+        </div>
+
+        {panelGroups.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-5 text-center space-y-2">
+            <p className="text-xs text-slate-400">هنوز گروه تامین‌کننده‌ای نساخته‌اید.</p>
+            <button
+              type="button"
+              onClick={onOpenMarketplace}
+              className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
+            >
+              + انتخاب از تامین‌کننده‌ها
+            </button>
+          </div>
+        ) : (
+          <div className={`grid gap-2.5 ${panelGroups.length === 1 ? 'grid-cols-1' : 'sm:grid-cols-2'}`}>
+            {panelGroups.map((pg) => (
+              <div
+                key={pg.id}
+                className="flex items-center justify-between rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 px-3.5 py-3"
+              >
+                <div className="flex items-center gap-2.5">
+                  <span className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: pg.color }} />
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-bold text-slate-800 dark:text-slate-100">{pg.name}</span>
+                      {pg.is_recommended && <Sparkles className="h-3 w-3 text-amber-400" />}
+                    </div>
+                    <p className="text-[11px] text-slate-400 tabular-nums">{pg.panel_ids.length} پنل متصل</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={onOpenCreateUser}
+                  className="rounded-xl bg-indigo-50 dark:bg-indigo-600/20 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-600 hover:text-white transition"
+                >
+                  + کاربر
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* 6. Segmented Card: Recent Transactions | Topup Requests */}
       <section className="lg:col-span-7 soft-card mp-stagger rounded-[24px] p-5 space-y-3" style={{ animationDelay: '0.2s' }}>
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">تراکنش‌های اخیر</h2>
@@ -1011,61 +1066,6 @@ export default function ResellerDashboard({
                 ) : (
                   <span className="flex items-center gap-1 text-rose-600 font-medium"><XCircle className="h-3.5 w-3.5" /> رد شد</span>
                 )}
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* 6. My Supplier Groups Card */}
-      <section className="lg:col-span-5 soft-card rounded-[24px] p-5 space-y-3.5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white">گروه‌های تامین‌کننده من ({panelGroups.length})</h2>
-          <button
-            type="button"
-            onClick={onOpenMarketplace}
-            className="flex items-center gap-0.5 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
-          >
-            <span>مشاهده همه ({panelsCount})</span>
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-        </div>
-
-        {panelGroups.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-5 text-center space-y-2">
-            <p className="text-xs text-slate-400">هنوز گروه تامین‌کننده‌ای نساخته‌اید.</p>
-            <button
-              type="button"
-              onClick={onOpenMarketplace}
-              className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
-            >
-              + انتخاب از تامین‌کننده‌ها
-            </button>
-          </div>
-        ) : (
-          <div className={`grid gap-2.5 ${panelGroups.length === 1 ? 'grid-cols-1' : 'sm:grid-cols-2'}`}>
-            {panelGroups.map((pg) => (
-              <div
-                key={pg.id}
-                className="flex items-center justify-between rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 px-3.5 py-3"
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: pg.color }} />
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-bold text-slate-800 dark:text-slate-100">{pg.name}</span>
-                      {pg.is_recommended && <Sparkles className="h-3 w-3 text-amber-400" />}
-                    </div>
-                    <p className="text-[11px] text-slate-400 tabular-nums">{pg.panel_ids.length} پنل متصل</p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={onOpenCreateUser}
-                  className="rounded-xl bg-indigo-50 dark:bg-indigo-600/20 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-600 hover:text-white transition"
-                >
-                  + کاربر
-                </button>
               </div>
             ))}
           </div>
