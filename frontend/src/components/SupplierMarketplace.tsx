@@ -322,7 +322,7 @@ export default function SupplierMarketplace({ me, panels, panelGroups, onNotify,
                 const hiddenSet = new Set((p.panel_options?.hidden_configs || []).map((x) => x.trim()));
                 const configs = (p.cached_configs || []).filter((c) => !hiddenSet.has((c.remark || '').trim()));
                 const measuredCount = configs.filter((c) => c.latency_ms > 0).length;
-                const activeCfgCount = p.quality_status === 'down' ? 0 : (measuredCount > 0 ? measuredCount : configs.length);
+                const activeCfgCount = p.quality_status === 'down' ? 0 : measuredCount;
                 const isExp = !!expandedConfigs[p.id];
 
                 return (
@@ -419,10 +419,8 @@ export default function SupplierMarketplace({ me, panels, panelGroups, onNotify,
                                 <span className="truncate font-medium text-slate-700">{cfg.remark}</span>
                                 {cfg.latency_ms > 0 ? (
                                   <span className="ml-1 shrink-0 font-bold text-emerald-600">{cfg.latency_ms}ms</span>
-                                ) : p.quality_status === 'down' ? (
-                                  <span className="ml-1 shrink-0 font-bold text-rose-500">قطع</span>
                                 ) : (
-                                  <span className="ml-1 shrink-0 font-bold text-emerald-600">فعال</span>
+                                  <span className="ml-1 shrink-0 font-bold text-amber-500">Timeout</span>
                                 )}
                               </div>
                             ))}
