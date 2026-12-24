@@ -208,8 +208,45 @@ func (h *Handler) AdminSaveTelegramSettings(w http.ResponseWriter, r *http.Reque
 }
 
 func (h *Handler) GetSupportInfo(w http.ResponseWriter, r *http.Request) {
-	supportURL := h.getSetting(r, "telegram_support_url", "")
-	writeJSON(w, http.StatusOK, map[string]string{"support_url": supportURL})
+	writeJSON(w, http.StatusOK, map[string]string{
+		"support_url":      h.getSetting(r, "telegram_support_url", ""),
+		"support_phone":    h.getSetting(r, "support_phone", ""),
+		"support_whatsapp": h.getSetting(r, "support_whatsapp", ""),
+		"support_channel":  h.getSetting(r, "support_channel", ""),
+		"support_hours":    h.getSetting(r, "support_hours", "همه‌روزه ۹:۰۰ تا ۲۳:۰۰"),
+	})
+}
+
+func (h *Handler) AdminSaveSupportContacts(w http.ResponseWriter, r *http.Request) {
+	if !auth.HasRole(r.Context(), "superadmin") {
+		writeError(w, http.StatusForbidden, "superadmin only")
+		return
+	}
+	var req struct {
+		SupportURL      string `json:"support_url"`
+		SupportPhone    string `json:"support_phone"`
+		SupportWhatsapp string `json:"support_whatsapp"`
+		SupportChannel  string `json:"support_channel"`
+		SupportHours    string `json:"support_hours"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	upsert := func(k, v string) {
+		_, _ = h.pool.Exec(r.Context(), `
+			INSERT INTO system_settings (key, value, updated_at) VALUES ($1, $2, NOW())
+			ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
+		`, k, strings.TrimSpace(v))
+	}
+	upsert("telegram_support_url", req.SupportURL)
+	upsert("support_phone", req.SupportPhone)
+	upsert("support_whatsapp", req.SupportWhatsapp)
+	upsert("support_channel", req.SupportChannel)
+	if strings.TrimSpace(req.SupportHours) != "" {
+		upsert("support_hours", req.SupportHours)
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"saved": true})
 }
 
 type SupportTicket struct {

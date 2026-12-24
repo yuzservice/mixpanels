@@ -127,6 +127,7 @@ func NewRouter(
 			r.Put("/admin/settings/domain", h.AdminSetPanelDomain)
 			r.Get("/admin/settings/telegram", h.AdminGetTelegramSettings)
 			r.Put("/admin/settings/telegram", h.AdminSaveTelegramSettings)
+			r.Put("/admin/settings/support", h.AdminSaveSupportContacts)
 			r.Get("/support/info", h.GetSupportInfo)
 			r.Get("/support/tickets", h.ListSupportTickets)
 			r.Post("/support/tickets", h.CreateSupportTicket)

@@ -19,6 +19,7 @@ import { api, Panel, SubDomain, WalletAccount } from '../api/client';
 import AdminResellerGroupsCard from './AdminResellerGroupsCard';
 import AdminAnnouncementsCard from './AdminAnnouncementsCard';
 import AdminBackupCard from './AdminBackupCard';
+import AdminSupportContactsCard from './AdminSupportContactsCard';
 import UsernameRuleCard from './UsernameRuleCard';
 
 interface SyncErrItem {
@@ -756,6 +757,7 @@ export default function SuperAdminView({
           </div>
 
           <AdminBackupCard onNotify={onNotify} />
+          <AdminSupportContactsCard onNotify={onNotify} />
 
           <UsernameRuleCard
             scope="global"

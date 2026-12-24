@@ -485,7 +485,21 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(payload),
     }),
-  getSupportInfo: () => req<{ support_url: string }>('/api/support/info'),
+  getSupportInfo: () =>
+    req<{
+      support_url: string;
+      support_phone?: string;
+      support_whatsapp?: string;
+      support_channel?: string;
+      support_hours?: string;
+    }>('/api/support/info'),
+  adminSaveSupportContacts: (payload: {
+    support_url: string;
+    support_phone: string;
+    support_whatsapp: string;
+    support_channel: string;
+    support_hours: string;
+  }) => req<{ saved: boolean }>('/api/admin/settings/support', { method: 'PUT', body: JSON.stringify(payload) }),
   listSupportTickets: () => req<SupportTicket[]>('/api/support/tickets').then((d) => d || []),
   createSupportTicket: (subject: string, message: string) =>
     req<{ id: string }>('/api/support/tickets', { method: 'POST', body: JSON.stringify({ subject, message }) }),
