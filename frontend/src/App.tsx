@@ -1251,7 +1251,7 @@ export default function App() {
                           {lowBal && (
                             <button
                               type="button"
-                              onClick={() => { setTab('dashboard'); setNotifMenuOpen(false); }}
+                              onClick={() => { setTab('reseller_home'); setNotifMenuOpen(false); }}
                               className="w-full px-3.5 py-2.5 text-right hover:bg-slate-50 dark:hover:bg-slate-800/50 flex items-center justify-between gap-2"
                             >
                               <span className="font-bold text-rose-500">💳 موجودی کیف پول کم است</span>
@@ -1261,7 +1261,7 @@ export default function App() {
                           {headerAnnouncements.map((ann) => (
                             <div key={ann.id} className="px-3.5 py-2.5 space-y-0.5">
                               <div className="flex items-center gap-1.5">
-                                {ann.kind === 'urgent' && <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-bold text-rose-500">اضطراری</span>}
+                                {ann.is_pinned && <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-bold text-rose-500">اضطراری</span>}
                                 <p className="font-bold text-slate-800 dark:text-slate-100 truncate">{ann.title}</p>
                               </div>
                               <p className="text-[10px] text-slate-500 dark:text-slate-400 line-clamp-2">{ann.body}</p>
