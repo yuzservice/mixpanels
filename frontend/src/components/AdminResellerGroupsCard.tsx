@@ -14,6 +14,7 @@ export default function AdminResellerGroupsCard({ accounts, onNotify, onRefreshA
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [profitPct, setProfitPct] = useState('10');
+  const [welcomeCredit, setWelcomeCredit] = useState('500000');
   const [isDefault, setIsDefault] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -35,6 +36,7 @@ export default function AdminResellerGroupsCard({ accounts, onNotify, onRefreshA
     setName('');
     setDescription('');
     setProfitPct('10');
+    setWelcomeCredit('500000');
     setIsDefault(false);
   };
 
@@ -43,6 +45,7 @@ export default function AdminResellerGroupsCard({ accounts, onNotify, onRefreshA
     setName(g.name);
     setDescription(g.description || '');
     setProfitPct(String(Number((g.profit_rate * 100).toFixed(2))));
+    setWelcomeCredit(String(Math.round(g.welcome_credit || 0)));
     setIsDefault(g.is_default);
   };
 
@@ -50,6 +53,7 @@ export default function AdminResellerGroupsCard({ accounts, onNotify, onRefreshA
     e.preventDefault();
     const cleanName = name.trim();
     const pct = Number(profitPct);
+    const gift = Math.max(0, Number(welcomeCredit) || 0);
     if (!cleanName) {
       onNotify('err', 'نام گروه الزامی است');
       return;
@@ -64,6 +68,7 @@ export default function AdminResellerGroupsCard({ accounts, onNotify, onRefreshA
         name: cleanName,
         description: description.trim(),
         profit_rate: pct / 100,
+        welcome_credit: gift,
         is_default: isDefault,
       };
       if (editingId) {
@@ -127,7 +132,7 @@ export default function AdminResellerGroupsCard({ accounts, onNotify, onRefreshA
 
       {/* Create / Edit Group Form */}
       <form onSubmit={handleSubmit} className="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 space-y-3">
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <input
             type="text"
             value={name}
@@ -155,6 +160,19 @@ export default function AdminResellerGroupsCard({ accounts, onNotify, onRefreshA
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 pl-8 text-xs font-bold text-left text-emerald-300 tabular-nums focus:border-indigo-500 focus:outline-none"
             />
             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">%</span>
+          </div>
+          <div className="relative">
+            <input
+              type="number"
+              dir="ltr"
+              min={0}
+              step="50000"
+              value={welcomeCredit}
+              onChange={(e) => setWelcomeCredit(e.target.value)}
+              placeholder="شارژ هدیه (تومان)"
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 pl-12 text-xs font-bold text-left text-amber-300 tabular-nums focus:border-indigo-500 focus:outline-none"
+            />
+            <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">هدیه ت</span>
           </div>
         </div>
 
@@ -212,6 +230,11 @@ export default function AdminResellerGroupsCard({ accounts, onNotify, onRefreshA
                 <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-300 tabular-nums">
                   +{(g.profit_rate * 100).toFixed(1).replace(/\.0$/, '')}٪ سود
                 </span>
+                {(g.welcome_credit || 0) > 0 && (
+                  <span className="rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-300 tabular-nums">
+                    هدیه {Math.round(g.welcome_credit).toLocaleString()} ت
+                  </span>
+                )}
               </div>
               <p className="mt-0.5 text-[10.5px] text-slate-400 truncate">
                 {g.description || `${g.members_count} همکار فروش`}

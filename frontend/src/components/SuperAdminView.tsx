@@ -369,7 +369,9 @@ export default function SuperAdminView({
                           >
                             {resellerGroups.map((g) => (
                               <option key={g.id} value={g.id}>
-                                {g.name} (+{toFaDigits(g.profit_rate)}٪){g.is_default ? ' • پیش‌فرض' : ''}
+                                {g.name} (+{toFaDigits(Number((g.profit_rate * 100).toFixed(1)))}٪)
+                                {g.welcome_credit > 0 ? ` • هدیه ${faSlash(g.welcome_credit)} ت` : ''}
+                                {g.is_default ? ' • پیش‌فرض' : ''}
                               </option>
                             ))}
                           </select>

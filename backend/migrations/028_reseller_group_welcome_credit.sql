@@ -1,0 +1,5 @@
+ALTER TABLE reseller_groups
+    ADD COLUMN IF NOT EXISTS welcome_credit NUMERIC(18, 2) NOT NULL DEFAULT 0;
+
+ALTER TABLE accounts
+    ADD COLUMN IF NOT EXISTS welcome_credit_granted BOOLEAN NOT NULL DEFAULT FALSE;

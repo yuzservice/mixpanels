@@ -286,6 +286,7 @@ export interface ResellerGroup {
   name: string;
   description: string;
   profit_rate: number;
+  welcome_credit: number;
   is_default: boolean;
   members_count: number;
   created_at: string;
@@ -582,9 +583,9 @@ export const api = {
     }),
 
   adminListResellerGroups: () => req<ResellerGroup[]>('/api/admin/reseller-groups').then((d) => d || []),
-  adminCreateResellerGroup: (payload: { name: string; description?: string; profit_rate: number; is_default?: boolean }) =>
+  adminCreateResellerGroup: (payload: { name: string; description?: string; profit_rate: number; welcome_credit?: number; is_default?: boolean }) =>
     req<ResellerGroup>('/api/admin/reseller-groups', { method: 'POST', body: JSON.stringify(payload) }),
-  adminUpdateResellerGroup: (id: string, payload: { name: string; description?: string; profit_rate: number; is_default?: boolean }) =>
+  adminUpdateResellerGroup: (id: string, payload: { name: string; description?: string; profit_rate: number; welcome_credit?: number; is_default?: boolean }) =>
     req<ResellerGroup>('/api/admin/reseller-groups/' + id, { method: 'PUT', body: JSON.stringify(payload) }),
   adminDeleteResellerGroup: (id: string) =>
     req('/api/admin/reseller-groups/' + id, { method: 'DELETE' }),

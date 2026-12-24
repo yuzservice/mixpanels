@@ -380,11 +380,27 @@ func (h *Handler) AdminUpdateAccount(w http.ResponseWriter, r *http.Request) {
 		}
 		_, _ = h.pool.Exec(r.Context(), `UPDATE accounts SET password_hash = $1 WHERE id = $2`, pwHash, id)
 	}
-	_, err := h.pool.Exec(r.Context(), `
-		UPDATE accounts SET negative_grace_limit = $1, is_active = $2, updated_at = NOW() WHERE id = $3
-	`, req.NegativeGraceLimit, req.IsActive, id)
+	tx, err := h.pool.Begin(r.Context())
 	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	defer tx.Rollback(r.Context())
+
+	if _, err := tx.Exec(r.Context(), `
+		UPDATE accounts SET negative_grace_limit = $1, is_active = $2, updated_at = NOW() WHERE id = $3
+	`, req.NegativeGraceLimit, req.IsActive, id); err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if req.IsActive {
+		if _, err := grantWelcomeCreditIfEligible(r.Context(), tx, id); err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+	}
+	if err := tx.Commit(r.Context()); err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"updated": id})
