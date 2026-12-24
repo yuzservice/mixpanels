@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronDown, Layers, Server, Sparkles, Trash2, X } from 'lucide-react';
+import { Check, ChevronDown, Layers, Plus, Server, Sparkles, Trash2, X } from 'lucide-react';
 import { api, Panel, PanelGroup, WalletAccount } from '../api/client';
 import { SectionHeaderWithTutorial } from './SectionTutorialModal';
+import PanelConfigPicker from './PanelConfigPicker';
 
 interface Props {
   me: WalletAccount;
@@ -64,6 +65,8 @@ export default function SupplierMarketplace({ me, panels, panelGroups, onNotify,
 
   const [selectedForGroup, setSelectedForGroup] = useState<string[]>([]);
   const [newGroupName, setNewGroupName] = useState('');
+  const [newGroupConfigFilters, setNewGroupConfigFilters] = useState<Record<string, string[]>>({});
+  const [showCreateGroupModal, setShowCreateGroupModal] = useState(false);
   const [expandedConfigs, setExpandedConfigs] = useState<Record<string, boolean>>({});
   const [introText, setIntroText] = useState(
     'با تحلیل هوش مصنوعی، پنل‌ها و حتی لینک‌ها رو از بین تامین‌کننده‌ها گلچین کن و یه اشتراک اختصاصی تحویل کاربر بده.\n• کنترل لحظه‌ای: با هر لینک حال نکردی، یک‌کلیکه غیرفعالش کن\n• پایش ۲۴ ساعته با هوش مصنوعی: رتبه‌بندی خودکار قیمت، کیفیت و پینگ واقعی — تو فقط بهترین رو انتخاب کن!'
@@ -81,6 +84,7 @@ export default function SupplierMarketplace({ me, panels, panelGroups, onNotify,
   const [editingGroup, setEditingGroup] = useState<PanelGroup | null>(null);
   const [editGroupName, setEditGroupName] = useState('');
   const [editGroupPanelIds, setEditGroupPanelIds] = useState<string[]>([]);
+  const [editGroupConfigFilters, setEditGroupConfigFilters] = useState<Record<string, string[]>>({});
   const [groupSyncCooldownUntil, setGroupSyncCooldownUntil] = useState<number>(0);
 
   const panelMap = useMemo(() => {
@@ -135,9 +139,12 @@ export default function SupplierMarketplace({ me, panels, panelGroups, onNotify,
         name: newGroupName.trim(),
         color: '#4f46e5',
         panel_ids: selectedForGroup,
+        config_filters: newGroupConfigFilters,
       });
       setNewGroupName('');
       setSelectedForGroup([]);
+      setNewGroupConfigFilters({});
+      setShowCreateGroupModal(false);
       onNotify('ok', 'گروه تامین‌کننده با موفقیت ساخته شد.');
       setSubTab('groups');
       onRefresh();
@@ -150,6 +157,7 @@ export default function SupplierMarketplace({ me, panels, panelGroups, onNotify,
     setEditingGroup(pg);
     setEditGroupName(pg.name);
     setEditGroupPanelIds(pg.panel_ids || []);
+    setEditGroupConfigFilters(pg.config_filters || {});
   };
 
   const handleSaveEditGroup = async (e: React.FormEvent) => {
@@ -170,6 +178,7 @@ export default function SupplierMarketplace({ me, panels, panelGroups, onNotify,
         name: editGroupName.trim(),
         color: editingGroup.color || '#4f46e5',
         panel_ids: editGroupPanelIds,
+        config_filters: editGroupConfigFilters,
       });
       setEditingGroup(null);
       onNotify('ok', 'تغییرات گروه ذخیره شد و در پس‌زمینه روی کاربران اعمال می‌شود.');
@@ -240,8 +249,18 @@ export default function SupplierMarketplace({ me, panels, panelGroups, onNotify,
         </div>
       </div>
 
-      {/* Segmented Sub-tabs: Suppliers vs Created Groups */}
-      <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-900/90 border border-slate-800 p-1">
+      {/* Primary Action + Segmented Sub-tabs */}
+      <div className="flex flex-wrap items-center gap-2.5">
+        <button
+          type="button"
+          onClick={() => setShowCreateGroupModal(true)}
+          className="mp-btn-primary inline-flex items-center justify-center gap-1.5 rounded-2xl px-4 py-2.5 text-xs font-extrabold text-white shrink-0"
+        >
+          <Plus className="h-4 w-4" />
+          <span>ساخت گروه جدید</span>
+        </button>
+
+        <div className="flex-1 min-w-[240px] grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-900/90 border border-slate-800 p-1">
         <button
           type="button"
           onClick={() => setSubTab('suppliers')}
@@ -267,6 +286,7 @@ export default function SupplierMarketplace({ me, panels, panelGroups, onNotify,
             {toFaDigits(panelGroups.length)}
           </span>
         </button>
+        </div>
       </div>
 
       {subTab === 'suppliers' ? (
@@ -514,14 +534,22 @@ export default function SupplierMarketplace({ me, panels, panelGroups, onNotify,
                     </div>
 
                     <div className="flex flex-wrap gap-1.5">
-                      {members.map((m) => (
-                        <span
-                          key={m.id}
-                          className="rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-200"
-                        >
-                          {m.name}
-                        </span>
-                      ))}
+                      {members.map((m) => {
+                        const filteredCount = pg.config_filters?.[m.id]?.length || 0;
+                        return (
+                          <span
+                            key={m.id}
+                            className="rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-200"
+                          >
+                            {m.name}
+                            {filteredCount > 0 && (
+                              <span className="mr-1 text-[10px] text-indigo-300 tabular-nums">
+                                ({toFaDigits(filteredCount)} کانفیگ)
+                              </span>
+                            )}
+                          </span>
+                        );
+                      })}
                     </div>
 
                     {canManageGroup ? (
@@ -587,40 +615,18 @@ export default function SupplierMarketplace({ me, panels, panelGroups, onNotify,
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-[11px] font-semibold text-slate-400">تامین‌کننده‌های عضو گروه</label>
-                <div className="space-y-2">
-                  {panels.map((p) => {
-                    const checked = editGroupPanelIds.includes(p.id);
-                    return (
-                      <label
-                        key={p.id}
-                        className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950 px-3 py-2.5 cursor-pointer"
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() =>
-                              setEditGroupPanelIds((prev) =>
-                                prev.includes(p.id) ? prev.filter((x) => x !== p.id) : [...prev, p.id],
-                              )
-                            }
-                            className="h-4 w-4 accent-indigo-600 rounded"
-                          />
-                          <div>
-                            <div className="text-xs font-bold text-slate-100">{p.name}</div>
-                            <div className="text-[10.5px] text-slate-400 tabular-nums">
-                              {panelTypeLabel(p.panel_type)} • {faSlash(p.price_per_gb)} ت / گیگ
-                            </div>
-                          </div>
-                        </div>
-                        <span className="rounded-lg bg-indigo-500/15 px-2 py-0.5 text-[10px] font-bold text-indigo-300 tabular-nums">
-                          {toFaDigits(p.cached_configs?.length || 0)} کانفیگ
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
+                <label className="mb-1.5 block text-[11px] font-semibold text-slate-400">
+                  تامین‌کننده‌ها و کانفیگ‌های عضو گروه
+                </label>
+                <PanelConfigPicker
+                  panels={panels}
+                  selectedPanelIds={editGroupPanelIds}
+                  configFilters={editGroupConfigFilters}
+                  onChange={(ids, filters) => {
+                    setEditGroupPanelIds(ids);
+                    setEditGroupConfigFilters(filters);
+                  }}
+                />
               </div>
             </div>
             <div className="flex items-center gap-2 pt-1 shrink-0">
@@ -628,6 +634,74 @@ export default function SupplierMarketplace({ me, panels, panelGroups, onNotify,
               <button
                 type="button"
                 onClick={() => setEditingGroup(null)}
+                className="rounded-2xl border border-slate-700 px-4 py-3 text-xs font-semibold text-slate-300"
+              >
+                انصراف
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Create Group Modal (just like Create User: pick whole supplier OR specific configs) */}
+      {showCreateGroupModal && (
+        <div
+          onClick={() => setShowCreateGroupModal(false)}
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4 backdrop-blur-xs"
+        >
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleCreateGroup}
+            className="w-full max-w-2xl rounded-t-[28px] sm:rounded-[28px] border border-slate-700 bg-slate-900 p-5 space-y-4 shadow-2xl max-h-[88vh] flex flex-col"
+          >
+            <div className="flex items-center justify-between shrink-0">
+              <div>
+                <h3 className="text-sm font-extrabold text-white">ساخت گروه جدید تامین‌کننده</h3>
+                <p className="text-[11px] text-slate-400 mt-0.5">
+                  کل یک تامین‌کننده را تیک بزنید یا فقط چند کانفیگ دلخواه آن را انتخاب کنید.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCreateGroupModal(false)}
+                className="text-slate-400 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-3 overflow-y-auto flex-1">
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-slate-400">نام گروه / پکیج شما</label>
+                <input
+                  required
+                  value={newGroupName}
+                  onChange={(e) => setNewGroupName(e.target.value)}
+                  placeholder="مثلاً: پکیج ضداختلال VIP"
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs font-semibold text-white focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-[11px] font-semibold text-slate-400">
+                  انتخاب تامین‌کننده یا کانفیگ‌های دلخواه
+                </label>
+                <PanelConfigPicker
+                  panels={panels}
+                  selectedPanelIds={selectedForGroup}
+                  configFilters={newGroupConfigFilters}
+                  onChange={(ids, filters) => {
+                    setSelectedForGroup(ids);
+                    setNewGroupConfigFilters(filters);
+                  }}
+                />
+              </div>
+            </div>
+            <div className="flex items-center gap-2 pt-1 shrink-0">
+              <button className="mp-btn-primary flex-1 rounded-2xl py-3 text-xs font-bold text-white">
+                ساخت گروه ({toFaDigits(selectedForGroup.length)} تامین‌کننده)
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowCreateGroupModal(false)}
                 className="rounded-2xl border border-slate-700 px-4 py-3 text-xs font-semibold text-slate-300"
               >
                 انصراف

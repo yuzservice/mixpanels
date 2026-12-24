@@ -676,7 +676,7 @@ func (h *Handler) RenewUser(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) ListPanelGroups(w http.ResponseWriter, r *http.Request) {
 	claims := auth.ClaimsFromContext(r.Context())
 	query := `
-		SELECT pg.id, pg.owner_id, pg.is_recommended, pg.name, pg.color, pg.created_at,
+		SELECT pg.id, pg.owner_id, pg.is_recommended, pg.name, pg.color, COALESCE(pg.config_filters, '{}'::jsonb), pg.created_at,
 		       COALESCE(array_agg(pgm.panel_id::text) FILTER (WHERE pgm.panel_id IS NOT NULL), '{}')
 		FROM panel_groups pg
 		LEFT JOIN panel_group_members pgm ON pgm.group_id = pg.id `
@@ -696,9 +696,13 @@ func (h *Handler) ListPanelGroups(w http.ResponseWriter, r *http.Request) {
 	var out []models.PanelGroup
 	for rows.Next() {
 		var g models.PanelGroup
-		if err := rows.Scan(&g.ID, &g.OwnerID, &g.IsRecommended, &g.Name, &g.Color, &g.CreatedAt, &g.PanelIDs); err != nil {
+		var cfRaw json.RawMessage
+		if err := rows.Scan(&g.ID, &g.OwnerID, &g.IsRecommended, &g.Name, &g.Color, &cfRaw, &g.CreatedAt, &g.PanelIDs); err != nil {
 			writeError(w, http.StatusInternalServerError, err.Error())
 			return
+		}
+		if len(cfRaw) > 0 {
+			_ = json.Unmarshal(cfRaw, &g.ConfigFilters)
 		}
 		out = append(out, g)
 	}
@@ -708,10 +712,11 @@ func (h *Handler) ListPanelGroups(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) CreatePanelGroup(w http.ResponseWriter, r *http.Request) {
 	claims := auth.ClaimsFromContext(r.Context())
 	var req struct {
-		Name          string   `json:"name"`
-		Color         string   `json:"color"`
-		PanelIDs      []string `json:"panel_ids"`
-		IsRecommended bool     `json:"is_recommended"`
+		Name          string              `json:"name"`
+		Color         string              `json:"color"`
+		PanelIDs      []string            `json:"panel_ids"`
+		ConfigFilters map[string][]string `json:"config_filters"`
+		IsRecommended bool                `json:"is_recommended"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || strings.TrimSpace(req.Name) == "" {
 		writeError(w, http.StatusBadRequest, "name is required")
@@ -728,10 +733,14 @@ func (h *Handler) CreatePanelGroup(w http.ResponseWriter, r *http.Request) {
 			isRec = true
 		}
 	}
+	cfJSON, _ := json.Marshal(req.ConfigFilters)
+	if len(cfJSON) == 0 || string(cfJSON) == "null" {
+		cfJSON = []byte("{}")
+	}
 	var id string
 	err := h.pool.QueryRow(r.Context(), `
-		INSERT INTO panel_groups (owner_id, is_recommended, name, color) VALUES ($1, $2, $3, $4) RETURNING id
-	`, ownerID, isRec, strings.TrimSpace(req.Name), req.Color).Scan(&id)
+		INSERT INTO panel_groups (owner_id, is_recommended, name, color, config_filters) VALUES ($1, $2, $3, $4, $5) RETURNING id
+	`, ownerID, isRec, strings.TrimSpace(req.Name), req.Color, cfJSON).Scan(&id)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
@@ -748,10 +757,11 @@ func (h *Handler) UpdatePanelGroup(w http.ResponseWriter, r *http.Request) {
 	claims := auth.ClaimsFromContext(r.Context())
 	id := chi.URLParam(r, "id")
 	var req struct {
-		Name          string   `json:"name"`
-		Color         string   `json:"color"`
-		PanelIDs      []string `json:"panel_ids"`
-		IsRecommended bool     `json:"is_recommended"`
+		Name          string              `json:"name"`
+		Color         string              `json:"color"`
+		PanelIDs      []string            `json:"panel_ids"`
+		ConfigFilters map[string][]string `json:"config_filters"`
+		IsRecommended bool                `json:"is_recommended"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || strings.TrimSpace(req.Name) == "" {
 		writeError(w, http.StatusBadRequest, "name is required")
@@ -760,12 +770,16 @@ func (h *Handler) UpdatePanelGroup(w http.ResponseWriter, r *http.Request) {
 	if req.Color == "" {
 		req.Color = "#0ea5e9"
 	}
+	cfJSON, _ := json.Marshal(req.ConfigFilters)
+	if len(cfJSON) == 0 || string(cfJSON) == "null" {
+		cfJSON = []byte("{}")
+	}
 
 	var tag int64
 	if claims != nil && claims.Role != "superadmin" {
 		res, err := h.pool.Exec(r.Context(), `
-			UPDATE panel_groups SET name = $1, color = $2 WHERE id = $3 AND owner_id = $4
-		`, strings.TrimSpace(req.Name), req.Color, id, claims.AccountID)
+			UPDATE panel_groups SET name = $1, color = $2, config_filters = $3 WHERE id = $4 AND owner_id = $5
+		`, strings.TrimSpace(req.Name), req.Color, cfJSON, id, claims.AccountID)
 		if err != nil {
 			writeError(w, http.StatusBadRequest, err.Error())
 			return
@@ -773,8 +787,8 @@ func (h *Handler) UpdatePanelGroup(w http.ResponseWriter, r *http.Request) {
 		tag = res.RowsAffected()
 	} else {
 		res, err := h.pool.Exec(r.Context(), `
-			UPDATE panel_groups SET name = $1, color = $2, is_recommended = $3 WHERE id = $4
-		`, strings.TrimSpace(req.Name), req.Color, req.IsRecommended, id)
+			UPDATE panel_groups SET name = $1, color = $2, is_recommended = $3, config_filters = $4 WHERE id = $5
+		`, strings.TrimSpace(req.Name), req.Color, req.IsRecommended, cfJSON, id)
 		if err != nil {
 			writeError(w, http.StatusBadRequest, err.Error())
 			return

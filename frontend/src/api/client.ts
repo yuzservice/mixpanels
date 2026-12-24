@@ -58,6 +58,7 @@ export interface PanelGroup {
   name: string;
   color: string;
   panel_ids: string[];
+  config_filters?: Record<string, string[]>;
 }
 
 export interface UserGroup {

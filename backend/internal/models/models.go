@@ -54,13 +54,14 @@ type Panel struct {
 }
 
 type PanelGroup struct {
-	ID            string    `json:"id"`
-	OwnerID       *string   `json:"owner_id,omitempty"`
-	IsRecommended bool      `json:"is_recommended"`
-	Name          string    `json:"name"`
-	Color         string    `json:"color"`
-	PanelIDs      []string  `json:"panel_ids"`
-	CreatedAt     time.Time `json:"created_at"`
+	ID            string              `json:"id"`
+	OwnerID       *string             `json:"owner_id,omitempty"`
+	IsRecommended bool                `json:"is_recommended"`
+	Name          string              `json:"name"`
+	Color         string              `json:"color"`
+	PanelIDs      []string            `json:"panel_ids"`
+	ConfigFilters map[string][]string `json:"config_filters,omitempty"`
+	CreatedAt     time.Time           `json:"created_at"`
 }
 
 type SubDomain struct {

@@ -393,6 +393,68 @@ func BuildHiddenConfigMatcher(hiddenList []string) func(string) bool {
 	}
 }
 
+// FilterRawLinksByConfigFilters keeps only raw subscription links whose remark matches
+// the panel group's config_filters[panel_id] list (when non-empty). Panels omitted or
+// having an empty list keep all links.
+func FilterRawLinksByConfigFilters(items []PanelLinkItem, filters map[string][]string) []PanelLinkItem {
+	if len(filters) == 0 {
+		return items
+	}
+	matchers := make(map[string]func(string) bool)
+	for pid, remarks := range filters {
+		if len(remarks) > 0 {
+			matchers[pid] = BuildHiddenConfigMatcher(remarks)
+		}
+	}
+	if len(matchers) == 0 {
+		return items
+	}
+
+	out := make([]PanelLinkItem, 0, len(items))
+	for _, it := range items {
+		matchFn, hasFilter := matchers[it.PanelID]
+		if !hasFilter {
+			out = append(out, it)
+			continue
+		}
+		line := strings.TrimSpace(it.RawLink)
+		if line == "" {
+			continue
+		}
+		if strings.HasPrefix(line, "[") || strings.HasPrefix(line, "{") {
+			var profiles []map[string]any
+			if strings.HasPrefix(line, "[") {
+				if json.Unmarshal([]byte(line), &profiles) != nil {
+					continue
+				}
+			} else {
+				var single map[string]any
+				if json.Unmarshal([]byte(line), &single) != nil {
+					continue
+				}
+				profiles = append(profiles, single)
+			}
+			var kept []map[string]any
+			for _, prof := range profiles {
+				rm, _ := prof["remarks"].(string)
+				if matchFn(rm) {
+					kept = append(kept, prof)
+				}
+			}
+			if len(kept) > 0 {
+				if b, err := json.Marshal(kept); err == nil {
+					out = append(out, PanelLinkItem{PanelID: it.PanelID, RawLink: string(b)})
+				}
+			}
+			continue
+		}
+		if cfg, ok := parseURIConfig(line); ok && matchFn(cfg.Remark) {
+			out = append(out, it)
+		}
+	}
+	return out
+}
+
 func ApplyHostOverrides(items []PanelLinkItem, overrides map[string]HostOverride, username, dataLeft, daysLeft string) []string {
 	// Build secondary lookup for dynamic info lines per panel (applies both enabled/disabled and sort_order)
 	dynamicByKey := make(map[string]HostOverride)

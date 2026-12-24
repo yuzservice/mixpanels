@@ -1564,6 +1564,16 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 		daysLeft = fmt.Sprintf("%d", d)
 	}
 
+	if user.PanelGroupID != nil && *user.PanelGroupID != "" {
+		var cfRaw json.RawMessage
+		if err := s.pool.QueryRow(ctx, `SELECT COALESCE(config_filters, '{}'::jsonb) FROM panel_groups WHERE id = $1`, *user.PanelGroupID).Scan(&cfRaw); err == nil && len(cfRaw) > 0 {
+			var cfgFilters map[string][]string
+			if json.Unmarshal(cfRaw, &cfgFilters) == nil && len(cfgFilters) > 0 {
+				rawItems = FilterRawLinksByConfigFilters(rawItems, cfgFilters)
+			}
+		}
+	}
+
 	allLinks := ApplyHostOverrides(rawItems, overrides, user.Username, dataLeft, daysLeft)
 
 	joined := strings.Join(allLinks, "\n")

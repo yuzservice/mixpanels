@@ -43,6 +43,7 @@ import {
 } from 'lucide-react';
 import { SectionHeaderWithTutorial } from './components/SectionTutorialModal';
 import { loadPresetPackages, PresetPackage } from './lib/presets';
+import PanelConfigPicker from './components/PanelConfigPicker';
 const SupplierDashboard = lazy(() => import('./components/SupplierDashboard'));
 const ResellerDashboard = lazy(() => import('./components/ResellerDashboard'));
 const SupplierMarketplace = lazy(() => import('./components/SupplierMarketplace'));
@@ -326,6 +327,7 @@ export default function App() {
   const [pgName, setPgName] = useState('');
   const [pgColor, setPgColor] = useState('#0ea5e9');
   const [pgPanelIds, setPgPanelIds] = useState<string[]>([]);
+  const [pgConfigFilters, setPgConfigFilters] = useState<Record<string, string[]>>({});
 
   // Renew modal
   const [renewUser, setRenewUser] = useState<SubUser | null>(null);
@@ -777,6 +779,7 @@ export default function App() {
         name: pgName,
         color: pgColor,
         panel_ids: pgPanelIds,
+        config_filters: pgConfigFilters,
         is_recommended: me?.role === 'superadmin' ? pgIsRecommended : false,
       };
       if (editingPgId) {
@@ -789,6 +792,7 @@ export default function App() {
       setEditingPgId(null);
       setPgName('');
       setPgPanelIds([]);
+      setPgConfigFilters({});
       setPgIsRecommended(false);
       loadAll();
     } catch (e: unknown) {
@@ -3185,31 +3189,27 @@ export default function App() {
           onClick={() => setShowPanelGroupModal(false)}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
         >
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl">
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-2xl space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="text-base font-bold">گروه‌بندی پنل‌های تامین‌کننده</h3>
+              <h3 className="text-base font-bold">گروه‌بندی پنل‌ها و انتخاب کانفیگ‌ها</h3>
               <button onClick={() => setShowPanelGroupModal(false)} className="rounded-lg border border-slate-700 px-3 py-1 text-xs">
                 بستن
               </button>
             </div>
-            <form onSubmit={handleCreatePanelGroup} className="space-y-2">
+            <form onSubmit={handleCreatePanelGroup} className="space-y-3">
               <div className="flex gap-2">
                 <input required placeholder="نام گروه (مثلاً پکیج اروپا)" value={pgName} onChange={(e) => setPgName(e.target.value)} className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm" />
                 <input type="color" value={pgColor} onChange={(e) => setPgColor(e.target.value)} className="h-9 w-11 rounded border border-slate-700 bg-slate-950 p-1" />
               </div>
-              <div className="space-y-1">
-                {panels.map((p) => (
-                  <label key={p.id} className="flex items-center gap-2 rounded bg-slate-950 px-2.5 py-1.5 text-xs font-medium">
-                    <input
-                      type="checkbox"
-                      checked={pgPanelIds.includes(p.id)}
-                      onChange={() => setPgPanelIds((prev) => (prev.includes(p.id) ? prev.filter((x) => x !== p.id) : [...prev, p.id]))}
-                    />
-                    <span>{p.name}</span>
-                    <span className="font-light text-slate-500">({p.panel_type})</span>
-                  </label>
-                ))}
-              </div>
+              <PanelConfigPicker
+                panels={panels}
+                selectedPanelIds={pgPanelIds}
+                configFilters={pgConfigFilters}
+                onChange={(ids, filters) => {
+                  setPgPanelIds(ids);
+                  setPgConfigFilters(filters);
+                }}
+              />
               {me.role === 'superadmin' && (
                 <label className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-2 text-xs font-medium text-amber-300">
                   <input type="checkbox" checked={pgIsRecommended} onChange={(e) => setPgIsRecommended(e.target.checked)} />
@@ -3227,6 +3227,7 @@ export default function App() {
                       setEditingPgId(null);
                       setPgName('');
                       setPgPanelIds([]);
+                      setPgConfigFilters({});
                       setPgIsRecommended(false);
                     }}
                     className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800"
@@ -3256,6 +3257,7 @@ export default function App() {
                           setPgName(pg.name);
                           setPgColor(pg.color || '#0ea5e9');
                           setPgPanelIds(pg.panel_ids || []);
+                          setPgConfigFilters(pg.config_filters || {});
                           setPgIsRecommended(Boolean(pg.is_recommended));
                         }}
                         className="text-sky-400 hover:text-sky-300"
