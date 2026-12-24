@@ -1778,13 +1778,10 @@ func (s *SyncService) ProbePanelConfigs(ctx context.Context, prov panels.PanelPr
 			HiddenConfigs []string `json:"hidden_configs"`
 		}
 		if json.Unmarshal(optsRaw, &opts) == nil && len(opts.HiddenConfigs) > 0 {
-			hidden := make(map[string]bool, len(opts.HiddenConfigs))
-			for _, rm := range opts.HiddenConfigs {
-				hidden[strings.TrimSpace(rm)] = true
-			}
+			isHidden := BuildHiddenConfigMatcher(opts.HiddenConfigs)
 			sum, cnt := 0, 0
 			for _, c := range configs {
-				if hidden[strings.TrimSpace(c.Remark)] {
+				if isHidden(c.Remark) {
 					continue
 				}
 				if c.LatencyMS > 0 {

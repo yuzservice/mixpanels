@@ -363,6 +363,36 @@ func DynamicRemarkKey(remark string) string {
 	return ""
 }
 
+// BuildHiddenConfigMatcher builds a predicate that matches exact hidden remarks
+// as well as any dynamic info-line remark sharing the same DynamicRemarkKey.
+func BuildHiddenConfigMatcher(hiddenList []string) func(string) bool {
+	exact := make(map[string]bool, len(hiddenList))
+	dyn := make(map[string]bool)
+	for _, rm := range hiddenList {
+		t := strings.TrimSpace(rm)
+		if t == "" {
+			continue
+		}
+		exact[t] = true
+		if dk := DynamicRemarkKey(t); dk != "" {
+			dyn[dk] = true
+		}
+	}
+	return func(remark string) bool {
+		t := strings.TrimSpace(remark)
+		if t == "" {
+			return false
+		}
+		if exact[t] {
+			return true
+		}
+		if dk := DynamicRemarkKey(t); dk != "" && dyn[dk] {
+			return true
+		}
+		return false
+	}
+}
+
 func ApplyHostOverrides(items []PanelLinkItem, overrides map[string]HostOverride, username, dataLeft, daysLeft string) []string {
 	// Build secondary lookup for dynamic info lines per panel (applies both enabled/disabled and sort_order)
 	dynamicByKey := make(map[string]HostOverride)

@@ -86,16 +86,11 @@ func (h *Handler) ListResellerHosts(w http.ResponseWriter, r *http.Request) {
 			HiddenConfigs []string `json:"hidden_configs"`
 		}
 		_ = json.Unmarshal(optsRaw, &opts)
-		hiddenSet := make(map[string]bool, len(opts.HiddenConfigs))
-		for _, hc := range opts.HiddenConfigs {
-			if t := strings.TrimSpace(hc); t != "" {
-				hiddenSet[t] = true
-			}
-		}
+		isHidden := service.BuildHiddenConfigMatcher(opts.HiddenConfigs)
 		var cfgs []service.CachedConfig
 		_ = json.Unmarshal(raw, &cfgs)
 		for _, c := range cfgs {
-			if hiddenSet[strings.TrimSpace(c.Remark)] {
+			if isHidden(c.Remark) {
 				continue
 			}
 			key := pid + "|" + c.Remark

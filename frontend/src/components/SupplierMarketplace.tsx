@@ -34,6 +34,28 @@ function panelTypeLabel(t: string): string {
   }
 }
 
+const dynamicRemarkKey = (remark: string): string => {
+  const r = remark.trim();
+  if (!r) return '';
+  if (r.startsWith('👤') && r.includes('·')) return 'info:user_header';
+  if (r.includes('🗓') || (r.startsWith('☘') && r.includes('·'))) return 'info:traffic_days';
+  return '';
+};
+
+const isConfigHidden = (hiddenList: string[] | undefined, remark: string): boolean => {
+  if (!hiddenList || hiddenList.length === 0) return false;
+  const r = remark.trim();
+  if (!r) return false;
+  const dk = dynamicRemarkKey(r);
+  for (const h of hiddenList) {
+    const t = h.trim();
+    if (!t) continue;
+    if (t === r) return true;
+    if (dk && dynamicRemarkKey(t) === dk) return true;
+  }
+  return false;
+};
+
 export default function SupplierMarketplace({ me, panels, panelGroups, onNotify, onRefresh }: Props) {
   const [subTab, setSubTab] = useState<'suppliers' | 'groups'>('suppliers');
   const [search, setSearch] = useState('');
@@ -319,8 +341,7 @@ export default function SupplierMarketplace({ me, panels, panelGroups, onNotify,
             <div className="space-y-2">
               {filteredPanels.map((p) => {
                 const isSel = selectedForGroup.includes(p.id);
-                const hiddenSet = new Set((p.panel_options?.hidden_configs || []).map((x) => x.trim()));
-                const configs = (p.cached_configs || []).filter((c) => !hiddenSet.has((c.remark || '').trim()));
+                const configs = (p.cached_configs || []).filter((c) => !isConfigHidden(p.panel_options?.hidden_configs, c.remark || ''));
                 const measuredCount = configs.filter((c) => c.latency_ms > 0).length;
                 const activeCfgCount = p.quality_status === 'down' ? 0 : measuredCount;
                 const isExp = !!expandedConfigs[p.id];

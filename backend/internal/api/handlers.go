@@ -463,6 +463,7 @@ func (h *Handler) UpdatePanelHiddenConfigs(w http.ResponseWriter, r *http.Reques
 	newOptsJSON, _ := json.Marshal(opts)
 
 	// Recompute average latency excluding hidden configs
+	isHidden := service.BuildHiddenConfigMatcher(cleanList)
 	var cfgs []struct {
 		Remark    string `json:"remark"`
 		LatencyMs int    `json:"latency_ms"`
@@ -470,7 +471,7 @@ func (h *Handler) UpdatePanelHiddenConfigs(w http.ResponseWriter, r *http.Reques
 	_ = json.Unmarshal(cfgRaw, &cfgs)
 	sum, count := 0, 0
 	for _, c := range cfgs {
-		if hiddenSet[strings.TrimSpace(c.Remark)] {
+		if isHidden(c.Remark) {
 			continue
 		}
 		if c.LatencyMs > 0 {
