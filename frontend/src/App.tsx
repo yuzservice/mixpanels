@@ -539,9 +539,19 @@ export default function App() {
         panel_ids: selectedPanelIds,
         inbound_overrides: inboundOverrides,
       });
+      if (matchedGroup) {
+        try {
+          const raw = localStorage.getItem('mixpanels_pg_usage');
+          const counts: Record<string, number> = raw ? JSON.parse(raw) : {};
+          counts[matchedGroup.id] = (counts[matchedGroup.id] || 0) + 1;
+          localStorage.setItem('mixpanels_pg_usage', JSON.stringify(counts));
+        } catch {
+          // ignore
+        }
+      }
       setUName('');
       setUNote('');
-      setUOnHold(false);
+      setUOnHold(true);
       setShowCreateUserModal(false);
       notify('ok', 'کاربر ساخته شد و هم‌زمان روی پنل‌های انتخابی سینک گردید.');
       refreshUsersAndWallet();
@@ -555,6 +565,34 @@ export default function App() {
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     );
   };
+
+  useEffect(() => {
+    if (!showCreateUserModal || selectedPanelIds.length > 0) return;
+    const valid = panelGroups.filter((pg) => pg.panel_ids && pg.panel_ids.length > 0);
+    if (valid.length === 0) return;
+    if (valid.length === 1) {
+      setSelectedPanelIds(valid[0].panel_ids);
+      return;
+    }
+    let counts: Record<string, number> = {};
+    try {
+      const raw = localStorage.getItem('mixpanels_pg_usage');
+      if (raw) counts = JSON.parse(raw);
+    } catch {
+      counts = {};
+    }
+    let best = valid[0];
+    let bestScore = -1;
+    for (const pg of valid) {
+      const dbUsersCount = users.filter((u) => u.panel_group_id === pg.id).length;
+      const score = (counts[pg.id] || 0) * 10 + dbUsersCount;
+      if (score > bestScore) {
+        bestScore = score;
+        best = pg;
+      }
+    }
+    setSelectedPanelIds(best.panel_ids);
+  }, [showCreateUserModal, panelGroups, selectedPanelIds.length, users]);
 
   const openEditUser = (u: SubUser) => {
     setEditingUser(u);
