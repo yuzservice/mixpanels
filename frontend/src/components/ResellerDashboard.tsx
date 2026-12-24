@@ -255,8 +255,8 @@ export default function ResellerDashboard({
 
   return (
     <div className="space-y-5">
-      {/* Top Row: Dashboard Title + آموزش و راه‌اندازی Button */}
-      <div className="flex items-center justify-between gap-2">
+      {/* Top Row: Dashboard Title (mobile/tablet only since desktop header shows it) + آموزش و راه‌اندازی */}
+      <div className="flex items-center justify-between gap-2 lg:hidden">
         <div className="min-w-0">
           <h2 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">داشبورد نمایندگی</h2>
           <p className="text-[11px] text-slate-400">نمای کلی فروش، موجودی و اطلاعیه‌ها</p>
@@ -273,9 +273,19 @@ export default function ResellerDashboard({
         )}
       </div>
 
-      {/* Page Intro Strip */}
-      <div className="rounded-xl border border-indigo-100 bg-indigo-50/70 px-3 py-2 text-[11px] text-indigo-900 truncate">
-        نمای کلی فروش، موجودی کیف پول و ساخت سریع اشتراک در یک نگاه.
+      {/* Page Intro Strip + Desktop Quick-Start Button */}
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-indigo-100 dark:border-indigo-500/20 bg-indigo-50/70 dark:bg-indigo-500/10 px-3.5 py-2 text-[11px] text-indigo-900 dark:text-indigo-200">
+        <span className="truncate">نمای کلی فروش، موجودی کیف پول و ساخت سریع اشتراک در یک نگاه.</span>
+        {onOpenQuickStart && (
+          <button
+            type="button"
+            onClick={onOpenQuickStart}
+            className="hidden lg:inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-500/30 px-3 py-1 text-[11px] font-extrabold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 transition"
+          >
+            <Play className="h-3 w-3 fill-current" />
+            <span>آموزش و راه‌اندازی</span>
+          </button>
+        )}
       </div>
 
       {/* 1 & 2. Desktop Split (Wallet Hero + 2x2 KPIs) / Mobile Stacked */}
@@ -665,9 +675,9 @@ export default function ResellerDashboard({
       })()}
 
       {/* 3 & 4. Desktop Split: Quick Create User + Usage Report */}
-      <div className="grid lg:grid-cols-12 gap-5 items-stretch">
+      <div className="grid lg:grid-cols-12 gap-5 items-start">
       {/* 3. Quick Create User Card */}
-      <section className="lg:col-span-7 soft-card mp-stagger rounded-[24px] p-5 space-y-4 border-indigo-100 flex flex-col justify-between" style={{ animationDelay: '0.13s' }}>
+      <section className="lg:col-span-7 soft-card mp-stagger rounded-[24px] p-5 space-y-3 border-indigo-100" style={{ animationDelay: '0.13s' }}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-sky-500 text-white flex items-center justify-center mp-glow-pulse">
@@ -690,7 +700,7 @@ export default function ResellerDashboard({
           </div>
         ) : (
           <form onSubmit={handleQuickCreate} className="space-y-2">
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className={`grid gap-1.5 ${panelGroups.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
               {panelGroups.slice(0, 2).map((pg) => {
                 const active = (qsGroupId || panelGroups[0]?.id) === pg.id;
                 return (
@@ -780,7 +790,7 @@ export default function ResellerDashboard({
       </section>
 
       {/* 4. Usage Report Card */}
-      <section className="lg:col-span-5 soft-card rounded-[24px] p-5 space-y-4 flex flex-col justify-between">
+      <section className="lg:col-span-5 soft-card rounded-[24px] p-5 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-extrabold text-slate-900">گزارش مصرف</h2>
           <div className="inline-flex items-center rounded-xl bg-slate-100 p-1">
@@ -878,9 +888,9 @@ export default function ResellerDashboard({
       </div>
 
       {/* 5 & 6. Desktop Split: Recent Transactions + My Supplier Groups */}
-      <div className="grid lg:grid-cols-12 gap-5 items-stretch">
+      <div className="grid lg:grid-cols-12 gap-5 items-start">
       {/* 5. Segmented Card: Recent Transactions | Topup Requests */}
-      <section className="lg:col-span-6 soft-card mp-stagger rounded-[24px] p-5 space-y-3 flex flex-col justify-between" style={{ animationDelay: '0.2s' }}>
+      <section className="lg:col-span-7 soft-card mp-stagger rounded-[24px] p-5 space-y-3" style={{ animationDelay: '0.2s' }}>
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">تراکنش‌های اخیر</h2>
           <button
@@ -999,7 +1009,7 @@ export default function ResellerDashboard({
       </section>
 
       {/* 6. My Supplier Groups Card */}
-      <section className="lg:col-span-6 soft-card rounded-[24px] p-5 space-y-3.5 flex flex-col justify-between">
+      <section className="lg:col-span-5 soft-card rounded-[24px] p-5 space-y-3.5">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">گروه‌های تامین‌کننده من ({panelGroups.length})</h2>
           <button
@@ -1024,7 +1034,7 @@ export default function ResellerDashboard({
             </button>
           </div>
         ) : (
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className={`grid gap-2.5 ${panelGroups.length === 1 ? 'grid-cols-1' : 'sm:grid-cols-2'}`}>
             {panelGroups.map((pg) => (
               <div
                 key={pg.id}
