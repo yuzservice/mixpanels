@@ -79,14 +79,14 @@ export function SectionHeaderWithTutorial({
 
   return (
     <>
-      <div className="space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-extrabold text-slate-900 dark:text-white">{title}</h2>
+      <div className="space-y-2.5 lg:space-y-0 lg:flex lg:items-center lg:justify-between lg:gap-3">
+        <div className="flex items-center justify-between gap-2 lg:order-2 lg:shrink-0">
+          <h2 className="text-base font-extrabold text-slate-900 dark:text-white lg:hidden">{title}</h2>
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-2xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-[11px] font-extrabold text-indigo-700 hover:bg-indigo-100 transition active:scale-95"
+              className="inline-flex items-center gap-1.5 rounded-2xl border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50 dark:bg-indigo-500/15 px-3 py-1.5 text-[11px] font-extrabold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-500/25 transition active:scale-95"
             >
               <Play className="h-3 w-3 fill-current" />
               <span>آموزش این بخش</span>
@@ -94,7 +94,7 @@ export function SectionHeaderWithTutorial({
             {rightSlot}
           </div>
         </div>
-        <div className="rounded-xl border border-indigo-100 bg-indigo-50/70 px-3 py-2 text-[11px] text-indigo-900 truncate">
+        <div className="rounded-xl border border-indigo-100 dark:border-indigo-500/25 bg-indigo-50/70 dark:bg-indigo-500/10 px-3 py-2 text-[11px] text-indigo-900 dark:text-indigo-200 truncate lg:order-1 lg:flex-1">
           {intro}
         </div>
       </div>
