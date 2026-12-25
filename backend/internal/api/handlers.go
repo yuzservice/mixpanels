@@ -406,12 +406,18 @@ func (h *Handler) TestPanel(w http.ResponseWriter, r *http.Request) {
 	if len(inbounds) > 0 {
 		inbJSON, _ := json.Marshal(inbounds)
 		_, _ = h.pool.Exec(r.Context(), `
-			UPDATE panels SET quality_status = $1, cached_inbounds = $2, last_error = $3, last_health_check = NOW(), updated_at = NOW()
+			UPDATE panels
+			SET quality_status = $1,
+			    quality_score = CASE WHEN $1 = 'healthy' THEN GREATEST(quality_score, 85) ELSE quality_score END,
+			    cached_inbounds = $2, last_error = $3, last_health_check = NOW(), updated_at = NOW()
 			WHERE id = $4
 		`, status, inbJSON, lastErr, id)
 	} else {
 		_, _ = h.pool.Exec(r.Context(), `
-			UPDATE panels SET quality_status = $1, last_error = $2, last_health_check = NOW(), updated_at = NOW()
+			UPDATE panels
+			SET quality_status = $1,
+			    quality_score = CASE WHEN $1 = 'healthy' THEN GREATEST(quality_score, 85) ELSE quality_score END,
+			    last_error = $2, last_health_check = NOW(), updated_at = NOW()
 			WHERE id = $3
 		`, status, lastErr, id)
 	}
