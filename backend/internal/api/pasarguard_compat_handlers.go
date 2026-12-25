@@ -6,6 +6,8 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"io"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -317,27 +319,106 @@ func (h *Handler) PgListInbounds(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func pgFlexInt64(m map[string]any, key string) (int64, bool) {
+	v, ok := m[key]
+	if !ok || v == nil {
+		return 0, false
+	}
+	switch t := v.(type) {
+	case float64:
+		return int64(t), true
+	case int64:
+		return t, true
+	case int:
+		return int64(t), true
+	case json.Number:
+		if i, err := t.Int64(); err == nil {
+			return i, true
+		}
+		if f, err := t.Float64(); err == nil {
+			return int64(f), true
+		}
+	case string:
+		s := strings.TrimSpace(t)
+		if s == "" {
+			return 0, false
+		}
+		if i, err := strconv.ParseInt(s, 10, 64); err == nil {
+			return i, true
+		}
+		if f, err := strconv.ParseFloat(s, 64); err == nil {
+			return int64(f), true
+		}
+		if tm, err := time.Parse(time.RFC3339, s); err == nil {
+			return tm.Unix(), true
+		}
+	}
+	return 0, false
+}
+
+func pgFlexString(m map[string]any, key string) string {
+	v, ok := m[key]
+	if !ok || v == nil {
+		return ""
+	}
+	if s, ok := v.(string); ok {
+		return s
+	}
+	return ""
+}
+
+func pgFlexIntSlice(m map[string]any, key string) []int {
+	v, ok := m[key]
+	if !ok || v == nil {
+		return nil
+	}
+	arr, ok := v.([]any)
+	if !ok {
+		return nil
+	}
+	out := make([]int, 0, len(arr))
+	for _, item := range arr {
+		switch t := item.(type) {
+		case float64:
+			out = append(out, int(t))
+		case int:
+			out = append(out, t)
+		case string:
+			if i, err := strconv.Atoi(strings.TrimSpace(t)); err == nil {
+				out = append(out, i)
+			}
+		}
+	}
+	return out
+}
+
 func (h *Handler) PgCreateUser(w http.ResponseWriter, r *http.Request) {
 	claims := auth.ClaimsFromContext(r.Context())
 	if claims == nil {
 		pgDetailErr(w, http.StatusUnauthorized, "Not authenticated")
 		return
 	}
-	var req struct {
-		Username             string              `json:"username"`
-		DataLimit            int64               `json:"data_limit"`
-		Expire               *int64              `json:"expire"`
-		OnHoldExpireDuration int64               `json:"on_hold_expire_duration"`
-		Status               string              `json:"status"`
-		Note                 string              `json:"note"`
-		GroupIDs             []int               `json:"group_ids"`
-		UserTemplateID       int                 `json:"user_template_id"`
-		Inbounds             map[string][]string `json:"inbounds"`
+	rawBody, _ := io.ReadAll(r.Body)
+	var m map[string]any
+	if err := json.Unmarshal(rawBody, &m); err != nil {
+		log.Printf("[pg-compat] PgCreateUser invalid JSON: %v body=%s", err, string(rawBody))
+		pgDetailErr(w, http.StatusBadRequest, "invalid JSON")
+		return
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || strings.TrimSpace(req.Username) == "" {
+	username := strings.TrimSpace(pgFlexString(m, "username"))
+	if username == "" {
+		log.Printf("[pg-compat] PgCreateUser missing username body=%s", string(rawBody))
 		pgDetailErr(w, http.StatusBadRequest, "username is required")
 		return
 	}
+	dataLimit, _ := pgFlexInt64(m, "data_limit")
+	expireVal, hasExpire := pgFlexInt64(m, "expire")
+	onHoldDur, _ := pgFlexInt64(m, "on_hold_expire_duration")
+	status := strings.TrimSpace(pgFlexString(m, "status"))
+	note := pgFlexString(m, "note")
+	groupIDs := pgFlexIntSlice(m, "group_ids")
+	tmplID64, _ := pgFlexInt64(m, "user_template_id")
+	userTemplateID := int(tmplID64)
 
 	groups, err := h.pgResolveGroupList(r.Context(), claims)
 	if err != nil || len(groups) == 0 {
@@ -346,17 +427,21 @@ func (h *Handler) PgCreateUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	selectedGroup := groups[0]
-	if len(req.GroupIDs) > 0 && req.GroupIDs[0] >= 1 && req.GroupIDs[0] <= len(groups) {
-		selectedGroup = groups[req.GroupIDs[0]-1]
-	} else if req.UserTemplateID >= 1 && req.UserTemplateID <= len(groups) {
-		selectedGroup = groups[req.UserTemplateID-1]
-	} else if len(req.Inbounds) > 0 {
-		for _, tags := range req.Inbounds {
-			for _, t := range tags {
-				for _, g := range groups {
-					if g.Name == t {
-						selectedGroup = g
-						break
+	if len(groupIDs) > 0 && groupIDs[0] >= 1 && groupIDs[0] <= len(groups) {
+		selectedGroup = groups[groupIDs[0]-1]
+	} else if userTemplateID >= 1 && userTemplateID <= len(groups) {
+		selectedGroup = groups[userTemplateID-1]
+	} else if inbRaw, ok := m["inbounds"].(map[string]any); ok {
+		for _, v := range inbRaw {
+			if arr, ok := v.([]any); ok {
+				for _, item := range arr {
+					if t, ok := item.(string); ok {
+						for _, g := range groups {
+							if g.Name == t {
+								selectedGroup = g
+								break
+							}
+						}
 					}
 				}
 			}
@@ -365,13 +450,13 @@ func (h *Handler) PgCreateUser(w http.ResponseWriter, r *http.Request) {
 
 	var expireAt *time.Time
 	onHoldDays := 0
-	if req.Status == "on_hold" && req.OnHoldExpireDuration > 0 {
-		onHoldDays = int(req.OnHoldExpireDuration / 86400)
+	if (status == "on_hold" || !hasExpire || expireVal == 0) && onHoldDur > 0 {
+		onHoldDays = int(onHoldDur / 86400)
 		if onHoldDays <= 0 {
 			onHoldDays = 1
 		}
-	} else if req.Expire != nil && *req.Expire > 0 {
-		t := time.Unix(*req.Expire, 0).UTC()
+	} else if hasExpire && expireVal > 0 {
+		t := time.Unix(expireVal, 0).UTC()
 		expireAt = &t
 	}
 
@@ -379,11 +464,11 @@ func (h *Handler) PgCreateUser(w http.ResponseWriter, r *http.Request) {
 	user, err := h.syncSvc.CreateMultiPanelUser(r.Context(), service.CreateMultiPanelUserInput{
 		ResellerID:     claims.AccountID,
 		PanelGroupID:   &pgID,
-		Username:       strings.TrimSpace(req.Username),
-		DataLimitBytes: req.DataLimit,
+		Username:       username,
+		DataLimitBytes: dataLimit,
 		ExpireAt:       expireAt,
 		OnHoldDays:     onHoldDays,
-		Note:           req.Note,
+		Note:           note,
 		PanelIDs:       selectedGroup.PanelIDs,
 	})
 	if err != nil {
@@ -474,49 +559,43 @@ func (h *Handler) PgUpdateUser(w http.ResponseWriter, r *http.Request) {
 		pgDetailErr(w, http.StatusNotFound, "User not found")
 		return
 	}
-	var req struct {
-		DataLimit            *int64  `json:"data_limit"`
-		Expire               *int64  `json:"expire"`
-		OnHoldExpireDuration *int64  `json:"on_hold_expire_duration"`
-		Status               *string `json:"status"`
-		Note                 *string `json:"note"`
-		GroupIDs             []int   `json:"group_ids"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	rawBody, _ := io.ReadAll(r.Body)
+	var m map[string]any
+	if err := json.Unmarshal(rawBody, &m); err != nil {
 		pgDetailErr(w, http.StatusBadRequest, "invalid JSON")
 		return
 	}
 
 	dataLimit := existing.DataLimitBytes
-	if req.DataLimit != nil {
-		dataLimit = *req.DataLimit
+	if v, ok := pgFlexInt64(m, "data_limit"); ok {
+		dataLimit = v
 	}
 	expireAt := existing.ExpireAt
-	if req.Expire != nil {
-		if *req.Expire > 0 {
-			t := time.Unix(*req.Expire, 0).UTC()
+	if v, ok := pgFlexInt64(m, "expire"); ok {
+		if v > 0 {
+			t := time.Unix(v, 0).UTC()
 			expireAt = &t
 		} else {
 			expireAt = nil
 		}
 	}
 	status := existing.Status
-	if req.Status != nil && *req.Status != "" {
-		status = *req.Status
+	if s := strings.TrimSpace(pgFlexString(m, "status")); s != "" {
+		status = s
 	}
 	note := existing.Note
-	if req.Note != nil {
-		note = *req.Note
+	if _, hasNote := m["note"]; hasNote {
+		note = pgFlexString(m, "note")
 	}
 
 	groups, _ := h.pgResolveGroupList(r.Context(), claims)
 	panelGroupID := existing.PanelGroupID
-	if len(req.GroupIDs) > 0 && req.GroupIDs[0] >= 1 && req.GroupIDs[0] <= len(groups) {
-		gid := groups[req.GroupIDs[0]-1].ID
+	if gids := pgFlexIntSlice(m, "group_ids"); len(gids) > 0 && gids[0] >= 1 && gids[0] <= len(groups) {
+		gid := groups[gids[0]-1].ID
 		panelGroupID = &gid
 	}
-	if req.OnHoldExpireDuration != nil && *req.OnHoldExpireDuration > 0 && status == "on_hold" {
-		days := int(*req.OnHoldExpireDuration / 86400)
+	if onHoldDur, ok := pgFlexInt64(m, "on_hold_expire_duration"); ok && onHoldDur > 0 && status == "on_hold" {
+		days := int(onHoldDur / 86400)
 		if days <= 0 {
 			days = 1
 		}
