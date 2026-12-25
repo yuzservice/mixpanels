@@ -14,6 +14,9 @@ https:// {
 	handle /api/* {
 		reverse_proxy backend:8080
 	}
+	handle /pg/* {
+		reverse_proxy backend:8080
+	}
 	handle {
 		reverse_proxy frontend:80
 	}

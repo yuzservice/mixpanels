@@ -71,6 +71,7 @@ func NewRouter(
 		r.Post("/auth/login", h.Login)
 		r.Post("/auth/register", h.Register)
 		r.Post("/auth/telegram", h.TelegramMiniAppAuth)
+		r.Post("/admin/token", h.PgAdminToken)
 
 		r.Group(func(r chi.Router) {
 			r.Use(func(next http.Handler) http.Handler {
@@ -189,6 +190,40 @@ func NewRouter(
 			r.Delete("/admin/campaigns/{id}", h.AdminDeleteCampaign)
 			r.Get("/admin/payouts", h.AdminListPayouts)
 			r.Post("/admin/payouts/{id}/resolve", h.AdminResolvePayout)
+
+			// PasarGuard / Marzban compatible endpoints (non-colliding root /api/* aliases)
+			r.Get("/admin", h.PgAdminCurrent)
+			r.Get("/system", h.PgSystemStats)
+			r.Get("/groups/simple", h.PgListGroupsSimple)
+			r.Get("/inbounds", h.PgListInbounds)
+			r.Post("/user", h.PgCreateUser)
+			r.Get("/user/{username}", h.PgGetUser)
+			r.Put("/user/{username}", h.PgUpdateUser)
+			r.Delete("/user/{username}", h.PgDeleteUser)
+			r.Post("/user/{username}/reset", h.PgResetUser)
+			r.Post("/user/{username}/revoke_sub", h.PgRevokeSub)
+		})
+	})
+
+	// Dedicated PasarGuard / Marzban compatible base path: https://domain/pg
+	r.Route("/pg/api", func(r chi.Router) {
+		r.Post("/admin/token", h.PgAdminToken)
+		r.Group(func(r chi.Router) {
+			r.Use(func(next http.Handler) http.Handler {
+				return auth.RequireAuthOrAPIKey(h.jwtSecret, h.pool, next)
+			})
+			r.Get("/admin", h.PgAdminCurrent)
+			r.Get("/system", h.PgSystemStats)
+			r.Get("/groups", h.PgListGroups)
+			r.Get("/groups/simple", h.PgListGroupsSimple)
+			r.Get("/inbounds", h.PgListInbounds)
+			r.Get("/users", h.PgListUsers)
+			r.Post("/user", h.PgCreateUser)
+			r.Get("/user/{username}", h.PgGetUser)
+			r.Put("/user/{username}", h.PgUpdateUser)
+			r.Delete("/user/{username}", h.PgDeleteUser)
+			r.Post("/user/{username}/reset", h.PgResetUser)
+			r.Post("/user/{username}/revoke_sub", h.PgRevokeSub)
 		})
 	})
 
