@@ -172,7 +172,10 @@ func (h *Handler) PgAdminToken(w http.ResponseWriter, r *http.Request) {
 		   OR LOWER(name) = LOWER($1)
 		   OR LOWER(COALESCE(telegram_username, '')) = LOWER($1)
 		   OR mobile = $1
-		ORDER BY created_at ASC
+		ORDER BY
+		  CASE WHEN LOWER(email) = LOWER($1) OR LOWER(name) = LOWER($1) THEN 0 ELSE 1 END,
+		  CASE WHEN role = 'reseller' THEN 0 ELSE 1 END,
+		  created_at DESC
 	`, username)
 	if err != nil {
 		pgDetailErr(w, http.StatusInternalServerError, err.Error())
@@ -198,6 +201,7 @@ func (h *Handler) PgAdminToken(w http.ResponseWriter, r *http.Request) {
 		pgDetailErr(w, http.StatusUnauthorized, "Incorrect username or password")
 		return
 	}
+	log.Printf("[pg-compat] PgAdminToken authenticated id=%s role=%s name=%s", accID, accRole, accName)
 
 	tok, err := auth.SignJWT(accID, accRole, accName, h.jwtSecret, 30*24*time.Hour)
 	if err != nil {
