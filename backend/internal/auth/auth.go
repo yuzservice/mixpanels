@@ -99,7 +99,17 @@ func RequireAuth(jwtSecret string, next http.Handler) http.Handler {
 
 func RequireAuthOrAPIKey(jwtSecret string, pool *pgxpool.Pool, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if apiKey := strings.TrimSpace(r.Header.Get("X-API-Key")); apiKey != "" && pool != nil {
+		apiKey := strings.TrimSpace(r.Header.Get("X-API-Key"))
+		if apiKey == "" {
+			if authz := strings.TrimSpace(r.Header.Get("Authorization")); strings.HasPrefix(strings.ToLower(authz), "bearer ") {
+				bearer := strings.TrimSpace(authz[7:])
+				// Treat non-JWT bearer tokens (e.g. MixPanels API keys used by PasarGuard bots) as API keys
+				if bearer != "" && strings.Count(bearer, ".") != 2 {
+					apiKey = bearer
+				}
+			}
+		}
+		if apiKey != "" && pool != nil {
 			sum := sha256.Sum256([]byte(apiKey))
 			keyHash := strings.ToLower(fmtHex(sum[:]))
 			var accID, role, name string

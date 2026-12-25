@@ -331,6 +331,7 @@ func (h *Handler) PgCreateUser(w http.ResponseWriter, r *http.Request) {
 		Status               string              `json:"status"`
 		Note                 string              `json:"note"`
 		GroupIDs             []int               `json:"group_ids"`
+		UserTemplateID       int                 `json:"user_template_id"`
 		Inbounds             map[string][]string `json:"inbounds"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || strings.TrimSpace(req.Username) == "" {
@@ -347,6 +348,8 @@ func (h *Handler) PgCreateUser(w http.ResponseWriter, r *http.Request) {
 	selectedGroup := groups[0]
 	if len(req.GroupIDs) > 0 && req.GroupIDs[0] >= 1 && req.GroupIDs[0] <= len(groups) {
 		selectedGroup = groups[req.GroupIDs[0]-1]
+	} else if req.UserTemplateID >= 1 && req.UserTemplateID <= len(groups) {
+		selectedGroup = groups[req.UserTemplateID-1]
 	} else if len(req.Inbounds) > 0 {
 		for _, tags := range req.Inbounds {
 			for _, t := range tags {
@@ -512,6 +515,14 @@ func (h *Handler) PgUpdateUser(w http.ResponseWriter, r *http.Request) {
 		gid := groups[req.GroupIDs[0]-1].ID
 		panelGroupID = &gid
 	}
+	if req.OnHoldExpireDuration > 0 && status == "on_hold" {
+		days := int(req.OnHoldExpireDuration / 86400)
+		if days <= 0 {
+			days = 1
+		}
+		_, _ = h.pool.Exec(r.Context(), `UPDATE sub_users SET on_hold_days = $1, expire_at = NULL WHERE id = $2`, days, existing.ID)
+		expireAt = nil
+	}
 
 	updated, err := h.syncSvc.UpdateMultiPanelUser(r.Context(), existing.ID, service.UpdateMultiPanelUserInput{
 		PanelGroupID:   panelGroupID,
@@ -592,4 +603,52 @@ func (h *Handler) PgDeleteUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"detail": "User successfully deleted"})
+}
+
+func (h *Handler) PgListUserTemplates(w http.ResponseWriter, r *http.Request) {
+	claims := auth.ClaimsFromContext(r.Context())
+	groups, err := h.pgResolveGroupList(r.Context(), claims)
+	if err != nil {
+		pgDetailErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	out := make([]map[string]any, 0, len(groups))
+	for i, g := range groups {
+		out = append(out, map[string]any{
+			"id":              i + 1,
+			"name":            g.Name,
+			"data_limit":      0,
+			"expire_duration": 0,
+			"username_prefix": nil,
+			"username_suffix": nil,
+			"group_ids":       []int{i + 1},
+			"inbounds":        map[string][]string{"vless": {g.Name}},
+		})
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func (h *Handler) PgGetUserTemplate(w http.ResponseWriter, r *http.Request) {
+	claims := auth.ClaimsFromContext(r.Context())
+	groups, err := h.pgResolveGroupList(r.Context(), claims)
+	if err != nil {
+		pgDetailErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	idNum, _ := strconv.Atoi(chi.URLParam(r, "id"))
+	if idNum < 1 || idNum > len(groups) {
+		pgDetailErr(w, http.StatusNotFound, "User template not found")
+		return
+	}
+	g := groups[idNum-1]
+	writeJSON(w, http.StatusOK, map[string]any{
+		"id":              idNum,
+		"name":            g.Name,
+		"data_limit":      0,
+		"expire_duration": 0,
+		"username_prefix": nil,
+		"username_suffix": nil,
+		"group_ids":       []int{idNum},
+		"inbounds":        map[string][]string{"vless": {g.Name}},
+	})
 }
