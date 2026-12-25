@@ -652,3 +652,17 @@ func (h *Handler) PgGetUserTemplate(w http.ResponseWriter, r *http.Request) {
 		"inbounds":        map[string][]string{"vless": {g.Name}},
 	})
 }
+
+func isPgBotRequest(r *http.Request) bool {
+	return r.Header.Get("Referer") == "" && r.Header.Get("Origin") == "" && r.Header.Get("Sec-Fetch-Site") == ""
+}
+
+func (h *Handler) PgGeneralSettings(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{
+		"default_flow":            "",
+		"default_method":          "none",
+		"subscription_url_prefix": h.syncSvc.GetPublicBaseURL(),
+		"webhook_address":         nil,
+		"webhook_secret":          nil,
+	})
+}

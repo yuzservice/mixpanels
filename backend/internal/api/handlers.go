@@ -195,6 +195,7 @@ func NewRouter(
 			r.Get("/admin", h.PgAdminCurrent)
 			r.Get("/system", h.PgSystemStats)
 			r.Get("/groups/simple", h.PgListGroupsSimple)
+			r.Get("/settings/general", h.PgGeneralSettings)
 			r.Get("/user_template", h.PgListUserTemplates)
 			r.Get("/user_template/{id}", h.PgGetUserTemplate)
 			r.Get("/inbounds", h.PgListInbounds)
@@ -218,6 +219,7 @@ func NewRouter(
 			r.Get("/system", h.PgSystemStats)
 			r.Get("/groups", h.PgListGroups)
 			r.Get("/groups/simple", h.PgListGroupsSimple)
+			r.Get("/settings/general", h.PgGeneralSettings)
 			r.Get("/user_template", h.PgListUserTemplates)
 			r.Get("/user_template/{id}", h.PgGetUserTemplate)
 			r.Get("/inbounds", h.PgListInbounds)
@@ -651,6 +653,10 @@ func (h *Handler) ListPanelInbounds(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) ListUsers(w http.ResponseWriter, r *http.Request) {
+	if isPgBotRequest(r) {
+		h.PgListUsers(w, r)
+		return
+	}
 	resellerID := ""
 	if claims := auth.ClaimsFromContext(r.Context()); claims != nil && claims.Role == "reseller" {
 		resellerID = claims.AccountID
@@ -1107,6 +1113,10 @@ func (h *Handler) GetBulkJob(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) ListGroups(w http.ResponseWriter, r *http.Request) {
+	if isPgBotRequest(r) {
+		h.PgListGroups(w, r)
+		return
+	}
 	rows, err := h.pool.Query(r.Context(), `
 		SELECT ug.id, ug.reseller_id, ug.name, ug.color, ug.description, ug.created_at,
 		       COUNT(su.id) AS user_count
