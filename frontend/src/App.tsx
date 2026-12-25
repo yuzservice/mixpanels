@@ -3184,11 +3184,11 @@ export default function App() {
             </select>
             {epAuthType === 'password' ? (
               <div className="grid grid-cols-2 gap-2">
-                <input dir="ltr" name="panel_edit_user_nofill" autoComplete="off" value={epUser} onChange={(e) => setEpUser(e.target.value)} placeholder="Username (خالی = بدون تغییر)" className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left" />
-                <input dir="ltr" name="panel_edit_pass_nofill" autoComplete="new-password" type="password" value={epPass} onChange={(e) => setEpPass(e.target.value)} placeholder="Password (خالی = بدون تغییر)" className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left" />
+                <input required dir="ltr" name="panel_edit_user_nofill" autoComplete="off" value={epUser} onChange={(e) => setEpUser(e.target.value)} placeholder="Username *" className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left" />
+                <input required dir="ltr" name="panel_edit_pass_nofill" autoComplete="new-password" type="password" value={epPass} onChange={(e) => setEpPass(e.target.value)} placeholder="Password *" className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left" />
               </div>
             ) : (
-              <input dir="ltr" name="panel_edit_token_nofill" autoComplete="new-password" type="password" value={epToken} onChange={(e) => setEpToken(e.target.value)} placeholder="توکن جدید (در صورت خالی ماندن تغییر نمی‌کند)" className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left" />
+              <input required dir="ltr" name="panel_edit_token_nofill" autoComplete="new-password" type="password" value={epToken} onChange={(e) => setEpToken(e.target.value)} placeholder="توکن API *" className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left" />
             )}
             <div className="grid grid-cols-2 gap-2">
               <div>
