@@ -211,7 +211,7 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
   const handleReset = async () => {
     try {
       await api.resetResellerHosts();
-      onNotify('ok', 'تنظیمات هاست‌ها به حالت پیش‌فرض تامین‌کنندگان بازگشت.');
+      onNotify('ok', 'تنظیمات و ترتیب کانفیگ‌ها به حالت پیش‌فرض ادمین بازگشت.');
       loadHosts();
     } catch (err: unknown) {
       onNotify('err', err instanceof Error ? err.message : 'خطا در بازنشانی');

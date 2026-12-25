@@ -59,6 +59,31 @@ func (h *Handler) ListResellerHosts(w http.ResponseWriter, r *http.Request) {
 		}
 		ovRows.Close()
 	}
+	if len(overrides) == 0 && claims.Role != "superadmin" {
+		adminRows, adminErr := h.pool.Query(r.Context(), `
+			SELECT o.panel_id::text, o.original_remark, o.custom_remark, o.is_enabled, o.sort_order
+			FROM reseller_host_overrides o
+			JOIN accounts a ON a.id = o.reseller_id
+			WHERE a.role = 'superadmin'
+		`)
+		if adminErr == nil {
+			for adminRows.Next() {
+				var pid, orig, cust string
+				var en bool
+				var ord int
+				if adminRows.Scan(&pid, &orig, &cust, &en, &ord) == nil {
+					val := ov{custom: cust, enabled: en, order: ord}
+					overrides[pid+"|"+orig] = val
+					if !en {
+						if dk := service.DynamicRemarkKey(orig); dk != "" {
+							dynOverrides[pid+"|"+dk] = val
+						}
+					}
+				}
+			}
+			adminRows.Close()
+		}
+	}
 
 	rows, err := h.pool.Query(r.Context(), `
 		SELECT p.id::text, p.name, a.name, p.cached_configs, COALESCE(p.panel_options, '{}'::jsonb)
@@ -207,7 +232,11 @@ func (h *Handler) ResetResellerHosts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_, _ = h.pool.Exec(r.Context(), `DELETE FROM reseller_host_overrides WHERE reseller_id = $1`, claims.AccountID)
-	h.syncSvc.InvalidateResellerSubCache(r.Context(), claims.AccountID)
+	if claims.Role == "superadmin" {
+		h.syncSvc.InvalidateAllSubCache(r.Context())
+	} else {
+		h.syncSvc.InvalidateResellerSubCache(r.Context(), claims.AccountID)
+	}
 	writeJSON(w, http.StatusOK, map[string]bool{"reset": true})
 }
 
