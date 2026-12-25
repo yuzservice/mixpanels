@@ -381,7 +381,6 @@ func (s *SyncService) UpdateMultiPanelUser(ctx context.Context, userID string, i
 	}
 
 	var wg sync.WaitGroup
-	var mu sync.Mutex
 	// 1. Update existing active panels (or archive if SyncPanels is true and unchecked)
 	for _, a := range user.PanelAccounts {
 		if !a.IsActive {
@@ -588,7 +587,6 @@ func (s *SyncService) DeleteMultiPanelUser(ctx context.Context, userID string) e
 		return err
 	}
 	var wg sync.WaitGroup
-	var mu sync.Mutex
 	for _, a := range user.PanelAccounts {
 		if a.RemoteUserID == "" {
 			continue
@@ -970,7 +968,6 @@ func (s *SyncService) ResetUserTraffic(ctx context.Context, userID string) (*mod
 		return nil, err
 	}
 	var wg sync.WaitGroup
-	var mu sync.Mutex
 	for _, a := range user.PanelAccounts {
 		if a.RemoteUserID == "" {
 			continue
@@ -1289,7 +1286,6 @@ func (s *SyncService) SyncPanelGroupUsers(ctx context.Context, panelGroupID stri
 	// 2. Throttled remote sync (max 3 concurrent workers + 100ms pacing to prevent 429/DDoS)
 	sem := make(chan struct{}, 3)
 	var wg sync.WaitGroup
-	var mu sync.Mutex
 	for _, uid := range uidList {
 		wg.Add(1)
 		go func(userID string) {
