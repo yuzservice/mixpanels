@@ -3169,7 +3169,7 @@ export default function App() {
           onClick={() => setEditingPanel(null)}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
         >
-          <form onClick={(e) => e.stopPropagation()} onSubmit={handleSaveEditPanel} className="w-full max-w-md space-y-3 rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl">
+          <form autoComplete="off" onClick={(e) => e.stopPropagation()} onSubmit={handleSaveEditPanel} className="w-full max-w-md space-y-3 rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h3 className="text-base font-bold">ویرایش پنل — {editingPanel.name}</h3>
               <button type="button" onClick={() => setEditingPanel(null)} className="rounded-lg border border-slate-700 px-3 py-1 text-xs">
@@ -3184,11 +3184,11 @@ export default function App() {
             </select>
             {epAuthType === 'password' ? (
               <div className="grid grid-cols-2 gap-2">
-                <input dir="ltr" value={epUser} onChange={(e) => setEpUser(e.target.value)} placeholder="Username (اختیاری)" className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left" />
-                <input dir="ltr" type="password" value={epPass} onChange={(e) => setEpPass(e.target.value)} placeholder="Password (اختیاری)" className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left" />
+                <input dir="ltr" name="panel_edit_user_nofill" autoComplete="off" value={epUser} onChange={(e) => setEpUser(e.target.value)} placeholder="Username (خالی = بدون تغییر)" className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left" />
+                <input dir="ltr" name="panel_edit_pass_nofill" autoComplete="new-password" type="password" value={epPass} onChange={(e) => setEpPass(e.target.value)} placeholder="Password (خالی = بدون تغییر)" className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left" />
               </div>
             ) : (
-              <input dir="ltr" type="password" value={epToken} onChange={(e) => setEpToken(e.target.value)} placeholder="توکن جدید (در صورت خالی ماندن تغییر نمی‌کند)" className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left" />
+              <input dir="ltr" name="panel_edit_token_nofill" autoComplete="new-password" type="password" value={epToken} onChange={(e) => setEpToken(e.target.value)} placeholder="توکن جدید (در صورت خالی ماندن تغییر نمی‌کند)" className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left" />
             )}
             <div className="grid grid-cols-2 gap-2">
               <div>
