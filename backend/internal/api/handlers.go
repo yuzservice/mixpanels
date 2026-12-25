@@ -349,6 +349,22 @@ func (h *Handler) UpdatePanel(w http.ResponseWriter, r *http.Request) {
 
 	hasNewCreds := req.Credentials.Username != "" || req.Credentials.Password != "" || req.Credentials.Token != ""
 	if hasNewCreds {
+		if req.AuthType == "password" && (req.Credentials.Username == "" || req.Credentials.Password == "") {
+			var encOld string
+			if err := h.pool.QueryRow(r.Context(), `SELECT encrypted_credentials FROM panels WHERE id = $1`, id).Scan(&encOld); err == nil && encOld != "" {
+				if plainOld, derr := h.cipher.Decrypt(encOld); derr == nil {
+					var oldCreds models.PanelCredentials
+					if json.Unmarshal([]byte(plainOld), &oldCreds) == nil {
+						if req.Credentials.Username == "" {
+							req.Credentials.Username = oldCreds.Username
+						}
+						if req.Credentials.Password == "" {
+							req.Credentials.Password = oldCreds.Password
+						}
+					}
+				}
+			}
+		}
 		credsJSON, _ := json.Marshal(req.Credentials)
 		encCreds, err := h.cipher.Encrypt(string(credsJSON))
 		if err != nil {
