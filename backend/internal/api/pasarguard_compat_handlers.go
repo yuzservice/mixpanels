@@ -515,8 +515,8 @@ func (h *Handler) PgUpdateUser(w http.ResponseWriter, r *http.Request) {
 		gid := groups[req.GroupIDs[0]-1].ID
 		panelGroupID = &gid
 	}
-	if req.OnHoldExpireDuration > 0 && status == "on_hold" {
-		days := int(req.OnHoldExpireDuration / 86400)
+	if req.OnHoldExpireDuration != nil && *req.OnHoldExpireDuration > 0 && status == "on_hold" {
+		days := int(*req.OnHoldExpireDuration / 86400)
 		if days <= 0 {
 			days = 1
 		}
