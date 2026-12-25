@@ -426,8 +426,18 @@ export const api = {
   deleteAPIKey: (id: string) => req('/api/apikeys/' + id, { method: 'DELETE' }),
 
   adminListAccounts: () => req<WalletAccount[]>('/api/admin/accounts').then((d) => d || []),
-  adminUpdateAccount: (id: string, payload: { name?: string; password?: string; negative_grace_limit: number; is_active: boolean }) =>
-    req('/api/admin/accounts/' + id, { method: 'PUT', body: JSON.stringify(payload) }),
+  adminUpdateAccount: (
+    id: string,
+    payload: {
+      name?: string;
+      password?: string;
+      telegram_username?: string;
+      mobile?: string;
+      email?: string;
+      negative_grace_limit: number;
+      is_active: boolean;
+    },
+  ) => req('/api/admin/accounts/' + id, { method: 'PUT', body: JSON.stringify(payload) }),
   adminListSyncErrors: () =>
     req<{
       sync_errors: Array<{ id: string; sub_user_id: string; username: string; panel_name: string; panel_type: string; sync_error: string; updated_at: string }>;

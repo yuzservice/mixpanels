@@ -113,6 +113,10 @@ export default function SuperAdminView({
   const [graceEdits, setGraceEdits] = useState<Record<string, string>>({});
   const [nameEdits, setNameEdits] = useState<Record<string, string>>({});
   const [passEdits, setPassEdits] = useState<Record<string, string>>({});
+  const [tgEdits, setTgEdits] = useState<Record<string, string>>({});
+  const [mobileEdits, setMobileEdits] = useState<Record<string, string>>({});
+  const [accSearch, setAccSearch] = useState('');
+  const [accRoleFilter, setAccRoleFilter] = useState<'all' | 'reseller' | 'supplier' | 'superadmin'>('all');
   const superAdminAcc = accounts.find((a) => a.role === 'superadmin');
   const [myNewName, setMyNewName] = useState('');
   const [myNewPass, setMyNewPass] = useState('');
@@ -481,108 +485,235 @@ export default function SuperAdminView({
           <AdminResellerGroupsCard accounts={accounts} panels={panels} onNotify={onNotify} onRefreshAccounts={onRefreshAll} />
 
           <div className="soft-card rounded-[24px] overflow-hidden">
-            <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-              <h3 className="text-xs font-extrabold">اکانت‌های مارکت‌پلیس ({toFaDigits(accounts.length)})</h3>
+            <div className="px-4 py-3.5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5 bg-slate-50/60 dark:bg-slate-950/40">
+              <div>
+                <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">
+                  مدیریت کاربران عضو در سایت ({toFaDigits(accounts.length)})
+                </h3>
+                <p className="text-[10.5px] text-slate-400 mt-0.5">
+                  ویرایش نام کاربری، یوزرنیم تلگرام، موبایل، رمز عبور، گروه همکاری و حد اعتبار منفی
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  value={accSearch}
+                  onChange={(e) => setAccSearch(e.target.value)}
+                  placeholder="جستجوی نام، تلگرام یا موبایل..."
+                  className="h-8 w-52 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-[11px] focus:border-indigo-500 focus:outline-none"
+                />
+                <div className="inline-flex rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-0.5 text-[10.5px] font-bold">
+                  {[
+                    { k: 'all', l: 'همه' },
+                    { k: 'reseller', l: 'همکاران' },
+                    { k: 'supplier', l: 'تامین‌کننده‌ها' },
+                    { k: 'superadmin', l: 'سوپرادمین' },
+                  ].map((f) => (
+                    <button
+                      key={f.k}
+                      type="button"
+                      onClick={() => setAccRoleFilter(f.k as typeof accRoleFilter)}
+                      className={`rounded-lg px-2.5 py-1 transition ${
+                        accRoleFilter === f.k
+                          ? 'bg-indigo-600 text-white'
+                          : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                      }`}
+                    >
+                      {f.l}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
-              {accounts.map((a) => {
-                const draftGrace = graceEdits[a.id] ?? String(a.negative_grace_limit);
-                const draftName = nameEdits[a.id] ?? a.name;
-                const draftPass = passEdits[a.id] ?? '';
-                return (
-                  <div key={a.id} className="p-3.5 space-y-2 text-xs">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className={`w-2 h-2 rounded-full shrink-0 ${a.is_active ? 'bg-emerald-500' : 'bg-amber-400 animate-pulse'}`} />
-                        <span className="font-extrabold truncate">{a.name}</span>
-                        <span className="rounded-md bg-indigo-50 dark:bg-indigo-500/20 px-1.5 py-0.5 text-[9.5px] font-bold text-indigo-600 dark:text-indigo-300">
-                          {a.role === 'superadmin' ? 'سوپرادمین' : a.role === 'supplier' ? 'تامین‌کننده' : 'همکار فروش'}
+
+            <div className="p-4 grid grid-cols-1 xl:grid-cols-2 gap-3.5">
+              {accounts
+                .filter((a) => {
+                  if (accRoleFilter !== 'all' && a.role !== accRoleFilter) return false;
+                  const q = accSearch.trim().toLowerCase();
+                  if (!q) return true;
+                  return (
+                    a.name.toLowerCase().includes(q) ||
+                    (a.telegram_username || '').toLowerCase().includes(q) ||
+                    (a.mobile || '').toLowerCase().includes(q) ||
+                    (a.email || '').toLowerCase().includes(q)
+                  );
+                })
+                .map((a) => {
+                  const draftGrace = graceEdits[a.id] ?? String(a.negative_grace_limit);
+                  const draftName = nameEdits[a.id] ?? a.name;
+                  const draftPass = passEdits[a.id] ?? '';
+                  const draftTg = tgEdits[a.id] ?? (a.telegram_username || '');
+                  const draftMobile = mobileEdits[a.id] ?? (a.mobile || '');
+                  return (
+                    <div
+                      key={a.id}
+                      className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC]/70 dark:bg-slate-950/60 p-4 space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className={`w-2 h-2 rounded-full shrink-0 ${a.is_active ? 'bg-emerald-500' : 'bg-amber-400 animate-pulse'}`} />
+                            <span className="text-xs font-extrabold text-slate-900 dark:text-white truncate">{a.name}</span>
+                            <span
+                              className={`rounded-md px-2 py-0.5 text-[9.5px] font-bold ${
+                                a.role === 'superadmin'
+                                  ? 'bg-rose-50 dark:bg-rose-500/20 text-rose-600 dark:text-rose-300'
+                                  : a.role === 'supplier'
+                                    ? 'bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300'
+                                    : 'bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300'
+                              }`}
+                            >
+                              {a.role === 'superadmin' ? 'سوپرادمین' : a.role === 'supplier' ? 'تامین‌کننده' : 'همکار فروش'}
+                            </span>
+                            {a.reseller_group_name && (
+                              <span className="rounded-md bg-emerald-50 dark:bg-emerald-500/15 px-1.5 py-0.5 text-[9.5px] font-bold text-emerald-700 dark:text-emerald-300">
+                                {a.reseller_group_name}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[10px] text-slate-400 tabular-nums">
+                            مصرف کل: {formatBytes(a.total_consumed_bytes || 0)}
+                            {a.active_market_users ? ` • کاربران بازار: ${toFaDigits(a.active_market_users)}` : ''}
+                          </div>
+                        </div>
+                        <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 tabular-nums shrink-0">
+                          {faSlash(a.wallet_balance)} ت
                         </span>
                       </div>
-                      <span className="font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums shrink-0">
-                        {faSlash(a.wallet_balance)} ت
-                      </span>
-                    </div>
 
-                    <div className="grid grid-cols-2 gap-1.5 pt-1">
-                      <input
-                        placeholder="نام کاربری"
-                        value={draftName}
-                        onChange={(e) => setNameEdits((prev) => ({ ...prev, [a.id]: e.target.value }))}
-                        className="h-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2 text-[11px] font-semibold"
-                      />
-                      <input
-                        dir="ltr"
-                        type="password"
-                        placeholder="رمز جدید (اختیاری)"
-                        value={draftPass}
-                        onChange={(e) => setPassEdits((prev) => ({ ...prev, [a.id]: e.target.value }))}
-                        className="h-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2 text-[11px] text-left"
-                      />
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {a.role !== 'superadmin' && (
-                        <div className="flex items-center gap-1 flex-1 min-w-[130px]">
-                          <span className="text-[10px] text-slate-400 shrink-0">حد منفی:</span>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        <div>
+                          <label className="block text-[9.5px] font-bold text-slate-400 mb-0.5">نام کاربری</label>
                           <input
-                            dir="ltr"
-                            type="number"
-                            value={draftGrace}
-                            onChange={(e) => setGraceEdits((prev) => ({ ...prev, [a.id]: e.target.value }))}
-                            className="w-full h-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2 text-[11px] text-left tabular-nums"
+                            placeholder="نام کاربری"
+                            value={draftName}
+                            onChange={(e) => setNameEdits((prev) => ({ ...prev, [a.id]: e.target.value }))}
+                            className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-[11px] font-semibold"
                           />
                         </div>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          api
-                            .adminUpdateAccount(a.id, {
-                              name: draftName.trim(),
-                              password: draftPass || undefined,
-                              negative_grace_limit: Number(draftGrace) || 0,
-                              is_active: a.is_active,
-                            })
-                            .then(() => {
-                              setPassEdits((prev) => ({ ...prev, [a.id]: '' }));
-                              onNotify('ok', `اطلاعات ${draftName.trim() || a.name} ذخیره شد.`);
-                              onRefreshAll();
-                            })
-                            .catch((err) => onNotify('err', err instanceof Error ? err.message : 'خطا'))
-                        }
-                        className="rounded-lg bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 px-2.5 h-7 text-[10.5px] font-bold"
-                      >
-                        ذخیره تغییرات
-                      </button>
-                      {a.role !== 'superadmin' && (
+                        <div>
+                          <label className="block text-[9.5px] font-bold text-slate-400 mb-0.5">یوزرنیم تلگرام (خالی = جدا)</label>
+                          <input
+                            dir="ltr"
+                            placeholder="@username"
+                            value={draftTg}
+                            onChange={(e) => setTgEdits((prev) => ({ ...prev, [a.id]: e.target.value }))}
+                            className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-[11px] text-left font-mono"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[9.5px] font-bold text-slate-400 mb-0.5">شماره موبایل</label>
+                          <input
+                            dir="ltr"
+                            placeholder="0912..."
+                            value={draftMobile}
+                            onChange={(e) => setMobileEdits((prev) => ({ ...prev, [a.id]: e.target.value }))}
+                            className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-[11px] text-left tabular-nums"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[9.5px] font-bold text-slate-400 mb-0.5">رمز جدید (اختیاری)</label>
+                          <input
+                            dir="ltr"
+                            type="password"
+                            autoComplete="new-password"
+                            placeholder="••••••"
+                            value={draftPass}
+                            onChange={(e) => setPassEdits((prev) => ({ ...prev, [a.id]: e.target.value }))}
+                            className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-[11px] text-left"
+                          />
+                        </div>
+                        {a.role !== 'superadmin' && (
+                          <div>
+                            <label className="block text-[9.5px] font-bold text-slate-400 mb-0.5">سقف اعتبار منفی</label>
+                            <input
+                              dir="ltr"
+                              type="number"
+                              value={draftGrace}
+                              onChange={(e) => setGraceEdits((prev) => ({ ...prev, [a.id]: e.target.value }))}
+                              className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-[11px] text-left tabular-nums"
+                            />
+                          </div>
+                        )}
+                        {a.role === 'reseller' && resellerGroups.length > 0 && (
+                          <div>
+                            <label className="block text-[9.5px] font-bold text-slate-400 mb-0.5">گروه همکاری</label>
+                            <select
+                              value={a.reseller_group_id || ''}
+                              onChange={(e) =>
+                                api
+                                  .adminAssignResellerGroup(a.id, e.target.value)
+                                  .then(() => {
+                                    onNotify('ok', `گروه همکاری ${a.name} تغییر کرد.`);
+                                    onRefreshAll();
+                                  })
+                                  .catch((err) => onNotify('err', err instanceof Error ? err.message : 'خطا'))
+                              }
+                              className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-[11px] font-bold"
+                            >
+                              <option value="">پیش‌فرض</option>
+                              {resellerGroups.map((rg) => (
+                                <option key={rg.id} value={rg.id}>
+                                  {rg.name}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-end gap-2 pt-1 border-t border-slate-200/70 dark:border-slate-800">
+                        {a.role !== 'superadmin' && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              api
+                                .adminUpdateAccount(a.id, {
+                                  negative_grace_limit: Number(draftGrace) || 0,
+                                  is_active: !a.is_active,
+                                })
+                                .then(() => {
+                                  onNotify('ok', !a.is_active ? `اکانت ${a.name} تایید و فعال شد.` : `اکانت ${a.name} غیرفعال شد.`);
+                                  onRefreshAll();
+                                })
+                                .catch((err) => onNotify('err', err instanceof Error ? err.message : 'خطا'))
+                            }
+                            className={`rounded-xl px-3 h-8 text-[11px] font-bold transition ${
+                              a.is_active
+                                ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300 hover:bg-rose-100'
+                                : 'bg-emerald-600 text-white hover:bg-emerald-500'
+                            }`}
+                          >
+                            {a.is_active ? 'غیرفعال‌سازی' : 'تایید و فعال'}
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() =>
                             api
                               .adminUpdateAccount(a.id, {
+                                name: draftName.trim(),
+                                telegram_username: draftTg.trim(),
+                                mobile: draftMobile.trim(),
+                                password: draftPass || undefined,
                                 negative_grace_limit: Number(draftGrace) || 0,
-                                is_active: !a.is_active,
+                                is_active: a.is_active,
                               })
                               .then(() => {
-                                onNotify('ok', !a.is_active ? `اکانت ${a.name} تایید و فعال شد.` : `اکانت ${a.name} غیرفعال شد.`);
+                                setPassEdits((prev) => ({ ...prev, [a.id]: '' }));
+                                onNotify('ok', `اطلاعات ${draftName.trim() || a.name} ذخیره شد.`);
                                 onRefreshAll();
                               })
                               .catch((err) => onNotify('err', err instanceof Error ? err.message : 'خطا'))
                           }
-                          className={`rounded-lg px-2.5 h-7 text-[10.5px] font-bold ${
-                            a.is_active
-                              ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300'
-                              : 'bg-emerald-600 text-white'
-                          }`}
+                          className="mp-btn-primary rounded-xl px-4 h-8 text-[11px] font-extrabold text-white transition"
                         >
-                          {a.is_active ? 'غیرفعال' : 'تایید و فعال'}
+                          ذخیره تغییرات
                         </button>
-                      )}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
             </div>
           </div>
         </div>

@@ -395,6 +395,9 @@ func (h *Handler) AdminUpdateAccount(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Name               string  `json:"name"`
 		Password           string  `json:"password"`
+		TelegramUsername   *string `json:"telegram_username"`
+		Mobile             *string `json:"mobile"`
+		Email              *string `json:"email"`
 		NegativeGraceLimit float64 `json:"negative_grace_limit"`
 		IsActive           bool    `json:"is_active"`
 	}
@@ -409,6 +412,20 @@ func (h *Handler) AdminUpdateAccount(w http.ResponseWriter, r *http.Request) {
 	cleanName := strings.TrimSpace(req.Name)
 	if cleanName != "" {
 		_, _ = h.pool.Exec(r.Context(), `UPDATE accounts SET name = $1 WHERE id = $2`, cleanName, id)
+	}
+	if req.TelegramUsername != nil {
+		tgClean := strings.TrimPrefix(strings.TrimSpace(*req.TelegramUsername), "@")
+		if tgClean == "" {
+			_, _ = h.pool.Exec(r.Context(), `UPDATE accounts SET telegram_username = '', telegram_id = NULL WHERE id = $1`, id)
+		} else {
+			_, _ = h.pool.Exec(r.Context(), `UPDATE accounts SET telegram_username = $1 WHERE id = $2`, tgClean, id)
+		}
+	}
+	if req.Mobile != nil {
+		_, _ = h.pool.Exec(r.Context(), `UPDATE accounts SET mobile = $1 WHERE id = $2`, strings.TrimSpace(*req.Mobile), id)
+	}
+	if req.Email != nil {
+		_, _ = h.pool.Exec(r.Context(), `UPDATE accounts SET email = NULLIF($1, '') WHERE id = $2`, strings.TrimSpace(*req.Email), id)
 	}
 	if req.Password != "" {
 		pwHash, err := auth.HashPassword(req.Password)
