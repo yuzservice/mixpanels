@@ -377,6 +377,7 @@ func (h *Handler) UpdatePanel(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	h.syncSvc.InvalidateAllSubCache(r.Context())
 	writeJSON(w, http.StatusOK, map[string]string{"updated": id})
 }
 
@@ -860,6 +861,7 @@ func (h *Handler) UpdatePanelGroup(w http.ResponseWriter, r *http.Request) {
 	if userCount <= 20 {
 		go h.syncSvc.SyncPanelGroupUsers(context.Background(), id, req.PanelIDs, oldPanelIDs, ownerID)
 	}
+	h.syncSvc.InvalidateAllSubCache(r.Context())
 	writeJSON(w, http.StatusOK, map[string]string{"updated": id})
 }
 

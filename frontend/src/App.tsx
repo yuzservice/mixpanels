@@ -266,6 +266,7 @@ export default function App() {
   const [pPass, setPPass] = useState('');
   const [pToken, setPToken] = useState('');
   const [pPrice, setPPrice] = useState('15000');
+  const [pCode, setPCode] = useState('');
   const [pInsecureTLS, setPInsecureTLS] = useState(true);
   const [inboundsMap, setInboundsMap] = useState<Record<string, InboundInfo[]>>({});
 
@@ -321,6 +322,7 @@ export default function App() {
   const [epPass, setEpPass] = useState('');
   const [epToken, setEpToken] = useState('');
   const [epPrice, setEpPrice] = useState('0');
+  const [epCode, setEpCode] = useState('');
   const [epActive, setEpActive] = useState(true);
   const [epInsecureTLS, setEpInsecureTLS] = useState(true);
 
@@ -519,13 +521,14 @@ export default function App() {
             ? { username: pUser, password: pPass }
             : { token: pToken },
         price_per_gb: Number(pPrice) || 0,
-        panel_options: { insecure_tls: pInsecureTLS },
+        panel_options: { insecure_tls: pInsecureTLS, supplier_code: pCode.trim() },
       });
       setPName('');
       setPURL('');
       setPUser('');
       setPPass('');
       setPToken('');
+      setPCode('');
       notify('ok', 'پنل با موفقیت ذخیره شد! دکمه «تست و دریافت ورودی‌ها» را بزنید.');
       loadAll();
     } catch (e: unknown) {
@@ -744,6 +747,7 @@ export default function App() {
     setEpPass('');
     setEpToken('');
     setEpPrice(String(p.price_per_gb || 0));
+    setEpCode(String((p.panel_options as { supplier_code?: string } | undefined)?.supplier_code || ''));
     setEpActive(p.is_active);
     setEpInsecureTLS(true);
   };
@@ -763,7 +767,7 @@ export default function App() {
             : { token: epToken },
         price_per_gb: Number(epPrice) || 0,
         is_active: epActive,
-        panel_options: { insecure_tls: epInsecureTLS },
+        panel_options: { insecure_tls: epInsecureTLS, supplier_code: epCode.trim() },
       });
       setEditingPanel(null);
       notify('ok', 'تنظیمات پنل به‌روزرسانی شد.');
@@ -1947,6 +1951,16 @@ export default function App() {
                     value={pPrice}
                     onChange={(e) => setPPrice(e.target.value)}
                     className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-medium text-slate-400">کد کوتاه تامین‌کننده در ساب (اختیاری، مثلاً S1)</label>
+                  <input
+                    dir="ltr"
+                    placeholder="S1"
+                    value={pCode}
+                    onChange={(e) => setPCode(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left font-mono"
                   />
                 </div>
                 <label className="flex items-center gap-2 text-xs font-normal text-slate-400">
@@ -3176,7 +3190,16 @@ export default function App() {
             ) : (
               <input dir="ltr" type="password" value={epToken} onChange={(e) => setEpToken(e.target.value)} placeholder="توکن جدید (در صورت خالی ماندن تغییر نمی‌کند)" className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left" />
             )}
-            <input dir="ltr" type="number" value={epPrice} onChange={(e) => setEpPrice(e.target.value)} placeholder="قیمت هر گیگ" className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left tabular-nums" />
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-[10.5px] text-slate-400 block mb-1">قیمت هر گیگ (تومان)</label>
+                <input dir="ltr" type="number" value={epPrice} onChange={(e) => setEpPrice(e.target.value)} placeholder="قیمت هر گیگ" className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left tabular-nums" />
+              </div>
+              <div>
+                <label className="text-[10.5px] text-slate-400 block mb-1">کد کوتاه در ساب (مثلاً S1)</label>
+                <input dir="ltr" value={epCode} onChange={(e) => setEpCode(e.target.value)} placeholder="S1" className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left font-mono" />
+              </div>
+            </div>
             <div className="flex items-center justify-between text-xs text-slate-300">
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={epActive} onChange={(e) => setEpActive(e.target.checked)} />

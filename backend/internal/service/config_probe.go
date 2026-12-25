@@ -338,8 +338,9 @@ type HostOverride struct {
 }
 
 type PanelLinkItem struct {
-	PanelID string
-	RawLink string
+	PanelID   string
+	PanelCode string
+	RawLink   string
 }
 
 // ApplyHostOverrides filters, renames (supporting {USERNAME}, {DATA_LEFT}, {DAYS_LEFT}),
@@ -536,6 +537,17 @@ func ApplyHostOverrides(items []PanelLinkItem, overrides map[string]HostOverride
 		)
 		return r.Replace(s)
 	}
+	withSupplierCode := func(remark, code string) string {
+		c := strings.TrimSpace(code)
+		if c == "" {
+			return remark
+		}
+		prefix := "[" + c + "]"
+		if strings.HasPrefix(strings.TrimSpace(remark), prefix) {
+			return remark
+		}
+		return prefix + " " + remark
+	}
 
 	var results []outItem
 	seq := 0
@@ -565,15 +577,19 @@ func ApplyHostOverrides(items []PanelLinkItem, overrides map[string]HostOverride
 				origRemark, _ := prof["remarks"].(string)
 				origRemark = strings.TrimSpace(origRemark)
 				order := 100000 + seq
-				if ov, ok, isDyn := lookupOverride(it.PanelID, origRemark); ok {
+				isDyn := false
+				if ov, ok, dyn := lookupOverride(it.PanelID, origRemark); ok {
+					isDyn = dyn
 					if !ov.IsEnabled {
 						seq++
 						continue
 					}
 					if !isDyn {
-						prof["remarks"] = replaceVars(ov.CustomRemark)
+						prof["remarks"] = withSupplierCode(replaceVars(ov.CustomRemark), it.PanelCode)
 					}
 					order = ov.SortOrder
+				} else if it.PanelCode != "" && DynamicRemarkKey(origRemark) == "" {
+					prof["remarks"] = withSupplierCode(origRemark, it.PanelCode)
 				}
 				if b, err := json.Marshal(prof); err == nil {
 					results = append(results, outItem{text: string(b), order: order, idx: seq})
@@ -592,10 +608,12 @@ func ApplyHostOverrides(items []PanelLinkItem, overrides map[string]HostOverride
 					continue
 				}
 				if !isDyn {
-					newRemark := replaceVars(ov.CustomRemark)
+					newRemark := withSupplierCode(replaceVars(ov.CustomRemark), it.PanelCode)
 					line = rewriteURIRemark(line, newRemark)
 				}
 				order = ov.SortOrder
+			} else if it.PanelCode != "" && DynamicRemarkKey(cfg.Remark) == "" {
+				line = rewriteURIRemark(line, withSupplierCode(cfg.Remark, it.PanelCode))
 			}
 			results = append(results, outItem{text: line, order: order, idx: seq})
 			seq++

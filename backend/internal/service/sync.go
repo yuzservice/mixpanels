@@ -381,6 +381,7 @@ func (s *SyncService) UpdateMultiPanelUser(ctx context.Context, userID string, i
 	}
 
 	var wg sync.WaitGroup
+	var mu sync.Mutex
 	// 1. Update existing active panels (or archive if SyncPanels is true and unchecked)
 	for _, a := range user.PanelAccounts {
 		if !a.IsActive {
@@ -587,6 +588,7 @@ func (s *SyncService) DeleteMultiPanelUser(ctx context.Context, userID string) e
 		return err
 	}
 	var wg sync.WaitGroup
+	var mu sync.Mutex
 	for _, a := range user.PanelAccounts {
 		if a.RemoteUserID == "" {
 			continue
@@ -968,6 +970,7 @@ func (s *SyncService) ResetUserTraffic(ctx context.Context, userID string) (*mod
 		return nil, err
 	}
 	var wg sync.WaitGroup
+	var mu sync.Mutex
 	for _, a := range user.PanelAccounts {
 		if a.RemoteUserID == "" {
 			continue
@@ -1286,6 +1289,7 @@ func (s *SyncService) SyncPanelGroupUsers(ctx context.Context, panelGroupID stri
 	// 2. Throttled remote sync (max 3 concurrent workers + 100ms pacing to prevent 429/DDoS)
 	sem := make(chan struct{}, 3)
 	var wg sync.WaitGroup
+	var mu sync.Mutex
 	for _, uid := range uidList {
 		wg.Add(1)
 		go func(userID string) {
@@ -1420,10 +1424,22 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 		return "", user, nil
 	}
 
-	var wg sync.WaitGroup
-	var mu sync.Mutex
 	var rawItems []PanelLinkItem
 	hadPanelError := false
+
+	panelCodes := make(map[string]string)
+	if pcRows, pcErr := s.pool.Query(ctx, `SELECT id::text, COALESCE(panel_options->>'supplier_code', '') FROM panels WHERE is_active = TRUE`); pcErr == nil {
+		for pcRows.Next() {
+			var pid, code string
+			if pcRows.Scan(&pid, &code) == nil && strings.TrimSpace(code) != "" {
+				panelCodes[pid] = strings.TrimSpace(code)
+			}
+		}
+		pcRows.Close()
+	}
+
+	var wg sync.WaitGroup
+	var mu sync.Mutex
 
 	activePanelIDs := make(map[string]bool)
 	if apRows, apErr := s.pool.Query(ctx, `SELECT id::text FROM panels WHERE is_active = TRUE`); apErr == nil {
@@ -1508,7 +1524,7 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 						if links, lerr := prov.GetSubscriptionConfigs(pCtx, targetAcc.RemoteSubURL, targetAcc.RemoteUserID); lerr == nil && len(links) > 0 {
 							mu.Lock()
 							for _, l := range links {
-								rawItems = append(rawItems, PanelLinkItem{PanelID: panelID, RawLink: l})
+								rawItems = append(rawItems, PanelLinkItem{PanelID: panelID, PanelCode: panelCodes[panelID], RawLink: l})
 							}
 							mu.Unlock()
 						} else if lerr != nil {
@@ -1555,7 +1571,7 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 			}
 			mu.Lock()
 			for _, l := range links {
-				rawItems = append(rawItems, PanelLinkItem{PanelID: a.PanelID, RawLink: l})
+				rawItems = append(rawItems, PanelLinkItem{PanelID: a.PanelID, PanelCode: panelCodes[a.PanelID], RawLink: l})
 			}
 			mu.Unlock()
 		}(acc)

@@ -350,6 +350,7 @@ sudo docker exec mixpanels-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRE
   - **Subscription Ordering & SuperAdmin Override Inheritance (`config_probe.go`, `sync.go`, `hosts_handlers.go`, `reseller_settings_handlers.go`):** Added `prefixByKey` matching in `ApplyHostOverrides` so `3x-ui` per-user remarks (`<inbound>-<username>`) match their saved `sort_order`/`custom_remark` across all users, added SuperAdmin `reseller_host_overrides` fallback for resellers without overrides, and added `InvalidateAllSubCache` on SuperAdmin save.
   - **Group `config_filters` Enforcement in Configs Settings & 3x-ui Remarks (`MyHosts.tsx`, `config_probe.go`):** Filtered `groupScopedHosts` and `filtered` in `MyHosts.tsx` by `activeGroup.config_filters` (including `3x-ui` per-user remark prefix matching), and added `3x-ui` per-user remark prefix matching to `BuildHiddenConfigMatcher` for `FilterRawLinksByConfigFilters`.
   - **Reset Configs to Admin Defaults (`hosts_handlers.go`, `MyHosts.tsx`):** Updated `ListResellerHosts` to fall back to SuperAdmin's `reseller_host_overrides` when a reseller has no custom overrides (so clicking `بازنشانی` resets config names, enabled states, and sort order to the Admin's configured layout).
+  - **Custom Supplier Short Code Prefix in Subscription (`config_probe.go`, `sync.go`, `handlers.go`, `App.tsx`):** Added `panel_options.supplier_code` input in Add/Edit Panel (`App.tsx`), cache invalidation on `UpdatePanel`, and mandatory `[CODE] ` prefix injection at the start of real config remarks in `ApplyHostOverrides`.
 
 ---
 
