@@ -466,14 +466,15 @@ func (h *Handler) PgCreateUser(w http.ResponseWriter, r *http.Request) {
 
 	pgID := selectedGroup.ID
 	user, err := h.syncSvc.CreateMultiPanelUser(r.Context(), service.CreateMultiPanelUserInput{
-		ResellerID:     claims.AccountID,
-		PanelGroupID:   &pgID,
-		Username:       username,
-		DataLimitBytes: dataLimit,
-		ExpireAt:       expireAt,
-		OnHoldDays:     onHoldDays,
-		Note:           note,
-		PanelIDs:       selectedGroup.PanelIDs,
+		ResellerID:       claims.AccountID,
+		PanelGroupID:     &pgID,
+		Username:         username,
+		DataLimitBytes:   dataLimit,
+		ExpireAt:         expireAt,
+		OnHoldDays:       onHoldDays,
+		Note:             note,
+		PanelIDs:         selectedGroup.PanelIDs,
+		SkipUsernameRule: true,
 	})
 	if err != nil {
 		pgDetailErr(w, http.StatusBadRequest, err.Error())

@@ -140,6 +140,7 @@ type CreateMultiPanelUserInput struct {
 	PanelIDs             []string       `json:"panel_ids"`
 	InboundOverrides     map[string]int `json:"inbound_overrides,omitempty"`
 	PanelSpecificOptions map[string]any `json:"panel_specific_options,omitempty"`
+	SkipUsernameRule     bool           `json:"skip_username_rule,omitempty"`
 }
 
 func (s *SyncService) CreateMultiPanelUser(ctx context.Context, in CreateMultiPanelUserInput) (*models.SubUser, error) {
@@ -166,7 +167,10 @@ func (s *SyncService) CreateMultiPanelUser(ctx context.Context, in CreateMultiPa
 	}
 
 	subDomain := s.pickSubDomain(ctx)
-	finalUsername := s.resolveFinalUsername(ctx, in.ResellerID, in.Username)
+	finalUsername := strings.TrimSpace(in.Username)
+	if !in.SkipUsernameRule {
+		finalUsername = s.resolveFinalUsername(ctx, in.ResellerID, in.Username)
+	}
 
 	expireAt := in.ExpireAt
 	onHoldDays := in.OnHoldDays
