@@ -1873,200 +1873,318 @@ export default function App() {
         </Suspense>
 
         {tab === 'panels' && (
-          <div className={`grid gap-6 ${me.role === 'reseller' ? 'lg:grid-cols-1' : 'lg:grid-cols-3'}`}>
-            {me.role !== 'reseller' && (
-              <form onSubmit={handleAddPanel} className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-                <h2 className="flex items-center gap-2 text-base font-bold">
-                  <Plus className="h-4 w-4 text-indigo-400" /> اتصال پنل جدید تامین‌کننده
-                </h2>
-                <input
-                  required
-                  placeholder="نام پنل (مثلاً آلمان 3x-ui)"
-                  value={pName}
-                  onChange={(e) => setPName(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
-                />
-                <select
-                  value={pType}
-                  onChange={(e) => setPType(e.target.value as Panel['panel_type'])}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm font-medium"
+          <div className="space-y-4">
+            {/* Top Summary KPI Cards */}
+            <div className="grid grid-cols-3 gap-3 lg:gap-4 mp-stagger">
+              <div className="soft-card rounded-[22px] p-3.5 lg:p-4 flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-[10.5px] lg:text-[11px] font-semibold text-slate-400">کل پنل‌های متصل</div>
+                  <div className="text-lg lg:text-2xl font-black text-slate-900 dark:text-white tabular-nums mt-0.5">
+                    {panels.length.toLocaleString('fa-IR')}
+                  </div>
+                </div>
+                <div className="w-9 h-9 lg:w-10 lg:h-10 rounded-xl lg:rounded-2xl bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+                  <Server className="h-4 w-4 lg:h-5 lg:w-5" />
+                </div>
+              </div>
+              <div className="soft-card rounded-[22px] p-3.5 lg:p-4 flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-[10.5px] lg:text-[11px] font-semibold text-slate-400">پنل‌های سالم</div>
+                  <div className="text-lg lg:text-2xl font-black text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5">
+                    {panels.filter((p) => p.quality_status === 'healthy').length.toLocaleString('fa-IR')}
+                  </div>
+                </div>
+                <div className="w-9 h-9 lg:w-10 lg:h-10 rounded-xl lg:rounded-2xl bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                  <CheckCircle2 className="h-4 w-4 lg:h-5 lg:w-5" />
+                </div>
+              </div>
+              <div className="soft-card rounded-[22px] p-3.5 lg:p-4 flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-[10.5px] lg:text-[11px] font-semibold text-slate-400">میانگین پینگ</div>
+                  <div className="text-lg lg:text-2xl font-black text-sky-600 dark:text-sky-400 tabular-nums mt-0.5" dir="ltr">
+                    {(() => {
+                      const valid = panels.filter((p) => p.latency_ms > 0);
+                      return valid.length > 0
+                        ? `${Math.round(valid.reduce((s, p) => s + p.latency_ms, 0) / valid.length)} ms`
+                        : '—';
+                    })()}
+                  </div>
+                </div>
+                <div className="w-9 h-9 lg:w-10 lg:h-10 rounded-xl lg:rounded-2xl bg-sky-50 dark:bg-sky-500/20 text-sky-600 dark:text-sky-300 flex items-center justify-center shrink-0">
+                  <Activity className="h-4 w-4 lg:h-5 lg:w-5" />
+                </div>
+              </div>
+            </div>
+
+            <div className={`grid gap-5 items-start ${me.role === 'reseller' ? 'lg:grid-cols-1' : 'lg:grid-cols-12'}`}>
+              {me.role !== 'reseller' && (
+                <form
+                  onSubmit={handleAddPanel}
+                  className="lg:col-span-4 lg:sticky lg:top-20 soft-card rounded-[24px] p-4 lg:p-5 space-y-3"
                 >
-                  <option value="3x-ui">3x-ui (ثنایی)</option>
-                  <option value="marzban">Marzban (مرزبان)</option>
-                  <option value="pasarguard">PasarGuard (پاسارگارد)</option>
-                  <option value="nodex">Nodex (نودکس)</option>
-                </select>
-                <input
-                  required
-                  dir="ltr"
-                  placeholder="https://panel.domain.com:2053/subpath"
-                  value={pURL}
-                  onChange={(e) => setPURL(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left"
-                />
-                <select
-                  value={pAuthType}
-                  onChange={(e) => setPAuthType(e.target.value as 'password' | 'token')}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm font-medium"
-                >
-                  <option value="password">نام کاربری و رمز عبور</option>
-                  <option value="token">توکن API (3x-ui / Marzban / PasarGuard)</option>
-                </select>
-                {pAuthType === 'password' ? (
+                  <div className="flex items-center gap-2.5 pb-2 border-b border-slate-100 dark:border-slate-800">
+                    <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+                      <Plus className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <h2 className="text-xs font-extrabold text-slate-900 dark:text-white">اتصال پنل جدید تامین‌کننده</h2>
+                      <p className="text-[10px] text-slate-400">رمزنگاری امن با AES-256</p>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">نام پنل</label>
+                    <input
+                      required
+                      placeholder="مثلاً: آلمان 3x-ui"
+                      value={pName}
+                      onChange={(e) => setPName(e.target.value)}
+                      className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs font-semibold text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none"
+                    />
+                  </div>
+
                   <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">نوع پنل</label>
+                      <select
+                        value={pType}
+                        onChange={(e) => setPType(e.target.value as Panel['panel_type'])}
+                        className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2.5 text-xs font-bold text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
+                      >
+                        <option value="3x-ui">3x-ui (ثنایی)</option>
+                        <option value="marzban">Marzban (مرزبان)</option>
+                        <option value="pasarguard">PasarGuard (پاسارگارد)</option>
+                        <option value="nodex">Nodex (نودکس)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">احراز هویت</label>
+                      <select
+                        value={pAuthType}
+                        onChange={(e) => setPAuthType(e.target.value as 'password' | 'token')}
+                        className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2.5 text-xs font-bold text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
+                      >
+                        <option value="password">نام کاربری و رمز</option>
+                        <option value="token">توکن API</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">آدرس پنل (Base URL)</label>
                     <input
                       required
                       dir="ltr"
-                      placeholder="Username"
-                      value={pUser}
-                      onChange={(e) => setPUser(e.target.value)}
-                      className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left"
+                      placeholder="https://panel.domain.com:2053"
+                      value={pURL}
+                      onChange={(e) => setPURL(e.target.value)}
+                      className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs text-left font-mono text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none"
                     />
+                  </div>
+
+                  {pAuthType === 'password' ? (
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">نام کاربری *</label>
+                        <input
+                          required
+                          dir="ltr"
+                          placeholder="Username"
+                          value={pUser}
+                          onChange={(e) => setPUser(e.target.value)}
+                          className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs text-left text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">رمز عبور *</label>
+                        <input
+                          required
+                          dir="ltr"
+                          type="password"
+                          placeholder="Password"
+                          value={pPass}
+                          onChange={(e) => setPPass(e.target.value)}
+                          className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs text-left text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none"
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <div>
+                      <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">توکن API *</label>
+                      <input
+                        required
+                        dir="ltr"
+                        type="password"
+                        placeholder="Bearer / API Token"
+                        value={pToken}
+                        onChange={(e) => setPToken(e.target.value)}
+                        className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs text-left text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none"
+                      />
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">قیمت هر گیگ (تومان)</label>
+                      <input
+                        dir="ltr"
+                        type="number"
+                        value={pPrice}
+                        onChange={(e) => setPPrice(e.target.value)}
+                        className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs text-left font-bold tabular-nums text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">کد کوتاه ساب (مثلاً S1)</label>
+                      <input
+                        dir="ltr"
+                        placeholder="S1"
+                        value={pCode}
+                        onChange={(e) => setPCode(e.target.value)}
+                        className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs text-left font-mono font-bold text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400 cursor-pointer">
                     <input
-                      required
-                      dir="ltr"
-                      type="password"
-                      placeholder="Password"
-                      value={pPass}
-                      onChange={(e) => setPPass(e.target.value)}
-                      className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left"
+                      type="checkbox"
+                      checked={pInsecureTLS}
+                      onChange={(e) => setPInsecureTLS(e.target.checked)}
+                      className="accent-indigo-600"
                     />
+                    پذیرش گواهی SSL خودامضا (Self-signed TLS)
+                  </label>
+
+                  <button className="mp-btn-primary w-full h-10 rounded-xl text-xs font-extrabold text-white transition active:scale-[0.99]">
+                    ذخیره و اتصال پنل
+                  </button>
+                </form>
+              )}
+
+              <div className={`${me.role === 'reseller' ? '' : 'lg:col-span-8'} soft-card rounded-[24px] overflow-hidden`}>
+                <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/60 dark:bg-slate-950/40">
+                  <div className="flex items-center gap-2">
+                    <Server className="h-4 w-4 text-indigo-500" />
+                    <span className="text-xs font-extrabold text-slate-900 dark:text-white">
+                      پنل‌های متصل ({panels.length.toLocaleString('fa-IR')})
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-slate-400">
+                    مدیریت اتصال، کد کوتاه ساب و سلامت پنل‌ها
+                  </span>
+                </div>
+
+                {panels.length === 0 ? (
+                  <div className="p-10 text-center text-xs text-slate-400">
+                    هنوز پنلی متصل نشده است. اولین پنل 3x-ui، Marzban، PasarGuard یا Nodex خود را اضافه کنید.
                   </div>
                 ) : (
-                  <input
-                    required
-                    dir="ltr"
-                    type="password"
-                    placeholder="Bearer / API Token"
-                    value={pToken}
-                    onChange={(e) => setPToken(e.target.value)}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left"
-                  />
-                )}
-                <div>
-                  <label className="text-[11px] font-medium text-slate-400">قیمت هر گیگابایت (تومان)</label>
-                  <input
-                    dir="ltr"
-                    type="number"
-                    value={pPrice}
-                    onChange={(e) => setPPrice(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left tabular-nums"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] font-medium text-slate-400">کد کوتاه تامین‌کننده در ساب (اختیاری، مثلاً S1)</label>
-                  <input
-                    dir="ltr"
-                    placeholder="S1"
-                    value={pCode}
-                    onChange={(e) => setPCode(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left font-mono"
-                  />
-                </div>
-                <label className="flex items-center gap-2 text-xs font-normal text-slate-400">
-                  <input
-                    type="checkbox"
-                    checked={pInsecureTLS}
-                    onChange={(e) => setPInsecureTLS(e.target.checked)}
-                  />
-                  پذیرش گواهی SSL خودامضا (Self-signed TLS)
-                </label>
-                <button className="w-full rounded-lg bg-indigo-600 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
-                  ذخیره پنل (رمزنگاری AES-256)
-                </button>
-              </form>
-            )}
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {panels.map((p) => {
+                      const sCode = (p.panel_options as { supplier_code?: string } | undefined)?.supplier_code;
+                      return (
+                        <div key={p.id} className="p-4 hover:bg-slate-50/60 dark:hover:bg-slate-800/20 transition space-y-2.5">
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="min-w-0 space-y-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span
+                                  className={`w-2 h-2 rounded-full shrink-0 ${
+                                    p.quality_status === 'healthy'
+                                      ? 'bg-emerald-500'
+                                      : p.quality_status === 'down'
+                                        ? 'bg-rose-500'
+                                        : 'bg-amber-400'
+                                  }`}
+                                />
+                                <span className="text-sm font-extrabold text-slate-900 dark:text-white">{p.name}</span>
+                                {sCode && (
+                                  <span dir="ltr" className="rounded-lg bg-indigo-600 text-white px-2 py-0.5 text-[10.5px] font-mono font-black">
+                                    [{sCode}]
+                                  </span>
+                                )}
+                                <span dir="ltr" className="rounded-lg bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10.5px] font-bold uppercase text-indigo-600 dark:text-indigo-300">
+                                  {p.panel_type}
+                                </span>
+                                <span
+                                  className={`rounded-lg px-2 py-0.5 text-[10.5px] font-bold ${
+                                    p.quality_status === 'healthy'
+                                      ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                      : p.quality_status === 'down'
+                                        ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                                        : 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                  }`}
+                                >
+                                  {statusLabel(p.quality_status)} • امتیاز {toFaDigits(p.quality_score)}
+                                </span>
+                                {p.latency_ms > 0 && (
+                                  <span dir="ltr" className="rounded-lg bg-sky-50 dark:bg-sky-500/15 px-2 py-0.5 text-[10.5px] font-bold text-sky-700 dark:text-sky-300 tabular-nums">
+                                    {p.latency_ms} ms
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-slate-400 tabular-nums">
+                                {p.base_url ? <span dir="ltr" className="font-mono">{p.base_url} • </span> : null}
+                                <strong className="text-slate-600 dark:text-slate-300">{p.price_per_gb.toLocaleString('fa-IR')}</strong> تومان / گیگ
+                              </p>
+                              {p.last_error && (
+                                <p dir="ltr" className="text-[11px] font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/10 rounded-lg px-2.5 py-1 text-left">
+                                  {p.last_error}
+                                </p>
+                              )}
+                            </div>
 
-            <div className="space-y-3 lg:col-span-2">
-              <div className="flex items-center justify-between rounded-2xl border border-slate-800 bg-slate-900/60 px-4 py-2.5">
-                <span className="text-xs font-semibold text-slate-300">پنل‌های متصل ({panels.length})</span>
-                {me.role !== 'reseller' && (
-                  <button
-                    onClick={() => setShowPanelGroupModal(true)}
-                    className="flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 px-2.5 py-1 text-xs font-medium text-sky-300 hover:bg-sky-500/20"
-                  >
-                    <FolderKanban className="h-3.5 w-3.5" /> گروه‌بندی پنل‌ها ({panelGroups.length})
-                  </button>
+                            {me.role !== 'reseller' && (
+                              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                                {me.role === 'superadmin' && (
+                                  <button
+                                    onClick={() => {
+                                      setHideCfgPanel(p);
+                                      setHideCfgDraft(p.panel_options?.hidden_configs || []);
+                                    }}
+                                    className="inline-flex items-center gap-1 rounded-xl border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50 dark:bg-indigo-500/10 px-2.5 py-1.5 text-[11px] font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-500/20 transition"
+                                  >
+                                    <Eye className="h-3.5 w-3.5" /> مخفی‌سازی
+                                  </button>
+                                )}
+                                <button
+                                  onClick={() => openEditPanel(p)}
+                                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:border-indigo-400 transition"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" /> ویرایش
+                                </button>
+                                <button
+                                  onClick={() => handleTestPanel(p.id)}
+                                  className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition"
+                                >
+                                  <Activity className="h-3.5 w-3.5" /> تست و ورودی‌ها
+                                </button>
+                                <button
+                                  onClick={() => api.deletePanel(p.id).then(() => loadAll())}
+                                  className="rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 p-1.5 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition"
+                                  title="حذف پنل"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+
+                          {inboundsMap[p.id] && inboundsMap[p.id].length > 0 && (
+                            <div dir="ltr" className="flex flex-wrap gap-1.5 border-t border-slate-100 dark:border-slate-800 pt-2.5">
+                              {inboundsMap[p.id].map((inb) => (
+                                <span key={inb.id + inb.tag} className="rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 px-2 py-0.5 text-[10.5px] font-mono text-slate-600 dark:text-slate-300">
+                                  #{inb.id} {inb.tag || inb.remark} ({inb.protocol}{inb.port ? `:${inb.port}` : ''})
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
                 )}
               </div>
-              {panels.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-slate-800 p-10 text-center text-sm font-light text-slate-400">
-                  هنوز پنلی متصل نشده است. اولین پنل 3x-ui، Marzban یا PasarGuard خود را اضافه کنید.
-                </div>
-              ) : (
-                panels.map((p) => (
-                  <div key={p.id} className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold">{p.name}</span>
-                          <span dir="ltr" className="rounded bg-slate-800 px-2 py-0.5 text-xs font-medium uppercase text-indigo-300">
-                            {p.panel_type}
-                          </span>
-                          <span
-                            className={`rounded px-2 py-0.5 text-xs font-medium ${
-                              p.quality_status === 'healthy'
-                                ? 'bg-emerald-500/15 text-emerald-300'
-                                : p.quality_status === 'down'
-                                  ? 'bg-rose-500/15 text-rose-300'
-                                  : 'bg-amber-500/15 text-amber-300'
-                            }`}
-                          >
-                            {statusLabel(p.quality_status)} (امتیاز {p.quality_score})
-                          </span>
-                        </div>
-                        <p className="mt-1 text-xs font-light text-slate-400 tabular-nums">
-                          {p.base_url ? <span dir="ltr">{p.base_url} • </span> : null}
-                          {p.price_per_gb.toLocaleString()} تومان / گیگابایت
-                        </p>
-                        {p.last_error && <p dir="ltr" className="mt-1 text-xs text-rose-400 text-left">{p.last_error}</p>}
-                      </div>
-                      {me.role !== 'reseller' && (
-                        <div className="flex items-center gap-2">
-                          {me.role === 'superadmin' && (
-                            <button
-                              onClick={() => {
-                                setHideCfgPanel(p);
-                                setHideCfgDraft(p.panel_options?.hidden_configs || []);
-                              }}
-                              className="flex items-center gap-1 rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1.5 text-xs font-medium text-indigo-300 hover:bg-indigo-500/20"
-                            >
-                              <Eye className="h-3.5 w-3.5" /> مخفی‌سازی کانفیگ‌ها
-                            </button>
-                          )}
-                          <button
-                            onClick={() => openEditPanel(p)}
-                            className="flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs font-medium hover:bg-slate-800"
-                          >
-                            <Pencil className="h-3.5 w-3.5" /> ویرایش
-                          </button>
-                          <button
-                            onClick={() => handleTestPanel(p.id)}
-                            className="flex items-center gap-1 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium hover:bg-slate-800"
-                          >
-                            <Activity className="h-3.5 w-3.5" /> تست و دریافت ورودی‌ها
-                          </button>
-                          <button
-                            onClick={() => api.deletePanel(p.id).then(() => loadAll())}
-                            className="rounded-lg border border-rose-500/30 p-1.5 text-rose-400 hover:bg-rose-500/10"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                    {inboundsMap[p.id] && inboundsMap[p.id].length > 0 && (
-                      <div dir="ltr" className="mt-3 flex flex-wrap gap-1.5 border-t border-slate-800 pt-3">
-                        {inboundsMap[p.id].map((inb) => (
-                          <span key={inb.id + inb.tag} className="rounded bg-slate-950 px-2 py-1 text-xs text-slate-300">
-                            #{inb.id} {inb.tag || inb.remark} ({inb.protocol}{inb.port ? `:${inb.port}` : ''})
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))
-              )}
             </div>
           </div>
         )}
@@ -3167,50 +3285,88 @@ export default function App() {
       {editingPanel && (
         <div
           onClick={() => setEditingPanel(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs"
         >
-          <form autoComplete="off" onClick={(e) => e.stopPropagation()} onSubmit={handleSaveEditPanel} className="w-full max-w-md space-y-3 rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="text-base font-bold">ویرایش پنل — {editingPanel.name}</h3>
-              <button type="button" onClick={() => setEditingPanel(null)} className="rounded-lg border border-slate-700 px-3 py-1 text-xs">
-                بستن
+          <form
+            autoComplete="off"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleSaveEditPanel}
+            className="w-full max-w-lg rounded-[26px] border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-slate-900 p-5 space-y-3.5 shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">ویرایش پنل — {editingPanel.name}</h3>
+                <p className="text-[10.5px] text-slate-400 mt-0.5">بروزرسانی آدرس، اطلاعات ورود، تعرفه و کد کوتاه ساب</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingPanel(null)}
+                className="w-8 h-8 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <X className="h-4 w-4" />
               </button>
             </div>
-            <input required value={epName} onChange={(e) => setEpName(e.target.value)} placeholder="نام پنل" className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm" />
-            <input required dir="ltr" value={epURL} onChange={(e) => setEpURL(e.target.value)} placeholder="Base URL" className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left" />
-            <select value={epAuthType} onChange={(e) => setEpAuthType(e.target.value as 'password' | 'token')} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm font-medium">
-              <option value="password">نام کاربری و رمز عبور</option>
-              <option value="token">توکن API</option>
-            </select>
-            {epAuthType === 'password' ? (
-              <div className="grid grid-cols-2 gap-2">
-                <input required dir="ltr" name="panel_edit_user_nofill" autoComplete="off" value={epUser} onChange={(e) => setEpUser(e.target.value)} placeholder="Username *" className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left" />
-                <input required dir="ltr" name="panel_edit_pass_nofill" autoComplete="new-password" type="password" value={epPass} onChange={(e) => setEpPass(e.target.value)} placeholder="Password *" className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left" />
-              </div>
-            ) : (
-              <input required dir="ltr" name="panel_edit_token_nofill" autoComplete="new-password" type="password" value={epToken} onChange={(e) => setEpToken(e.target.value)} placeholder="توکن API *" className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left" />
-            )}
-            <div className="grid grid-cols-2 gap-2">
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label className="text-[10.5px] text-slate-400 block mb-1">قیمت هر گیگ (تومان)</label>
-                <input dir="ltr" type="number" value={epPrice} onChange={(e) => setEpPrice(e.target.value)} placeholder="قیمت هر گیگ" className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left tabular-nums" />
+                <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">نام پنل</label>
+                <input required value={epName} onChange={(e) => setEpName(e.target.value)} placeholder="نام پنل" className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs font-semibold text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none" />
               </div>
               <div>
-                <label className="text-[10.5px] text-slate-400 block mb-1">کد کوتاه در ساب (مثلاً S1)</label>
-                <input dir="ltr" value={epCode} onChange={(e) => setEpCode(e.target.value)} placeholder="S1" className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-left font-mono" />
+                <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">نوع احراز هویت</label>
+                <select value={epAuthType} onChange={(e) => setEpAuthType(e.target.value as 'password' | 'token')} className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-2.5 text-xs font-bold text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none">
+                  <option value="password">نام کاربری و رمز عبور</option>
+                  <option value="token">توکن API</option>
+                </select>
               </div>
             </div>
-            <div className="flex items-center justify-between text-xs text-slate-300">
-              <label className="flex items-center gap-2">
-                <input type="checkbox" checked={epActive} onChange={(e) => setEpActive(e.target.checked)} />
+
+            <div>
+              <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">آدرس پنل (Base URL)</label>
+              <input required dir="ltr" value={epURL} onChange={(e) => setEpURL(e.target.value)} placeholder="Base URL" className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs text-left font-mono text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none" />
+            </div>
+
+            {epAuthType === 'password' ? (
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">نام کاربری *</label>
+                  <input required dir="ltr" name="panel_edit_user_nofill" autoComplete="off" value={epUser} onChange={(e) => setEpUser(e.target.value)} placeholder="Username *" className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs text-left text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">رمز عبور *</label>
+                  <input required dir="ltr" name="panel_edit_pass_nofill" autoComplete="new-password" type="password" value={epPass} onChange={(e) => setEpPass(e.target.value)} placeholder="Password *" className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs text-left text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none" />
+                </div>
+              </div>
+            ) : (
+              <div>
+                <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">توکن API *</label>
+                <input required dir="ltr" name="panel_edit_token_nofill" autoComplete="new-password" type="password" value={epToken} onChange={(e) => setEpToken(e.target.value)} placeholder="توکن API *" className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs text-left text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none" />
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">قیمت هر گیگ (تومان)</label>
+                <input dir="ltr" type="number" value={epPrice} onChange={(e) => setEpPrice(e.target.value)} placeholder="قیمت هر گیگ" className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs text-left font-bold tabular-nums text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none" />
+              </div>
+              <div>
+                <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">کد کوتاه در ساب (مثلاً S1)</label>
+                <input dir="ltr" value={epCode} onChange={(e) => setEpCode(e.target.value)} placeholder="S1" className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs text-left font-mono font-bold text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none" />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between text-[11px] font-semibold text-slate-600 dark:text-slate-300 pt-1">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={epActive} onChange={(e) => setEpActive(e.target.checked)} className="accent-indigo-600" />
                 پنل فعال باشد
               </label>
-              <label className="flex items-center gap-2">
-                <input type="checkbox" checked={epInsecureTLS} onChange={(e) => setEpInsecureTLS(e.target.checked)} />
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={epInsecureTLS} onChange={(e) => setEpInsecureTLS(e.target.checked)} className="accent-indigo-600" />
                 گواهی SSL خودامضا
               </label>
             </div>
-            <button className="w-full rounded-lg bg-indigo-600 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
+
+            <button className="mp-btn-primary w-full h-10 rounded-xl text-xs font-extrabold text-white transition active:scale-[0.99]">
               ذخیره تغییرات پنل
             </button>
           </form>

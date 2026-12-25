@@ -352,6 +352,7 @@ sudo docker exec mixpanels-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRE
   - **Reset Configs to Admin Defaults (`hosts_handlers.go`, `MyHosts.tsx`):** Updated `ListResellerHosts` to fall back to SuperAdmin's `reseller_host_overrides` when a reseller has no custom overrides (so clicking `بازنشانی` resets config names, enabled states, and sort order to the Admin's configured layout).
   - **Custom Supplier Short Code Prefix in Subscription (`config_probe.go`, `sync.go`, `handlers.go`, `App.tsx`):** Added `panel_options.supplier_code` input in Add/Edit Panel (`App.tsx`), cache invalidation on `UpdatePanel`, and mandatory `[CODE] ` prefix injection at the start of real config remarks in `ApplyHostOverrides`.
   - **Panel Health Recovery Fix (`sync.go`, `handlers.go`):** Fixed `EvaluatePanelQuality` so an online panel (`testErr == nil`) never stays stuck as `down` (`قطع`) while `quality_score` recovers, and updated `TestPanel` to boost `quality_score` to at least `85` when healthy.
+  - **SuperAdmin Panels Management Redesign (`App.tsx`):** Redesigned `مدیریت پنل‌ها` and the `ویرایش پنل` modal to match the Light/Dark Apple/Fintech `soft-card` UI (3 top KPI cards, sticky `4`-col Add Panel card, `8`-col Connected Panels list with `[CODE]` badge & quick actions), removed the redundant `گروه‌بندی پنل‌ها` button from this page, and made auth credentials required with `autoComplete="new-password"` in `ویرایش پنل`.
 
 ---
 
