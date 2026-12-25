@@ -150,6 +150,9 @@ func (w *WalletService) CheckCanCreateUser(ctx context.Context, accountID string
 	if err != nil {
 		return err
 	}
+	if acc.Role == "superadmin" {
+		return nil
+	}
 	if acc.WalletBalance <= -acc.NegativeGraceLimit {
 		return errors.New("reseller wallet balance exceeded negative grace limit")
 	}
