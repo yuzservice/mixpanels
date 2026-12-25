@@ -2501,8 +2501,8 @@ export default function App() {
                                   : statusLabel(u.status)}
                               </span>
                               {((u.reserved_days || 0) > 0 || (u.reserved_gb || 0) > 0) && (
-                                <span className="rounded-full bg-amber-50 dark:bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-700 dark:text-amber-300 shrink-0 tabular-nums">
-                                  رزرو {u.reserved_gb ? `${toFaDigits(u.reserved_gb)}G` : ''} {u.reserved_days ? `${toFaDigits(u.reserved_days)}د` : ''}
+                                <span className="rounded-full border border-amber-300/80 dark:border-amber-500/35 bg-amber-50 dark:bg-amber-500/15 px-2 py-0.5 text-[9.5px] font-extrabold text-amber-800 dark:text-amber-300 shrink-0 tabular-nums">
+                                  رزرو: {u.reserved_gb ? `${toFaDigits(u.reserved_gb)} گیگ` : ''}{u.reserved_gb && u.reserved_days ? ' / ' : ''}{u.reserved_days ? `${toFaDigits(u.reserved_days)} روز` : ''}
                                 </span>
                               )}
                             </div>
@@ -3618,131 +3618,178 @@ export default function App() {
       {editingUser && (
         <div
           onClick={() => setEditingUser(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/65 p-0 sm:p-4 backdrop-blur-xs"
         >
-          <form onClick={(e) => e.stopPropagation()} onSubmit={handleSaveEditUser} className="w-full max-w-lg space-y-3 rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="text-base font-bold">ویرایش کاربر — <span dir="ltr">{editingUser.username}</span></h3>
-              <button type="button" onClick={() => setEditingUser(null)} className="rounded-lg border border-slate-700 px-3 py-1 text-xs">
-                بستن
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleSaveEditUser}
+            className="mp-sheet-up w-full max-w-lg rounded-t-[28px] sm:rounded-[28px] border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-slate-900 p-5 space-y-3.5 shadow-2xl max-h-[90vh] flex flex-col"
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3 shrink-0">
+              <div className="min-w-0">
+                <h3 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                  <span>ویرایش کاربر</span>
+                  <span dir="ltr" className="rounded-lg bg-indigo-50 dark:bg-indigo-500/15 px-2 py-0.5 text-xs font-mono font-bold text-indigo-700 dark:text-indigo-300 truncate">
+                    {editingUser.username}
+                  </span>
+                </h3>
+                <p className="text-[10.5px] text-slate-400 mt-0.5 tabular-nums">
+                  مصرف فعلی: {formatBytes(editingUser.used_bytes)} از {editingUser.data_limit_bytes > 0 ? formatBytes(editingUser.data_limit_bytes) : 'نامحدود'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingUser(null)}
+                className="w-8 h-8 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
+              >
+                <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="text-[11px] font-medium text-slate-400">سقف حجم (گیگ)</label>
-                <input
-                  dir="ltr"
-                  type="number"
-                  value={editLimitGB}
-                  onChange={(e) => setEditLimitGB(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm text-left tabular-nums"
-                />
-              </div>
-              <div>
-                <label className="text-[11px] font-medium text-slate-400">وضعیت اشتراک</label>
-                <button
-                  type="button"
-                  onClick={() => setEditStatus((s) => (s === 'active' ? 'disabled' : 'active'))}
-                  className={`mt-1 w-full flex items-center justify-between rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
-                    editStatus === 'active'
-                      ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                      : 'border-rose-500/40 bg-rose-500/15 text-rose-300'
-                  }`}
-                >
-                  <span>{editStatus === 'active' ? 'فعال' : 'غیرفعال'}</span>
-                  <span className={`h-2.5 w-2.5 rounded-full ${editStatus === 'active' ? 'bg-emerald-400' : 'bg-rose-400'}`} />
-                </button>
-              </div>
-            </div>
-            <input
-              placeholder="توضیحات"
-              value={editNote}
-              onChange={(e) => setEditNote(e.target.value)}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
-            />
-            <div className="space-y-2 pt-1">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-slate-300">دسترسی بر اساس گروه تامین‌کننده:</p>
-                <button
-                  type="button"
-                  onClick={() => setShowEditManualPanels((v) => !v)}
-                  className="text-[11px] font-medium text-indigo-400 hover:text-indigo-300"
-                >
-                  {showEditManualPanels ? 'بستن انتخاب تکی' : 'انتخاب دستی تکی'}
-                </button>
-              </div>
-              <div className="max-h-40 space-y-1.5 overflow-y-auto">
-                {panelGroups.map((pg) => {
-                  const isSelected =
-                    pg.panel_ids.length > 0 &&
-                    pg.panel_ids.length === editPanelIds.length &&
-                    pg.panel_ids.every((id) => editPanelIds.includes(id));
-                  return (
-                    <button
-                      type="button"
-                      key={pg.id}
-                      onClick={() => setEditPanelIds(pg.panel_ids)}
-                      className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-xs transition ${
-                        isSelected
-                          ? 'border-indigo-500 bg-indigo-950/40 text-white'
-                          : 'border-slate-800 bg-slate-950 text-slate-300 hover:border-slate-700'
-                      }`}
-                    >
-                      <span className="flex items-center gap-2 font-medium">
-                        <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: pg.color }} />
-                        {pg.name}
-                        {pg.is_recommended && (
-                          <span className="flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-amber-300">
-                            <Sparkles className="h-2.5 w-2.5" /> پیشنهادی
-                          </span>
-                        )}
-                      </span>
-                      <span className="text-[11px] text-slate-400 tabular-nums">{pg.panel_ids.length} پنل</span>
-                    </button>
-                  );
-                })}
+
+            <div className="space-y-3 overflow-y-auto flex-1 pr-0.5">
+              {((editingUser.reserved_days || 0) > 0 || (editingUser.reserved_gb || 0) > 0) && (
+                <div className="rounded-2xl border border-amber-300/80 dark:border-amber-500/35 bg-amber-50 dark:bg-amber-500/10 p-3 flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-[11px] font-extrabold text-amber-900 dark:text-amber-200">
+                      بسته رزرو فعال برای این کاربر
+                    </div>
+                    <div className="text-[10.5px] text-amber-700 dark:text-amber-300 mt-0.5 tabular-nums">
+                      {editingUser.reserved_gb ? `${toFaDigits(editingUser.reserved_gb)} گیگابایت` : 'حجم بدون تغییر'}
+                      {' • '}
+                      {editingUser.reserved_days ? `${toFaDigits(editingUser.reserved_days)} روز` : 'زمان بدون تغییر'}
+                      {editingUser.reserved_on_hold ? ' (شروع از اولین اتصال)' : ''}
+                    </div>
+                  </div>
+                  <span className="rounded-xl bg-amber-200/70 dark:bg-amber-500/25 px-2.5 py-1 text-[10px] font-extrabold text-amber-900 dark:text-amber-200 shrink-0">
+                    در صف فعال‌سازی
+                  </span>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">سقف حجم (گیگابایت)</label>
+                  <input
+                    dir="ltr"
+                    type="number"
+                    value={editLimitGB}
+                    onChange={(e) => setEditLimitGB(e.target.value)}
+                    className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs text-left font-bold tabular-nums text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">وضعیت اشتراک</label>
+                  <button
+                    type="button"
+                    onClick={() => setEditStatus((s) => (s === 'active' ? 'disabled' : 'active'))}
+                    className={`w-full h-9 flex items-center justify-between rounded-xl border px-3 text-xs font-extrabold transition ${
+                      editStatus === 'active'
+                        ? 'border-emerald-300 dark:border-emerald-500/40 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                        : 'border-rose-300 dark:border-rose-500/40 bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                    }`}
+                  >
+                    <span>{editStatus === 'active' ? 'فعال' : 'غیرفعال'}</span>
+                    <span className={`h-2.5 w-2.5 rounded-full ${editStatus === 'active' ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                  </button>
+                </div>
               </div>
 
-              {showEditManualPanels && (
-                <div className="max-h-40 space-y-1.5 overflow-y-auto pt-1">
-                  {panels.map((p) => {
-                    const checked = editPanelIds.includes(p.id);
-                    const alreadyLinked = editingUser.panel_accounts?.some((pa) => pa.panel_id === p.id && pa.is_active);
+              <div>
+                <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">توضیحات / یادداشت</label>
+                <input
+                  placeholder="توضیحات"
+                  value={editNote}
+                  onChange={(e) => setEditNote(e.target.value)}
+                  className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs font-medium text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+
+              <div className="space-y-2 pt-1">
+                <div className="flex items-center justify-between">
+                  <p className="text-[11px] font-extrabold text-slate-700 dark:text-slate-200">دسترسی بر اساس گروه تامین‌کننده:</p>
+                  <button
+                    type="button"
+                    onClick={() => setShowEditManualPanels((v) => !v)}
+                    className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
+                  >
+                    {showEditManualPanels ? 'بستن انتخاب تکی' : 'انتخاب دستی تکی'}
+                  </button>
+                </div>
+                <div className="max-h-44 space-y-1.5 overflow-y-auto">
+                  {panelGroups.map((pg) => {
+                    const isSelected =
+                      pg.panel_ids.length > 0 &&
+                      pg.panel_ids.length === editPanelIds.length &&
+                      pg.panel_ids.every((id) => editPanelIds.includes(id));
                     return (
-                      <div key={p.id} className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-xs">
-                        <label className="flex items-center gap-2 font-medium">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() =>
-                              setEditPanelIds((prev) => (prev.includes(p.id) ? prev.filter((x) => x !== p.id) : [...prev, p.id]))
-                            }
-                          />
-                          <span>{p.name}</span>
-                        </label>
-                        <div className="flex items-center gap-2">
-                          <span className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[10.5px] font-bold text-emerald-300 tabular-nums">
-                            هر گیگ {faSlashMoney(p.price_per_gb || 0)} تومان
-                          </span>
-                        {!alreadyLinked && checked && (p.panel_type === '3x-ui' || p.panel_type === 'pasarguard' || p.panel_type === 'nodex') && (
-                          <input
-                            dir="ltr"
-                            type="number"
-                            placeholder={p.panel_type === 'pasarguard' ? 'Group ID' : p.panel_type === 'nodex' ? 'Service ID' : 'Inb ID'}
-                            className="w-20 rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-xs text-left"
-                            onChange={(e) =>
-                              setEditInboundOverrides((prev) => ({ ...prev, [p.id]: Number(e.target.value) || 0 }))
-                            }
-                          />
-                        )}
-                        </div>
-                      </div>
+                      <button
+                        type="button"
+                        key={pg.id}
+                        onClick={() => setEditPanelIds(pg.panel_ids)}
+                        className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-xs transition ${
+                          isSelected
+                            ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-900 dark:text-white font-bold'
+                            : 'border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:border-indigo-300'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2 font-semibold">
+                          <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: pg.color }} />
+                          {pg.name}
+                          {pg.is_recommended && (
+                            <span className="flex items-center gap-0.5 rounded-md bg-amber-100 dark:bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                              <Sparkles className="h-2.5 w-2.5" /> پیشنهادی
+                            </span>
+                          )}
+                        </span>
+                        <span className="text-[11px] text-slate-400 tabular-nums">{toFaDigits(pg.panel_ids.length)} پنل</span>
+                      </button>
                     );
                   })}
                 </div>
-              )}
+
+                {showEditManualPanels && (
+                  <div className="max-h-44 space-y-1.5 overflow-y-auto pt-1">
+                    {panels.map((p) => {
+                      const checked = editPanelIds.includes(p.id);
+                      const alreadyLinked = editingUser.panel_accounts?.some((pa) => pa.panel_id === p.id && pa.is_active);
+                      return (
+                        <div key={p.id} className="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 px-3 py-2 text-xs">
+                          <label className="flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-200 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() =>
+                                setEditPanelIds((prev) => (prev.includes(p.id) ? prev.filter((x) => x !== p.id) : [...prev, p.id]))
+                              }
+                              className="accent-indigo-600"
+                            />
+                            <span>{p.name}</span>
+                          </label>
+                          <div className="flex items-center gap-2">
+                            <span className="rounded-lg border border-emerald-200 dark:border-emerald-500/25 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">
+                              هر گیگ {faSlashMoney(p.price_per_gb || 0)} تومان
+                            </span>
+                            {!alreadyLinked && checked && (p.panel_type === '3x-ui' || p.panel_type === 'pasarguard' || p.panel_type === 'nodex') && (
+                              <input
+                                dir="ltr"
+                                type="number"
+                                placeholder={p.panel_type === 'pasarguard' ? 'Group ID' : p.panel_type === 'nodex' ? 'Service ID' : 'Inb ID'}
+                                className="w-20 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-1.5 py-0.5 text-xs text-left"
+                                onChange={(e) =>
+                                  setEditInboundOverrides((prev) => ({ ...prev, [p.id]: Number(e.target.value) || 0 }))
+                                }
+                              />
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
-            <button className="w-full rounded-lg bg-indigo-600 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
+
+            <button className="mp-btn-primary w-full h-10 rounded-xl text-xs font-extrabold text-white shrink-0 transition active:scale-[0.99]">
               ذخیره و سینک پنل‌ها
             </button>
           </form>

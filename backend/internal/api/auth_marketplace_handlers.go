@@ -47,7 +47,9 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		   OR LOWER(name) = LOWER($1)
 		   OR (telegram_username <> '' AND LOWER(REPLACE(telegram_username, '@', '')) = LOWER(REPLACE($1, '@', '')))
 		   OR (email IS NOT NULL AND email <> '' AND LOWER(email) = LOWER($1))
-		ORDER BY CASE WHEN role = 'superadmin' THEN 0 ELSE 1 END, created_at ASC
+		ORDER BY CASE WHEN LOWER(name) = LOWER($1) OR LOWER(COALESCE(email, '')) = LOWER($1) THEN 0 ELSE 1 END,
+		         CASE WHEN role = 'superadmin' THEN 0 ELSE 1 END,
+		         created_at ASC
 	`, ident)
 	if err != nil {
 		writeError(w, http.StatusUnauthorized, "نام کاربری/موبایل یا رمز عبور اشتباه است")
@@ -56,6 +58,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 	defer rows.Close()
 
 	var matched []models.Account
+	var exactMatched []models.Account
 	reqAccID := strings.TrimSpace(req.AccountID)
 	for rows.Next() {
 		var candidate models.Account
@@ -73,6 +76,12 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		matched = append(matched, candidate)
+		if strings.EqualFold(strings.TrimSpace(candidate.Name), ident) || (candidate.Email != "" && strings.EqualFold(strings.TrimSpace(candidate.Email), ident)) {
+			exactMatched = append(exactMatched, candidate)
+		}
+	}
+	if len(exactMatched) == 1 {
+		matched = exactMatched
 	}
 	if len(matched) == 0 {
 		writeError(w, http.StatusUnauthorized, "نام کاربری/موبایل یا رمز عبور اشتباه است")
