@@ -269,6 +269,7 @@ export default function App() {
   const [pCode, setPCode] = useState('');
   const [pInsecureTLS, setPInsecureTLS] = useState(true);
   const [inboundsMap, setInboundsMap] = useState<Record<string, InboundInfo[]>>({});
+  const [testingPanelId, setTestingPanelId] = useState<string | null>(null);
 
   // User form
   const [uName, setUName] = useState('');
@@ -537,6 +538,7 @@ export default function App() {
   };
 
   const handleTestPanel = async (id: string) => {
+    setTestingPanelId(id);
     try {
       await api.testPanel(id);
       const inb = await api.listInbounds(id).catch(() => []);
@@ -546,6 +548,8 @@ export default function App() {
     } catch (e: unknown) {
       notify('err', e instanceof Error ? e.message : 'اتصال به پنل برقرار نشد');
       loadAll();
+    } finally {
+      setTestingPanelId(null);
     }
   };
 
@@ -2119,16 +2123,15 @@ export default function App() {
                                 >
                                   {statusLabel(p.quality_status)} • امتیاز {toFaDigits(p.quality_score)}
                                 </span>
-                                {p.latency_ms > 0 && (
-                                  <span dir="ltr" className="rounded-lg bg-sky-50 dark:bg-sky-500/15 px-2 py-0.5 text-[10.5px] font-bold text-sky-700 dark:text-sky-300 tabular-nums">
-                                    {p.latency_ms} ms
-                                  </span>
-                                )}
+                                <span className="rounded-lg bg-emerald-50 dark:bg-emerald-500/15 px-2.5 py-0.5 text-[10.5px] font-extrabold text-emerald-700 dark:text-emerald-300 tabular-nums">
+                                  {p.price_per_gb.toLocaleString('fa-IR')} تومان / گیگ
+                                </span>
                               </div>
-                              <p className="text-[11px] text-slate-400 tabular-nums">
-                                {p.base_url ? <span dir="ltr" className="font-mono">{p.base_url} • </span> : null}
-                                <strong className="text-slate-600 dark:text-slate-300">{p.price_per_gb.toLocaleString('fa-IR')}</strong> تومان / گیگ
-                              </p>
+                              {p.base_url && (
+                                <p dir="ltr" className="text-[11px] font-mono text-slate-400 text-right truncate">
+                                  {p.base_url}
+                                </p>
+                              )}
                               {p.last_error && (
                                 <p dir="ltr" className="text-[11px] font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/10 rounded-lg px-2.5 py-1 text-left">
                                   {p.last_error}
@@ -2157,9 +2160,11 @@ export default function App() {
                                 </button>
                                 <button
                                   onClick={() => handleTestPanel(p.id)}
-                                  className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition"
+                                  disabled={testingPanelId === p.id}
+                                  className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 disabled:opacity-60 transition"
                                 >
-                                  <Activity className="h-3.5 w-3.5" /> تست و ورودی‌ها
+                                  <Activity className={`h-3.5 w-3.5 ${testingPanelId === p.id ? 'animate-spin' : ''}`} />
+                                  {testingPanelId === p.id ? 'در حال تست...' : 'تست و ورودی‌ها'}
                                 </button>
                                 <button
                                   onClick={() => api.deletePanel(p.id).then(() => loadAll())}

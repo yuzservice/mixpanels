@@ -479,19 +479,24 @@ func (h *Handler) TestPanel(w http.ResponseWriter, r *http.Request) {
 		`, status, lastErr, id)
 	}
 
-	configs, tcpLatency := h.syncSvc.ProbePanelConfigs(r.Context(), prov, id)
-	if len(configs) > 0 {
-		cfgJSON, _ := json.Marshal(configs)
-		_, _ = h.pool.Exec(r.Context(), `
-			UPDATE panels SET cached_configs = $1, latency_ms = $2, updated_at = NOW() WHERE id = $3
-		`, cfgJSON, tcpLatency, id)
-	}
+	// Probe configs in the background so "تست و ورودی‌ها" responds immediately without waiting 20-60s for Xray probing.
+	go func(panelID string) {
+		bgCtx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+		defer cancel()
+		configs, tcpLatency := h.syncSvc.ProbePanelConfigs(bgCtx, prov, panelID)
+		if len(configs) > 0 {
+			cfgJSON, _ := json.Marshal(configs)
+			_, _ = h.pool.Exec(bgCtx, `
+				UPDATE panels SET cached_configs = $1, latency_ms = $2, updated_at = NOW() WHERE id = $3
+			`, cfgJSON, tcpLatency, panelID)
+		}
+	}(id)
 
 	if testErr != nil {
 		writeJSON(w, http.StatusBadGateway, map[string]any{"ok": false, "error": testErr.Error()})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "status": "healthy", "latency_ms": tcpLatency, "configs_count": len(configs)})
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "status": "healthy", "inbounds_count": len(inbounds)})
 }
 
 // UpdatePanelHiddenConfigs allows superadmin to hide info/timeout configs from supplier showcase & latency averaging.
