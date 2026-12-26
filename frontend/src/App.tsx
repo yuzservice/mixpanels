@@ -98,6 +98,19 @@ function formatBytes(bytes: number): string {
   return `${toFaDigits(v.toFixed(2))} ${units[i]}`;
 }
 
+function formatShortBytes(bytes: number): string {
+  if (!bytes || bytes <= 0) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let i = 0;
+  let v = bytes;
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024;
+    i++;
+  }
+  const num = v >= 100 || i <= 1 ? Math.round(v).toString() : Number(v.toFixed(1)).toString();
+  return `${num} ${units[i]}`;
+}
+
 function roleLabel(role: string): string {
   if (role === 'superadmin') return 'سوپرادمین';
   if (role === 'supplier') return 'تامین‌کننده';
@@ -2286,61 +2299,27 @@ export default function App() {
         )}
 
         {tab === 'users' && (
-          <div className="space-y-3.5">
-            <SectionHeaderWithTutorial
-              title="مدیریت کاربران"
-              intro="مدیریت کاربران، مشاهده مصرف و تمدید یا ویرایش گروهی اشتراک‌ها."
-              sectionKey="users"
-            />
-
-            {/* 1. Spacious & Polished 3-Card KPI Grid */}
-            <div className="grid grid-cols-[0.85fr_0.95fr_1.45fr] gap-2 tabular-nums mp-stagger" style={{ animationDelay: '0.03s' }}>
-              <div className="soft-card rounded-2xl p-3.5 flex flex-col justify-between space-y-2.5 hover:-translate-y-0.5">
-                <div className="flex items-center justify-between">
-                  <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center">
-                    <Users className="h-4 w-4 mp-float" />
-                  </div>
-                  <span className="text-[10px] font-bold text-slate-400">کل</span>
-                </div>
-                <div>
-                  <div className="text-xl font-extrabold text-slate-900 dark:text-white leading-none">{toFaDigits(users.length)}</div>
-                  <div className="text-[10px] text-slate-400 mt-1">کل کاربران</div>
-                </div>
-              </div>
-
-              <div className="rounded-2xl p-3.5 bg-gradient-to-br from-indigo-50/90 to-white dark:from-indigo-950/50 dark:to-slate-900 border border-indigo-100/90 dark:border-indigo-500/30 shadow-xs flex flex-col justify-between space-y-2.5 hover:-translate-y-0.5 transition">
-                <div className="flex items-center justify-between">
-                  <div className="w-8 h-8 rounded-xl bg-indigo-100/80 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
-                    <CheckCircle2 className="h-4 w-4 mp-float" />
-                  </div>
-                  <span className="h-2 w-2 rounded-full bg-indigo-500" />
-                </div>
-                <div>
-                  <div className="text-xl font-extrabold text-indigo-700 dark:text-indigo-300 leading-none">
-                    {toFaDigits(users.filter((u) => u.status === 'active').length)}
-                  </div>
-                  <div className="text-[10px] font-semibold text-indigo-600/80 dark:text-indigo-300/80 mt-1">کاربران فعال</div>
-                </div>
-              </div>
-
-              <div className="rounded-2xl p-3.5 bg-gradient-to-br from-emerald-50/90 to-white dark:from-emerald-950/50 dark:to-slate-900 border border-emerald-100/90 dark:border-emerald-500/30 shadow-xs flex flex-col justify-between space-y-2.5 hover:-translate-y-0.5 transition">
-                <div className="flex items-center justify-between">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-100/80 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 flex items-center justify-center">
-                    <Activity className="h-4 w-4 mp-float" />
-                  </div>
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                </div>
-                <div>
-                  <div className="text-[12.5px] font-extrabold text-emerald-700 dark:text-emerald-300 leading-tight whitespace-nowrap">
-                    {formatBytes(users.reduce((acc, u) => acc + (u.used_bytes || 0), 0))}
-                  </div>
-                  <div className="text-[10px] font-semibold text-emerald-600/80 dark:text-emerald-300/80 mt-1">مصرف دوره</div>
-                </div>
-              </div>
-            </div>
-
-            {/* 2. Primary Action + Bulk Mode Toggle */}
+          <div className="space-y-3">
+            {/* Sleek Prototype Top Bar: Search + "+ کاربر جدید" */}
             <div className="flex items-center gap-2">
+              <div className="relative flex-1 min-w-0">
+                <Search className="pointer-events-none absolute right-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                <input
+                  placeholder="جستجوی نام کاربری..."
+                  value={userSearch}
+                  onChange={(e) => setUserSearch(e.target.value)}
+                  className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pr-8 pl-7 text-xs text-slate-900 dark:text-white focus:border-[#132D58] focus:outline-none transition"
+                />
+                {userSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setUserSearch('')}
+                    className="absolute left-2 top-2 w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 text-[10px] flex items-center justify-center"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => {
@@ -2348,104 +2327,38 @@ export default function App() {
                   setShowCreatePriceDetails(false);
                   setShowCreateUserModal(true);
                 }}
-                className="mp-btn-primary flex flex-1 items-center justify-center gap-1.5 rounded-2xl py-3 text-xs font-bold text-white shadow-sm"
+                className="h-9 px-3.5 rounded-xl bg-[#0B1B36] dark:bg-blue-600 text-white text-xs font-extrabold inline-flex items-center gap-1 shrink-0 hover:opacity-90 transition active:scale-95"
               >
-                <Plus className="h-4 w-4" />
-                <span>ایجاد کاربر جدید</span>
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setSelectedUserIds(
-                    selectedUserIds.length === filteredUsers.length ? [] : filteredUsers.map((u) => u.id),
-                  )
-                }
-                className={`shrink-0 rounded-2xl border px-3.5 py-3 text-xs font-bold transition flex items-center gap-1.5 ${
-                  selectedUserIds.length > 0
-                    ? 'border-indigo-500 bg-indigo-500/15 text-indigo-300'
-                    : 'border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800'
-                }`}
-              >
-                <CheckSquare className="h-4 w-4" />
-                <span>{selectedUserIds.length > 0 ? `لغو انتخاب (${toFaDigits(selectedUserIds.length)})` : 'ویرایش گروهی'}</span>
+                <Plus className="h-3.5 w-3.5" />
+                <span>کاربر جدید</span>
               </button>
             </div>
 
-            {/* 3. Pro Search + Sort + Spin Refresh + Status-Dot Filter Pills */}
-            <div className="soft-card mp-stagger rounded-[20px] p-2.5 space-y-2" style={{ animationDelay: '0.08s' }}>
-              <div className="flex items-center gap-1.5">
-                <div className="relative flex-1 min-w-0">
-                  <Search className="pointer-events-none absolute right-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
-                  <input
-                    placeholder="جستجوی کاربر یا یادداشت..."
-                    value={userSearch}
-                    onChange={(e) => setUserSearch(e.target.value)}
-                    className="w-full h-8 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 pr-8 pl-7 text-[11px] text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none transition"
-                  />
-                  {userSearch && (
-                    <button
-                      type="button"
-                      onClick={() => setUserSearch('')}
-                      className="absolute left-1.5 top-1.5 w-5 h-5 rounded-full bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 text-slate-600 dark:text-slate-300 text-[10px] flex items-center justify-center"
-                    >
-                      ✕
-                    </button>
-                  )}
-                </div>
-                <div className="relative shrink-0">
-                  <select
-                    value={userSort}
-                    onChange={(e) => setUserSort(e.target.value as typeof userSort)}
-                    className="appearance-none h-8 rounded-xl border border-indigo-200/80 dark:border-slate-700 bg-indigo-50/70 dark:bg-slate-900 pr-2.5 pl-6 text-[11px] font-bold text-indigo-700 dark:text-slate-200 focus:border-indigo-500 focus:outline-none cursor-pointer"
+            {/* Clean Status Pill Filters */}
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              {[
+                { k: 'all', l: 'همه', c: users.length },
+                { k: 'active', l: 'فعال', c: users.filter((u) => u.status === 'active').length },
+                { k: 'limited', l: 'اتمام حجم', c: users.filter((u) => u.status === 'limited').length },
+                { k: 'expired', l: 'منقضی', c: users.filter((u) => u.status === 'expired').length },
+                { k: 'disabled', l: 'غیرفعال', c: users.filter((u) => u.status === 'disabled').length },
+              ].map((st) => {
+                const active = userStatusFilter === st.k;
+                return (
+                  <button
+                    key={st.k}
+                    type="button"
+                    onClick={() => setUserStatusFilter(st.k as typeof userStatusFilter)}
+                    className={`shrink-0 rounded-lg px-2.5 py-1 text-[10.5px] font-bold transition tabular-nums ${
+                      active
+                        ? 'bg-[#0B1B36] dark:bg-white text-white dark:text-slate-900'
+                        : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-300'
+                    }`}
                   >
-                    <option value="newest">جدیدترین</option>
-                    <option value="low_gb">کمترین حجم</option>
-                    <option value="low_days">نزدیک انقضا</option>
-                    <option value="name">نام کاربری</option>
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute left-1.5 top-2.5 h-3.5 w-3.5 text-indigo-500 dark:text-slate-400" />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRefreshingUsers(true);
-                    refreshUsersAndWallet().finally(() => setTimeout(() => setRefreshingUsers(false), 500));
-                  }}
-                  title="به‌روزرسانی"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-slate-600 dark:text-slate-300 hover:bg-indigo-50 hover:text-indigo-600 active:scale-90 transition"
-                >
-                  <RefreshCw className={`h-3.5 w-3.5 ${refreshingUsers ? 'animate-spin' : ''}`} />
-                </button>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {[
-                  { k: 'all', l: 'همه', dot: 'bg-slate-400', c: users.length },
-                  { k: 'active', l: 'فعال', dot: 'bg-emerald-500', c: users.filter((u) => u.status === 'active').length },
-                  { k: 'limited', l: 'اتمام حجم', dot: 'bg-rose-500', c: users.filter((u) => u.status === 'limited').length },
-                  { k: 'expired', l: 'منقضی', dot: 'bg-amber-500', c: users.filter((u) => u.status === 'expired').length },
-                  { k: 'disabled', l: 'غیرفعال', dot: 'bg-slate-500', c: users.filter((u) => u.status === 'disabled').length },
-                ].map((st) => {
-                  const active = userStatusFilter === st.k;
-                  return (
-                    <button
-                      key={st.k}
-                      type="button"
-                      onClick={() => setUserStatusFilter(st.k as typeof userStatusFilter)}
-                      className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[10.5px] font-bold transition active:scale-95 tabular-nums ${
-                        active
-                          ? 'mp-btn-primary text-white shadow-xs'
-                          : 'bg-[#F8FAFC] dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100'
-                      }`}
-                    >
-                      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${active ? 'bg-white' : st.dot}`} />
-                      <span>{st.l}</span>
-                      <span className={`rounded px-1 text-[9px] shrink-0 ${active ? 'bg-white/20 text-white' : 'bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}>
-                        {toFaDigits(st.c)}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+                    {st.l} ({toFaDigits(st.c)})
+                  </button>
+                );
+              })}
             </div>
 
             {selectedUserIds.length > 0 && (
@@ -2611,7 +2524,7 @@ export default function App() {
 
                             <div className="flex items-center gap-2 shrink-0">
                               <span dir="ltr" className="text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums">
-                                {formatBytes(u.used_bytes)} / {u.data_limit_bytes > 0 ? formatBytes(u.data_limit_bytes) : '∞'}
+                                {formatShortBytes(u.used_bytes)} / {u.data_limit_bytes > 0 ? formatShortBytes(u.data_limit_bytes) : '∞'}
                               </span>
                               <ChevronDown
                                 className={`h-4 w-4 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`}
@@ -2634,8 +2547,8 @@ export default function App() {
                               <div className="flex items-center justify-between text-[10.5px] tabular-nums">
                                 <span className="text-slate-500">
                                   مانده:{' '}
-                                  <strong className="text-[#132D58] dark:text-blue-300">
-                                    {u.data_limit_bytes > 0 ? formatBytes(remainBytes) : 'نامحدود'}
+                                  <strong dir="ltr" className="text-[#132D58] dark:text-blue-300">
+                                    {u.data_limit_bytes > 0 ? formatShortBytes(remainBytes) : 'نامحدود'}
                                   </strong>
                                 </span>
                                 <span className="font-bold text-slate-600 dark:text-slate-300">{expiryText}</span>
