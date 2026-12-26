@@ -1,14 +1,16 @@
 package service
 
 import (
-	"bufio"
 	"bytes"
 	"context"
+	"crypto/tls"
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log"
 	"net"
+	"net/http"
 	"net/url"
 	"os"
 	"os/exec"
@@ -147,7 +149,7 @@ func xrayPingBatch(ctx context.Context, xrayBin string, items []probedItem) ([]C
 	_ = tmpFile.Close()
 	defer os.Remove(tmpPath)
 
-	runCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	runCtx, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
 
 	var stderrBuf bytes.Buffer
@@ -189,7 +191,7 @@ func xrayPingBatch(ctx context.Context, xrayBin string, items []probedItem) ([]C
 
 	results := make([]CachedConfig, len(items))
 	var wg sync.WaitGroup
-	sem := make(chan struct{}, 8)
+	sem := make(chan struct{}, 6)
 
 	for i, it := range items {
 		c := it.Config
@@ -204,7 +206,7 @@ func xrayPingBatch(ctx context.Context, xrayBin string, items []probedItem) ([]C
 			sem <- struct{}{}
 			defer func() { <-sem }()
 
-			cfgItem.LatencyMS = socksHTTP204Ping(runCtx, socksPort, 5*time.Second)
+			cfgItem.LatencyMS = socksHTTP204Ping(runCtx, socksPort, 7*time.Second)
 			results[idx] = cfgItem
 		}(i, ports[i], c)
 	}
@@ -221,55 +223,153 @@ func freeLocalPort() (int, error) {
 	return l.Addr().(*net.TCPAddr).Port, nil
 }
 
-func socksHTTP204Ping(ctx context.Context, socksPort int, timeout time.Duration) int {
+func dialSocks5(ctx context.Context, socksPort int, targetHost string, targetPort int, timeout time.Duration) (net.Conn, error) {
 	dialer := net.Dialer{Timeout: timeout}
 	conn, err := dialer.DialContext(ctx, "tcp", fmt.Sprintf("127.0.0.1:%d", socksPort))
 	if err != nil {
-		return -1
+		return nil, err
 	}
-	defer conn.Close()
 	_ = conn.SetDeadline(time.Now().Add(timeout))
 
-	// SOCKS5 greeting: no auth
 	if _, err := conn.Write([]byte{0x05, 0x01, 0x00}); err != nil {
-		return -1
+		_ = conn.Close()
+		return nil, err
 	}
 	resp := make([]byte, 2)
-	if _, err := conn.Read(resp); err != nil || resp[0] != 0x05 || resp[1] != 0x00 {
-		return -1
+	if _, err := io.ReadFull(conn, resp); err != nil || resp[0] != 0x05 || resp[1] != 0x00 {
+		_ = conn.Close()
+		return nil, fmt.Errorf("socks5 auth failed")
 	}
 
-	// SOCKS5 CONNECT to cp.cloudflare.com:80
-	host := "cp.cloudflare.com"
-	req := make([]byte, 0, 7+len(host))
-	req = append(req, 0x05, 0x01, 0x00, 0x03, byte(len(host)))
-	req = append(req, host...)
+	req := make([]byte, 0, 7+len(targetHost))
+	req = append(req, 0x05, 0x01, 0x00, 0x03, byte(len(targetHost)))
+	req = append(req, targetHost...)
 	portBytes := make([]byte, 2)
-	binary.BigEndian.PutUint16(portBytes, 80)
+	binary.BigEndian.PutUint16(portBytes, uint16(targetPort))
 	req = append(req, portBytes...)
 
-	start := time.Now()
 	if _, err := conn.Write(req); err != nil {
-		return -1
+		_ = conn.Close()
+		return nil, err
 	}
 	connResp := make([]byte, 10)
-	if _, err := conn.Read(connResp); err != nil || connResp[1] != 0x00 {
-		return -1
+	if _, err := io.ReadFull(conn, connResp); err != nil || connResp[1] != 0x00 {
+		_ = conn.Close()
+		return nil, fmt.Errorf("socks5 connect failed")
+	}
+	_ = conn.SetDeadline(time.Time{})
+	return conn, nil
+}
+
+func socksHTTP204Ping(ctx context.Context, socksPort int, timeout time.Duration) int {
+	probeURL := func(rawURL string) int {
+		u, err := url.Parse(rawURL)
+		if err != nil {
+			return -1
+		}
+		host := u.Hostname()
+		port := 443
+		if u.Scheme == "http" {
+			port = 80
+		}
+
+		tr := &http.Transport{
+			DisableKeepAlives: true,
+			TLSClientConfig:   &tls.Config{ServerName: host},
+			DialContext: func(dCtx context.Context, _, _ string) (net.Conn, error) {
+				return dialSocks5(dCtx, socksPort, host, port, timeout)
+			},
+		}
+		defer tr.CloseIdleConnections()
+
+		client := &http.Client{
+			Transport: tr,
+			Timeout:   timeout,
+		}
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
+		if err != nil {
+			return -1
+		}
+		start := time.Now()
+		res, err := client.Do(req)
+		if err != nil {
+			return -1
+		}
+		_, _ = io.Copy(io.Discard, res.Body)
+		_ = res.Body.Close()
+		if res.StatusCode != http.StatusNoContent && res.StatusCode != http.StatusOK {
+			return -1
+		}
+		ms := int(time.Since(start).Milliseconds())
+		if ms < 1 {
+			ms = 1
+		}
+		return ms
 	}
 
-	httpReq := "GET /generate_204 HTTP/1.1\r\nHost: cp.cloudflare.com\r\nConnection: close\r\n\r\n"
-	if _, err := conn.Write([]byte(httpReq)); err != nil {
-		return -1
+	if ms := probeURL("https://www.gstatic.com/generate_204"); ms > 0 {
+		return ms
 	}
-	statusLine, err := bufio.NewReader(conn).ReadString('\n')
-	if err != nil || (!strings.Contains(statusLine, "204") && !strings.Contains(statusLine, "200")) {
-		return -1
+	return probeURL("https://cp.cloudflare.com/generate_204")
+}
+
+func applyTransportSettings(stream map[string]any, netType, host, path, headerType, serviceName, mode, authority string) {
+	switch netType {
+	case "ws":
+		ws := map[string]any{"path": path}
+		if host != "" {
+			ws["headers"] = map[string]string{"Host": host}
+		}
+		stream["wsSettings"] = ws
+	case "httpupgrade":
+		hu := map[string]any{"path": path}
+		if host != "" {
+			hu["host"] = host
+		}
+		stream["httpupgradeSettings"] = hu
+	case "xhttp", "splithttp":
+		xh := map[string]any{"path": path}
+		if host != "" {
+			xh["host"] = host
+		}
+		if mode != "" {
+			xh["mode"] = mode
+		}
+		if netType == "splithttp" {
+			stream["splithttpSettings"] = xh
+		} else {
+			stream["xhttpSettings"] = xh
+		}
+	case "grpc":
+		g := map[string]any{"serviceName": serviceName}
+		if mode == "multi" {
+			g["multiMode"] = true
+		}
+		if authority != "" {
+			g["authority"] = authority
+		}
+		stream["grpcSettings"] = g
+	case "tcp":
+		if strings.EqualFold(headerType, "http") {
+			reqHeaders := map[string]any{}
+			if host != "" {
+				reqHeaders["Host"] = strings.Split(host, ",")
+			}
+			pList := []string{"/"}
+			if path != "" {
+				pList = strings.Split(path, ",")
+			}
+			stream["tcpSettings"] = map[string]any{
+				"header": map[string]any{
+					"type": "http",
+					"request": map[string]any{
+						"path":    pList,
+						"headers": reqHeaders,
+					},
+				},
+			}
+		}
 	}
-	ms := int(time.Since(start).Milliseconds())
-	if ms < 1 {
-		ms = 1
-	}
-	return ms
 }
 
 func buildURIOutbound(line string, cfg CachedConfig) map[string]any {
@@ -291,6 +391,8 @@ func buildURIOutbound(line string, cfg CachedConfig) map[string]any {
 			TLS  string `json:"tls"`
 			SNI  string `json:"sni"`
 			Fp   string `json:"fp"`
+			Alpn string `json:"alpn"`
+			Scy  string `json:"scy"`
 		}
 		if json.Unmarshal(decoded, &v) != nil || v.Add == "" || v.ID == "" {
 			return nil
@@ -301,22 +403,25 @@ func buildURIOutbound(line string, cfg CachedConfig) map[string]any {
 		}
 		stream := map[string]any{"network": netType}
 		if v.TLS == "tls" {
-			tlsSet := map[string]any{}
+			tlsSet := map[string]any{"allowInsecure": true}
 			if v.SNI != "" {
 				tlsSet["serverName"] = v.SNI
+			} else if v.Host != "" {
+				tlsSet["serverName"] = v.Host
 			}
 			if v.Fp != "" {
 				tlsSet["fingerprint"] = v.Fp
 			}
+			if v.Alpn != "" {
+				tlsSet["alpn"] = strings.Split(v.Alpn, ",")
+			}
 			stream["security"] = "tls"
 			stream["tlsSettings"] = tlsSet
 		}
-		if netType == "ws" {
-			ws := map[string]any{"path": v.Path}
-			if v.Host != "" {
-				ws["headers"] = map[string]string{"Host": v.Host}
-			}
-			stream["wsSettings"] = ws
+		applyTransportSettings(stream, netType, v.Host, v.Path, v.Type, v.Path, v.Type, "")
+		sec := v.Scy
+		if sec == "" {
+			sec = "auto"
 		}
 		return map[string]any{
 			"protocol": "vmess",
@@ -324,7 +429,7 @@ func buildURIOutbound(line string, cfg CachedConfig) map[string]any {
 				"vnext": []map[string]any{{
 					"address": cfg.Address,
 					"port":    cfg.Port,
-					"users":   []map[string]any{{"id": v.ID, "alterId": 0, "security": "auto"}},
+					"users":   []map[string]any{{"id": v.ID, "alterId": 0, "security": sec}},
 				}},
 			},
 			"streamSettings": stream,
@@ -362,26 +467,20 @@ func buildURIOutbound(line string, cfg CachedConfig) map[string]any {
 		if q.Get("pbk") == "" {
 			return nil
 		}
+		fp := q.Get("fp")
+		if fp == "" {
+			fp = "chrome"
+		}
 		stream["security"] = "reality"
 		stream["realitySettings"] = map[string]any{
 			"serverName":  q.Get("sni"),
-			"fingerprint": q.Get("fp"),
+			"fingerprint": fp,
 			"publicKey":   q.Get("pbk"),
 			"shortId":     q.Get("sid"),
 			"spiderX":     q.Get("spx"),
 		}
 	}
-	if netType == "ws" {
-		ws := map[string]any{"path": q.Get("path")}
-		if h := q.Get("host"); h != "" {
-			ws["headers"] = map[string]string{"Host": h}
-		}
-		stream["wsSettings"] = ws
-	} else if netType == "grpc" {
-		stream["grpcSettings"] = map[string]any{"serviceName": q.Get("serviceName")}
-	} else if netType == "xhttp" {
-		stream["xhttpSettings"] = map[string]any{"path": q.Get("path"), "mode": q.Get("mode")}
-	}
+	applyTransportSettings(stream, netType, q.Get("host"), q.Get("path"), q.Get("headerType"), q.Get("serviceName"), q.Get("mode"), q.Get("authority"))
 
 	switch strings.ToLower(u.Scheme) {
 	case "vless":
