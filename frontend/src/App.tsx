@@ -1327,7 +1327,7 @@ export default function App() {
                 {[
                   { id: 'reseller_home', label: 'داشبورد', icon: LayoutDashboard },
                   { id: 'users', label: 'کاربران', icon: Users, badge: users.length },
-                  { id: 'marketplace', label: 'تامین‌کننده‌ها و گروه‌ها', icon: Store },
+                  { id: 'marketplace', label: 'سرورها', icon: Server },
                   { id: 'hosts', label: 'ساب', icon: Sliders },
                   { id: 'wallet', label: 'کیف پول و تراکنش‌ها', icon: Wallet },
                   { id: 'support', label: 'پشتیبانی', icon: Headphones },
@@ -1494,7 +1494,9 @@ export default function App() {
                 : tab === 'users'
                   ? 'مدیریت کاربران'
                   : tab === 'marketplace'
-                    ? 'تامین‌کننده‌ها و گروه‌بندی'
+                    ? me.role === 'reseller'
+                      ? 'سرورها'
+                      : 'تامین‌کننده‌ها و گروه‌بندی'
                     : tab === 'hosts'
                       ? 'ساب'
                       : tab === 'wallet'
@@ -4145,8 +4147,8 @@ export default function App() {
             }`}
           >
             {tab === 'marketplace' && <span className="absolute -top-2 h-1 w-6 rounded-full bg-indigo-500" />}
-            <Store className="h-5 w-5" />
-            <span className="text-[10.5px] font-semibold">تامین‌کننده‌ها</span>
+            <Server className="h-5 w-5" />
+            <span className="text-[10.5px] font-semibold">سرورها</span>
           </button>
           <button
             onClick={() => setTab('hosts')}

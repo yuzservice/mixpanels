@@ -3,6 +3,7 @@ import { Check, ChevronDown, Layers, Plus, Server, Sparkles, Trash2, X } from 'l
 import { api, Panel, PanelGroup, WalletAccount } from '../api/client';
 import { SectionHeaderWithTutorial } from './SectionTutorialModal';
 import PanelConfigPicker from './PanelConfigPicker';
+import ResellerServersView from './ResellerServersView';
 
 interface Props {
   me: WalletAccount;
@@ -57,7 +58,21 @@ const isConfigHidden = (hiddenList: string[] | undefined, remark: string): boole
   return false;
 };
 
-export default function SupplierMarketplace({ me, panels, panelGroups, onNotify, onRefresh }: Props) {
+export default function SupplierMarketplace(props: Props) {
+  if (props.me.role === 'reseller') {
+    return (
+      <ResellerServersView
+        panels={props.panels}
+        panelGroups={props.panelGroups}
+        onNotify={props.onNotify}
+        onRefresh={props.onRefresh}
+      />
+    );
+  }
+  return <AdminSupplierMarketplace {...props} />;
+}
+
+function AdminSupplierMarketplace({ me, panels, panelGroups, onNotify, onRefresh }: Props) {
   const [subTab, setSubTab] = useState<'suppliers' | 'groups'>('suppliers');
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | '3x-ui' | 'marzban' | 'pasarguard' | 'nodex'>('all');

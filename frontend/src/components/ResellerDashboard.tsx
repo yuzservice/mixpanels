@@ -958,7 +958,7 @@ export default function ResellerDashboard({
               onClick={onOpenMarketplace}
               className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
             >
-              + انتخاب از تامین‌کننده‌ها
+              + انتخاب از سرورها
             </button>
           </div>
         ) : (
