@@ -135,23 +135,19 @@ export default function App() {
   const [me, setMe] = useState<WalletAccount | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
-  const [authName, setAuthName] = useState('');
   const [authMobile, setAuthMobile] = useState('');
   const [authTelegram, setAuthTelegram] = useState('');
-  const [authSupplierInfo, setAuthSupplierInfo] = useState('');
   const [authIdentifier, setAuthIdentifier] = useState('');
   const [authPass, setAuthPass] = useState('');
   const [authPassConfirm, setAuthPassConfirm] = useState('');
-  const [authMarketUsers, setAuthMarketUsers] = useState('');
-  const [tgLockedUsername, setTgLockedUsername] = useState('');
+  const [linkedAccounts, setLinkedAccounts] = useState<WalletAccount[]>([]);
+  const [desktopProfileOpen, setDesktopProfileOpen] = useState(false);
 
   useEffect(() => {
     try {
       const tgUser = (window as unknown as { Telegram?: { WebApp?: { initDataUnsafe?: { user?: { username?: string } } } } }).Telegram?.WebApp?.initDataUnsafe?.user;
       if (tgUser?.username) {
-        setTgLockedUsername(tgUser.username);
         setAuthTelegram(`@${tgUser.username}`);
-        setAuthName(tgUser.username);
       }
     } catch {
       // ignore
@@ -368,6 +364,7 @@ export default function App() {
     }
     // Secondary metadata loaded in background without blocking initial paint
     setTimeout(() => {
+      api.listMyAccounts().then(setLinkedAccounts).catch(() => {});
       api.listAPIKeys().then(setApiKeys).catch(() => {});
       api.listTiers().then(setTiers).catch(() => {});
       api.listCampaigns().then(setCampaigns).catch(() => {});
@@ -445,19 +442,41 @@ export default function App() {
       .finally(() => setAuthChecked(true));
   }, []);
 
+  const handleSwitchAccount = async (accountId: string) => {
+    if (!accountId || accountId === me?.id) return;
+    try {
+      const res = await api.switchAccount(accountId);
+      setStoredToken(res.token);
+      setMe(res.account);
+      setDesktopProfileOpen(false);
+      setUserMenuOpen(false);
+      setTab(defaultTabForRole(res.account.role));
+      loadAll(res.account);
+      notify('ok', `حساب به ${roleLabel(res.account.role)} تغییر یافت.`);
+    } catch (e: unknown) {
+      notify('err', e instanceof Error ? e.message : 'خطا در تغییر نقش');
+    }
+  };
+
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (authMode === 'register' && !/^09\d{9}$/.test(authMobile.trim())) {
-      notify('err', 'وارد کردن شماره موبایل معتبر اجباری است (مثلاً 09123456789)');
-      return;
-    }
-    if (authMode === 'register' && authPass !== authPassConfirm) {
-      notify('err', 'رمز عبور و تکرار رمز عبور یکسان نیستند');
-      return;
-    }
-    if (authMode === 'register' && authMarketUsers.trim() === '') {
-      notify('err', 'لطفاً تعداد کاربران فعال فعلی خود در بازار را وارد کنید');
-      return;
+    if (authMode === 'register') {
+      if (!/^09\d{9}$/.test(authMobile.trim())) {
+        notify('err', 'وارد کردن شماره موبایل معتبر اجباری است (مثلاً 09123456789)');
+        return;
+      }
+      if (!authTelegram.trim().replace(/^@/, '')) {
+        notify('err', 'وارد کردن آیدی تلگرام اجباری است');
+        return;
+      }
+      if (authPass.length < 6) {
+        notify('err', 'رمز عبور باید حداقل ۶ کاراکتر باشد');
+        return;
+      }
+      if (authPass !== authPassConfirm) {
+        notify('err', 'رمز عبور و تکرار رمز عبور یکسان نیستند');
+        return;
+      }
     }
     try {
       const tgInitData = (window as unknown as { Telegram?: { WebApp?: { initData?: string } } }).Telegram?.WebApp?.initData || '';
@@ -465,13 +484,11 @@ export default function App() {
         authMode === 'login'
           ? await api.login(authIdentifier, authPass, tgInitData || undefined)
           : await api.register(
-              tgLockedUsername || authName || authTelegram.replace(/^@/, ''),
               authMobile.trim(),
-              tgLockedUsername ? `@${tgLockedUsername}` : authTelegram.trim(),
+              authTelegram.trim(),
               authPass,
               authRole,
               tgInitData || undefined,
-              Number(authMarketUsers) || 0,
             );
       if (res.choose_account && res.accounts?.length) {
         setTgChooserMode('password');
@@ -1009,28 +1026,6 @@ export default function App() {
 
                   <div className="space-y-2">
                     <div className="relative">
-                      <Send className="pointer-events-none absolute right-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
-                      <input
-                        required
-                        dir="ltr"
-                        readOnly={Boolean(tgLockedUsername)}
-                        placeholder="نام کاربری / آیدی تلگرام یکتا (username)"
-                        value={tgLockedUsername ? tgLockedUsername : authTelegram}
-                        onChange={(e) => {
-                          if (!tgLockedUsername) {
-                            setAuthTelegram(e.target.value);
-                            setAuthName(e.target.value.replace(/^@/, ''));
-                          }
-                        }}
-                        className={`w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 pr-8 pl-3 text-[11px] text-left focus:outline-none ${
-                          tgLockedUsername
-                            ? 'bg-slate-100 dark:bg-slate-900 text-slate-500 dark:text-slate-300 font-bold cursor-not-allowed'
-                            : 'bg-[#F8FAFC] dark:bg-slate-950 focus:border-indigo-500'
-                        }`}
-                      />
-                    </div>
-
-                    <div className="relative">
                       <Phone className="pointer-events-none absolute right-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
                       <input
                         required
@@ -1044,71 +1039,31 @@ export default function App() {
                     </div>
 
                     <div className="relative">
-                      <Users className="pointer-events-none absolute right-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                      <Send className="pointer-events-none absolute right-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
                       <input
                         required
                         dir="ltr"
-                        type="number"
-                        min="0"
-                        placeholder="الان تو بازار چندتا کاربر فعال داری؟ *"
-                        value={authMarketUsers}
-                        onChange={(e) => setAuthMarketUsers(e.target.value)}
-                        className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 pr-8 pl-3 text-[11px] text-left tabular-nums focus:border-indigo-500 focus:outline-none"
+                        placeholder="آیدی تلگرام (@username) *"
+                        value={authTelegram}
+                        onChange={(e) => setAuthTelegram(e.target.value)}
+                        className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 pr-8 pl-3 text-[11px] text-left focus:border-indigo-500 focus:outline-none"
                       />
                     </div>
                   </div>
-
-                  {authRole === 'supplier' && (
-                    <input
-                      placeholder="نوع پنل و ظرفیت آماده عرضه (مثلاً پاسارگارد / ۱۰ ترابایت)"
-                      value={authSupplierInfo}
-                      onChange={(e) => setAuthSupplierInfo(e.target.value)}
-                      className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-[11px] focus:border-indigo-500 focus:outline-none"
-                    />
-                  )}
                 </>
               ) : (
-                <>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setAuthRole('reseller')}
-                      className={`flex items-center justify-center gap-1.5 rounded-xl border py-2 text-[11px] font-bold transition ${
-                        authRole === 'reseller'
-                          ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
-                          : 'border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-slate-500 dark:text-slate-400'
-                      }`}
-                    >
-                      <ShoppingBag className="h-3.5 w-3.5" />
-                      <span>همکار فروش</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setAuthRole('supplier')}
-                      className={`flex items-center justify-center gap-1.5 rounded-xl border py-2 text-[11px] font-bold transition ${
-                        authRole === 'supplier'
-                          ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
-                          : 'border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-slate-500 dark:text-slate-400'
-                      }`}
-                    >
-                      <Server className="h-3.5 w-3.5" />
-                      <span>تامین‌کننده</span>
-                    </button>
-                  </div>
-
-                  <div className="relative">
-                    <Phone className="pointer-events-none absolute right-3 top-3 h-3.5 w-3.5 text-slate-400" />
-                    <input
-                      required
-                      dir="ltr"
-                      type="text"
-                      placeholder="شماره موبایل یا نام کاربری"
-                      value={authIdentifier}
-                      onChange={(e) => setAuthIdentifier(e.target.value)}
-                      className="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 pr-9 pl-3 text-xs text-left focus:border-indigo-500 focus:outline-none"
-                    />
-                  </div>
-                </>
+                <div className="relative">
+                  <Phone className="pointer-events-none absolute right-3 top-3 h-3.5 w-3.5 text-slate-400" />
+                  <input
+                    required
+                    dir="ltr"
+                    type="text"
+                    placeholder="شماره موبایل یا آیدی تلگرام"
+                    value={authIdentifier}
+                    onChange={(e) => setAuthIdentifier(e.target.value)}
+                    className="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 pr-9 pl-3 text-xs text-left focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
               )}
 
               <div className="relative">
@@ -1634,8 +1589,79 @@ export default function App() {
             </button>
           </div>
 
-          {/* Desktop Header Quick Refresh (especially for PWA standalone mode) */}
-          <div className="hidden lg:flex items-center gap-2 shrink-0">
+          {/* Desktop Header Quick Refresh + Profile & Role Switcher */}
+          <div className="hidden lg:flex items-center gap-2 shrink-0 relative">
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setDesktopProfileOpen((o) => !o)}
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-indigo-400 transition"
+              >
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-600 text-white text-[10px] font-black overflow-hidden">
+                  {me.avatar_url ? (
+                    <img src={me.avatar_url} alt={me.name} className="h-full w-full object-cover" />
+                  ) : (
+                    (me.name || 'M').slice(0, 1).toUpperCase()
+                  )}
+                </span>
+                <span className="max-w-[110px] truncate">{me.name}</span>
+                <span className="rounded-md bg-indigo-50 dark:bg-indigo-500/20 px-1.5 py-0.5 text-[10px] font-extrabold text-indigo-700 dark:text-indigo-300">
+                  {roleLabel(me.role)}
+                </span>
+              </button>
+
+              {desktopProfileOpen && (
+                <div className="mp-sheet-up soft-card absolute left-0 top-10 z-50 w-64 rounded-[20px] overflow-hidden shadow-2xl border border-slate-200/80 dark:border-slate-700/80">
+                  <div className="p-3 border-b border-slate-100 dark:border-slate-800">
+                    <div className="text-xs font-extrabold text-slate-900 dark:text-white truncate">{me.name}</div>
+                    <div className="text-[10.5px] text-slate-400 mt-0.5">{roleLabel(me.role)}</div>
+                  </div>
+                  {linkedAccounts.length > 1 && (
+                    <div className="p-2 border-b border-slate-100 dark:border-slate-800 space-y-1">
+                      <div className="px-2 py-0.5 text-[10px] font-bold text-slate-400">تغییر نقش / حساب</div>
+                      {linkedAccounts.map((acc) => {
+                        const isCur = acc.id === me.id;
+                        return (
+                          <button
+                            key={acc.id}
+                            type="button"
+                            disabled={isCur}
+                            onClick={() => handleSwitchAccount(acc.id)}
+                            className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs font-bold transition ${
+                              isCur
+                                ? 'bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300'
+                                : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
+                            }`}
+                          >
+                            <span>{roleLabel(acc.role)}</span>
+                            <span className="text-[10px] opacity-75">{isCur ? 'فعال' : 'ورود ‹'}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                  <div className="p-1.5 space-y-0.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => { setTab('account'); setDesktopProfileOpen(false); }}
+                      className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                    >
+                      <Settings className="h-3.5 w-3.5 text-indigo-500" />
+                      <span>تنظیمات حساب</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setDesktopProfileOpen(false); handleLogout(); }}
+                      className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      <span>خروج از حساب</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
             <button
               type="button"
               onClick={() => window.location.reload()}
@@ -1710,6 +1736,30 @@ export default function App() {
                   </div>
 
                   <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                    {linkedAccounts.length > 1 && (
+                      <div className="p-2.5 space-y-1 bg-slate-50/60 dark:bg-slate-950/40">
+                        <div className="px-1 text-[10px] font-bold text-slate-400">تغییر نقش / حساب</div>
+                        {linkedAccounts.map((acc) => {
+                          const isCur = acc.id === me.id;
+                          return (
+                            <button
+                              key={acc.id}
+                              type="button"
+                              disabled={isCur}
+                              onClick={() => handleSwitchAccount(acc.id)}
+                              className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 font-bold transition ${
+                                isCur
+                                  ? 'bg-indigo-100/80 dark:bg-indigo-500/25 text-indigo-700 dark:text-indigo-200'
+                                  : 'bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:border-indigo-400'
+                              }`}
+                            >
+                              <span>{roleLabel(acc.role)}</span>
+                              <span className="text-[10px] opacity-80">{isCur ? 'فعال' : 'ورود ‹'}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                     <button
                       type="button"
                       onClick={() => { setTab('account'); setUserMenuOpen(false); }}

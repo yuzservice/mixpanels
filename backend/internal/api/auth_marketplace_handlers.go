@@ -80,7 +80,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 			exactMatched = append(exactMatched, candidate)
 		}
 	}
-	if len(exactMatched) == 1 {
+	if len(exactMatched) == 1 && exactMatched[0].Role == "superadmin" {
 		matched = exactMatched
 	}
 	if len(matched) == 0 {
@@ -125,48 +125,52 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Name              string `json:"name"`
-		Mobile            string `json:"mobile"`
-		TelegramUsername  string `json:"telegram_username"`
-		Password          string `json:"password"`
-		Role              string `json:"role"` // supplier | reseller
-		ActiveMarketUsers int    `json:"active_market_users"`
-		InitData          string `json:"init_data"`
+		Mobile           string `json:"mobile"`
+		TelegramUsername string `json:"telegram_username"`
+		Password         string `json:"password"`
+		Role             string `json:"role"` // supplier | reseller
+		InitData         string `json:"init_data"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || strings.TrimSpace(req.Mobile) == "" || len(req.Password) < 6 {
-		writeError(w, http.StatusBadRequest, "شماره موبایل معتبر و رمز عبور (حداقل ۶ کاراکتر) الزامی است")
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "اطلاعات ارسالی نامعتبر است")
+		return
+	}
+	cleanMobile := strings.TrimSpace(req.Mobile)
+	cleanTG := strings.TrimPrefix(strings.TrimSpace(req.TelegramUsername), "@")
+	if cleanMobile == "" || cleanTG == "" || len(req.Password) < 6 {
+		writeError(w, http.StatusBadRequest, "شماره موبایل، آیدی تلگرام و رمز عبور (حداقل ۶ کاراکتر) الزامی است")
 		return
 	}
 	if req.Role != "supplier" && req.Role != "reseller" {
 		req.Role = "reseller"
 	}
-	cleanMobile := strings.TrimSpace(req.Mobile)
-	cleanTG := strings.TrimPrefix(strings.TrimSpace(req.TelegramUsername), "@")
+
 	var verifiedTGID int64
 	if strings.TrimSpace(req.InitData) != "" {
 		botToken := h.getSetting(r, "telegram_bot_token", os.Getenv("TELEGRAM_BOT_TOKEN"))
 		if botToken != "" {
-			if tgID, tgUser, _, ok := verifyTelegramInitData(req.InitData, botToken); ok && tgID > 0 {
+			if tgID, _, _, ok := verifyTelegramInitData(req.InitData, botToken); ok && tgID > 0 {
 				verifiedTGID = tgID
-				if tgUser != "" {
-					cleanTG = tgUser
-				}
 			}
 		}
 	}
-	if cleanTG != "" {
-		var tgExists bool
-		_ = h.pool.QueryRow(r.Context(), `
-			SELECT EXISTS(SELECT 1 FROM accounts WHERE telegram_username <> '' AND LOWER(REPLACE(telegram_username, '@', '')) = LOWER($1))
-		`, cleanTG).Scan(&tgExists)
-		if tgExists {
-			writeError(w, http.StatusBadRequest, "این آیدی تلگرام قبلاً ثبت شده است؛ از بخش ورود وارد شوید")
-			return
-		}
-		req.Name = cleanTG
-	} else if strings.TrimSpace(req.Name) == "" {
-		req.Name = cleanMobile
+
+	var dupExists bool
+	_ = h.pool.QueryRow(r.Context(), `
+		SELECT EXISTS(
+			SELECT 1 FROM accounts
+			WHERE role = $1
+			  AND (
+			    (mobile <> '' AND mobile = $2)
+			    OR (telegram_username <> '' AND LOWER(REPLACE(telegram_username, '@', '')) = LOWER($3))
+			  )
+		)
+	`, req.Role, cleanMobile, cleanTG).Scan(&dupExists)
+	if dupExists {
+		writeError(w, http.StatusBadRequest, "برای این شماره موبایل یا آیدی تلگرام قبلاً در این نقش درخواست ثبت شده است")
+		return
 	}
+
 	pwHash, err := auth.HashPassword(req.Password)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "hash error")
@@ -179,15 +183,15 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 
 	var acc models.Account
 	err = h.pool.QueryRow(r.Context(), `
-		INSERT INTO accounts (name, mobile, telegram_username, role, password_hash, commission_rate, active_market_users, is_active)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, FALSE)
+		INSERT INTO accounts (name, mobile, telegram_username, role, password_hash, commission_rate, is_active)
+		VALUES ($1, $2, $3, $4, $5, $6, FALSE)
 		RETURNING id, name, COALESCE(email, ''), role, wallet_balance, negative_grace_limit, commission_rate, total_consumed_bytes, quality_score, is_active, created_at
-	`, strings.TrimSpace(req.Name), cleanMobile, cleanTG, req.Role, pwHash, commRate, req.ActiveMarketUsers).Scan(
+	`, cleanTG, cleanMobile, cleanTG, req.Role, pwHash, commRate).Scan(
 		&acc.ID, &acc.Name, &acc.Email, &acc.Role, &acc.WalletBalance,
 		&acc.NegativeGraceLimit, &acc.CommissionRate, &acc.TotalConsumedBytes, &acc.QualityScore, &acc.IsActive, &acc.CreatedAt,
 	)
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "این شماره موبایل قبلاً ثبت شده یا اطلاعات نامعتبر است")
+		writeError(w, http.StatusBadRequest, "این شماره موبایل قبلاً برای این نقش ثبت شده یا اطلاعات نامعتبر است")
 		return
 	}
 	if verifiedTGID > 0 {
@@ -202,6 +206,109 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 		"pending": true,
 		"message": "درخواست نمایندگی شما با موفقیت ثبت شد و پس از تایید مدیریت فعال می‌شود.",
 		"account": acc,
+	})
+}
+
+func (h *Handler) findLinkedActiveAccounts(r *http.Request, accountID string) ([]models.Account, error) {
+	var tgID *int64
+	var tgUser, mobile string
+	if err := h.pool.QueryRow(r.Context(), `
+		SELECT telegram_id, COALESCE(telegram_username, ''), COALESCE(mobile, '')
+		FROM accounts WHERE id = $1
+	`, accountID).Scan(&tgID, &tgUser, &mobile); err != nil {
+		return nil, err
+	}
+	cleanTG := strings.TrimPrefix(strings.TrimSpace(tgUser), "@")
+	cleanMobile := strings.TrimSpace(mobile)
+	var tgIDVal int64
+	if tgID != nil {
+		tgIDVal = *tgID
+	}
+
+	rows, err := h.pool.Query(r.Context(), `
+		SELECT id, name, COALESCE(email, ''), role, wallet_balance, negative_grace_limit, commission_rate, total_consumed_bytes, quality_score, is_active, created_at
+		FROM accounts
+		WHERE is_active = TRUE
+		  AND (
+		    id = $1
+		    OR ($2 > 0 AND telegram_id = $2)
+		    OR ($3 <> '' AND LOWER(REPLACE(telegram_username, '@', '')) = LOWER($3))
+		    OR ($4 <> '' AND mobile = $4)
+		  )
+		ORDER BY CASE role WHEN 'superadmin' THEN 0 WHEN 'reseller' THEN 1 ELSE 2 END, created_at ASC
+	`, accountID, tgIDVal, cleanTG, cleanMobile)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var list []models.Account
+	for rows.Next() {
+		var a models.Account
+		if rows.Scan(
+			&a.ID, &a.Name, &a.Email, &a.Role, &a.WalletBalance,
+			&a.NegativeGraceLimit, &a.CommissionRate, &a.TotalConsumedBytes, &a.QualityScore, &a.IsActive, &a.CreatedAt,
+		) == nil {
+			list = append(list, a)
+		}
+	}
+	return list, nil
+}
+
+func (h *Handler) ListSwitchableAccounts(w http.ResponseWriter, r *http.Request) {
+	claims := auth.ClaimsFromContext(r.Context())
+	if claims == nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	list, err := h.findLinkedActiveAccounts(r, claims.AccountID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	if list == nil {
+		list = []models.Account{}
+	}
+	writeJSON(w, http.StatusOK, list)
+}
+
+func (h *Handler) SwitchAccount(w http.ResponseWriter, r *http.Request) {
+	claims := auth.ClaimsFromContext(r.Context())
+	if claims == nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	var req struct {
+		AccountID string `json:"account_id"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || strings.TrimSpace(req.AccountID) == "" {
+		writeError(w, http.StatusBadRequest, "account_id required")
+		return
+	}
+	list, err := h.findLinkedActiveAccounts(r, claims.AccountID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	var target *models.Account
+	for i := range list {
+		if list[i].ID == strings.TrimSpace(req.AccountID) {
+			target = &list[i]
+			break
+		}
+	}
+	if target == nil {
+		writeError(w, http.StatusForbidden, "حساب انتخابی در دسترس نیست")
+		return
+	}
+	token, err := auth.SignJWT(target.ID, target.Role, target.Name, h.jwtSecret, 7*24*time.Hour)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "token error")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"token":   token,
+		"account": target,
 	})
 }
 

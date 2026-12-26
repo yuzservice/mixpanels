@@ -336,10 +336,10 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ identifier, password, init_data, account_id }),
     }),
-  register: (name: string, mobile: string, telegramUsername: string, password: string, role: 'supplier' | 'reseller', init_data?: string, active_market_users?: number) =>
+  register: (mobile: string, telegramUsername: string, password: string, role: 'supplier' | 'reseller', init_data?: string) =>
     req<{ token?: string; pending?: boolean; message?: string; account: WalletAccount }>('/api/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ name, mobile, telegram_username: telegramUsername, password, role, init_data, active_market_users }),
+      body: JSON.stringify({ mobile, telegram_username: telegramUsername, password, role, init_data }),
     }),
   telegramAuth: (init_data: string, account_id?: string) =>
     req<{ token?: string; account?: WalletAccount; choose_account?: boolean; accounts?: WalletAccount[] }>('/api/auth/telegram', {
@@ -347,6 +347,12 @@ export const api = {
       body: JSON.stringify({ init_data, account_id }),
     }),
   me: () => req<WalletAccount>('/api/auth/me'),
+  listMyAccounts: () => req<WalletAccount[]>('/api/auth/accounts'),
+  switchAccount: (account_id: string) =>
+    req<{ token: string; account: WalletAccount }>('/api/auth/switch', {
+      method: 'POST',
+      body: JSON.stringify({ account_id }),
+    }),
   updateMe: (payload: { name?: string; mobile?: string; avatar_url?: string; current_password?: string; password?: string }) =>
     req<WalletAccount>('/api/auth/me', { method: 'PUT', body: JSON.stringify(payload) }),
   uploadMyAvatar: async (file: File): Promise<{ avatar_url: string }> => {

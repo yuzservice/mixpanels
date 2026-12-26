@@ -79,6 +79,8 @@ func NewRouter(
 			})
 
 			r.Get("/auth/me", h.Me)
+			r.Get("/auth/accounts", h.ListSwitchableAccounts)
+			r.Post("/auth/switch", h.SwitchAccount)
 			r.Put("/auth/me", h.UpdateMe)
 			r.Post("/auth/me/avatar", h.UploadMyAvatar)
 			r.Post("/wallet/receipt", h.UploadTopupReceipt)
