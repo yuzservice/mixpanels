@@ -40,6 +40,8 @@ import {
   ShoppingBag,
   UserCheck,
   Gift,
+  Wifi,
+  Link2,
 } from 'lucide-react';
 import { SectionHeaderWithTutorial } from './components/SectionTutorialModal';
 import { loadPresetPackages, PresetPackage } from './lib/presets';
@@ -2545,7 +2547,7 @@ export default function App() {
                 </div>
               ) : (
                 <>
-                  <div className="mp-stagger rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden divide-y divide-slate-200/70 dark:divide-slate-800">
+                  <div className="mp-stagger rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden divide-y divide-slate-200/80 dark:divide-slate-800">
                     {filteredUsers.slice(0, visibleUsersLimit).map((u) => {
                       const pct = u.data_limit_bytes > 0 ? Math.min(100, (u.used_bytes / u.data_limit_bytes) * 100) : 0;
                       const remainBytes = u.data_limit_bytes > 0 ? Math.max(0, u.data_limit_bytes - u.used_bytes) : 0;
@@ -2553,18 +2555,34 @@ export default function App() {
                         ? Math.max(0, Math.ceil((new Date(u.expire_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
                         : null;
                       const isChecked = selectedUserIds.includes(u.id);
+                      const isOpen = expandedUserId === u.id;
+                      const expiryText =
+                        u.status === 'active' && u.on_hold_days && u.on_hold_days > 0 && !u.expire_at
+                          ? `در انتظار اتصال (${toFaDigits(u.on_hold_days)} روز)`
+                          : u.status === 'active' && daysLeft !== null
+                            ? `${toFaDigits(daysLeft)} روز مانده`
+                            : statusLabel(u.status);
                       return (
                         <div
                           key={`${u.id}-mob`}
-                          className={`px-3 py-2 space-y-1.5 transition hover:bg-slate-50/70 dark:hover:bg-slate-800/30 ${
-                            isChecked ? 'bg-blue-50/60 dark:bg-blue-950/30' : ''
+                          className={`transition ${
+                            isChecked
+                              ? 'bg-blue-50/60 dark:bg-blue-950/30'
+                              : isOpen
+                                ? 'bg-slate-50/70 dark:bg-slate-900/60'
+                                : 'hover:bg-slate-50/60 dark:hover:bg-slate-800/30'
                           }`}
                         >
-                          <div className="flex items-center justify-between gap-1.5">
-                            <div className="flex items-center gap-1.5 min-w-0">
+                          {/* Collapsed 1-Line Summary Row (PasarGuard style) */}
+                          <div
+                            onClick={() => setExpandedUserId((cur) => (cur === u.id ? null : u.id))}
+                            className="px-3.5 py-3 flex items-center justify-between gap-2 cursor-pointer select-none"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
                               <input
                                 type="checkbox"
                                 checked={isChecked}
+                                onClick={(e) => e.stopPropagation()}
                                 onChange={() =>
                                   setSelectedUserIds((prev) =>
                                     prev.includes(u.id) ? prev.filter((x) => x !== u.id) : [...prev, u.id],
@@ -2573,108 +2591,128 @@ export default function App() {
                                 className="h-3.5 w-3.5 accent-[#0B1B36] rounded shrink-0"
                               />
                               <span
-                                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                  u.status === 'active' ? 'bg-emerald-500' : 'bg-slate-400'
-                                }`}
-                              />
-                              <span dir="ltr" className="text-[11.5px] font-extrabold text-slate-900 dark:text-slate-100 truncate">
-                                {u.username}
-                              </span>
-                              <span
-                                className={`rounded-md px-1.5 py-0.5 text-[9px] font-bold shrink-0 tabular-nums ${
+                                className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
                                   u.status === 'active'
-                                    ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                                    : 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                                    ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                                    : 'bg-slate-200 dark:bg-slate-800 text-slate-400'
                                 }`}
                               >
-                                {u.status === 'active' && u.on_hold_days && u.on_hold_days > 0 && !u.expire_at
-                                  ? `انتظار (${toFaDigits(u.on_hold_days)}ر)`
-                                  : u.status === 'active' && daysLeft !== null
-                                  ? `${toFaDigits(daysLeft)} روز`
-                                  : statusLabel(u.status)}
+                                <Wifi className="h-3 w-3" />
+                              </span>
+                              <span dir="ltr" className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
+                                {u.username}
                               </span>
                               {((u.reserved_days || 0) > 0 || (u.reserved_gb || 0) > 0) && (
-                                <span className="rounded-md bg-amber-50 dark:bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-extrabold text-amber-800 dark:text-amber-300 shrink-0 tabular-nums">
+                                <span className="rounded bg-amber-50 dark:bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-extrabold text-amber-800 dark:text-amber-300 shrink-0">
                                   رزرو
                                 </span>
                               )}
                             </div>
-                            <span className="text-[10.5px] font-extrabold text-[#132D58] dark:text-blue-300 tabular-nums shrink-0">
-                              {u.data_limit_bytes > 0 ? formatBytes(remainBytes) : 'نامحدود'}
-                            </span>
+
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span dir="ltr" className="text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+                                {formatBytes(u.used_bytes)} / {u.data_limit_bytes > 0 ? formatBytes(u.data_limit_bytes) : '∞'}
+                              </span>
+                              <ChevronDown
+                                className={`h-4 w-4 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+                              />
+                            </div>
                           </div>
 
-                          <div className="flex items-center justify-between gap-2.5 pr-5">
-                            <div className="flex-1 min-w-0 space-y-1">
-                              <div className="h-1 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                          {/* Expanded Details & Clean Action Bar */}
+                          {isOpen && (
+                            <div className="px-3.5 pb-3 pt-1 space-y-2.5 border-t border-slate-100 dark:border-slate-800/80">
+                              <div className="h-1.5 w-full rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden mt-1.5">
                                 <div
                                   className={`h-full rounded-full transition-all ${
                                     pct > 85 ? 'bg-rose-500' : pct > 70 ? 'bg-amber-500' : 'bg-[#132D58] dark:bg-blue-400'
                                   }`}
-                                  style={{ width: `${pct}%` }}
+                                  style={{ width: `${Math.max(4, pct)}%` }}
                                 />
                               </div>
-                              <div className="flex items-center justify-between text-[9px] text-slate-400 tabular-nums">
-                                <span className="truncate">{u.note ? u.note : `${formatBytes(u.used_bytes)} از ${u.data_limit_bytes ? formatBytes(u.data_limit_bytes) : '∞'}`}</span>
-                                {u.note && (
-                                  <span className="shrink-0 mr-1.5">
-                                    {formatBytes(u.used_bytes)}/{u.data_limit_bytes ? formatBytes(u.data_limit_bytes) : '∞'}
-                                  </span>
-                                )}
+
+                              <div className="flex items-center justify-between text-[10.5px] tabular-nums">
+                                <span className="text-slate-500">
+                                  مانده:{' '}
+                                  <strong className="text-[#132D58] dark:text-blue-300">
+                                    {u.data_limit_bytes > 0 ? formatBytes(remainBytes) : 'نامحدود'}
+                                  </strong>
+                                </span>
+                                <span className="font-bold text-slate-600 dark:text-slate-300">{expiryText}</span>
+                              </div>
+
+                              {u.note && (
+                                <p className="text-[10px] text-slate-400 truncate">یادداشت: {u.note}</p>
+                              )}
+
+                              {((u.reserved_days || 0) > 0 || (u.reserved_gb || 0) > 0) && (
+                                <div className="rounded-lg bg-amber-50 dark:bg-amber-500/15 border border-amber-200/70 dark:border-amber-500/30 px-2.5 py-1 text-[10px] font-bold text-amber-800 dark:text-amber-300 tabular-nums">
+                                  بسته رزرو:{' '}
+                                  {u.reserved_gb ? `${toFaDigits(u.reserved_gb)} گیگ` : ''}
+                                  {u.reserved_gb && u.reserved_days ? ' • ' : ''}
+                                  {u.reserved_days ? `${toFaDigits(u.reserved_days)} روز` : ''}
+                                </div>
+                              )}
+
+                              <div className="flex items-center justify-between gap-1.5 pt-0.5">
+                                <div className="flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    title="کپی ساب و QR"
+                                    onClick={() => setSubQrModal({ username: u.username, url: u.sub_url })}
+                                    className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[#132D58] dark:text-blue-300 hover:border-[#132D58] inline-flex items-center gap-1 text-[10px] font-bold transition active:scale-95"
+                                  >
+                                    <Copy className="h-3.5 w-3.5" />
+                                    <span>کپی ساب</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    title="مشاهده کانفیگ‌ها"
+                                    onClick={() => handlePreviewSub(u)}
+                                    className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-[#132D58] inline-flex items-center gap-1 text-[10px] font-bold transition active:scale-95"
+                                  >
+                                    <Link2 className="h-3.5 w-3.5" />
+                                    <span>کانفیگ‌ها</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    title="تمدید اشتراک"
+                                    onClick={() => {
+                                      setPresetPackages(loadPresetPackages());
+                                      setRenewUser(u);
+                                      setRenewDays('30');
+                                      setRenewResetTraffic(true);
+                                      setRenewAddGB('0');
+                                      setRenewOnHold(false);
+                                      setRenewReserve(false);
+                                    }}
+                                    className="h-8 px-2.5 rounded-lg bg-[#0B1B36] dark:bg-blue-600 text-white hover:opacity-90 inline-flex items-center gap-1 text-[10px] font-extrabold transition active:scale-95"
+                                  >
+                                    <RefreshCw className="h-3.5 w-3.5" />
+                                    <span>تمدید</span>
+                                  </button>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    title="ویرایش"
+                                    onClick={() => openEditUser(u)}
+                                    className="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-[#132D58] flex items-center justify-center transition active:scale-95"
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    title="حذف کاربر"
+                                    onClick={() => setDeletingUser(u)}
+                                    className="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-100 flex items-center justify-center transition active:scale-95"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
                               </div>
                             </div>
-
-                            <div className="flex items-center gap-0.5 shrink-0">
-                              <button
-                                type="button"
-                                title="کپی ساب"
-                                onClick={() => setSubQrModal({ username: u.username, url: u.sub_url })}
-                                className="w-6.5 h-6.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-[#132D58] dark:text-blue-300 flex items-center justify-center active:scale-90 transition"
-                              >
-                                <Copy className="h-3 w-3" />
-                              </button>
-                              <button
-                                type="button"
-                                title="کانفیگ‌ها"
-                                onClick={() => handlePreviewSub(u)}
-                                className="w-6.5 h-6.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-sky-700 dark:text-sky-300 flex items-center justify-center active:scale-90 transition"
-                              >
-                                <Layers className="h-3 w-3" />
-                              </button>
-                              <button
-                                type="button"
-                                title="تمدید"
-                                onClick={() => {
-                                  setPresetPackages(loadPresetPackages());
-                                  setRenewUser(u);
-                                  setRenewDays('30');
-                                  setRenewResetTraffic(true);
-                                  setRenewAddGB('0');
-                                  setRenewOnHold(false);
-                                  setRenewReserve(false);
-                                }}
-                                className="w-6.5 h-6.5 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 flex items-center justify-center active:scale-90 transition"
-                              >
-                                <RefreshCw className="h-3 w-3" />
-                              </button>
-                              <button
-                                type="button"
-                                title="ویرایش"
-                                onClick={() => openEditUser(u)}
-                                className="w-6.5 h-6.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 flex items-center justify-center active:scale-90 transition"
-                              >
-                                <Pencil className="h-3 w-3" />
-                              </button>
-                              <button
-                                type="button"
-                                title="حذف کاربر"
-                                onClick={() => setDeletingUser(u)}
-                                className="w-6.5 h-6.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-100 text-rose-600 dark:text-rose-400 flex items-center justify-center active:scale-90 transition"
-                              >
-                                <Trash2 className="h-3 w-3" />
-                              </button>
-                            </div>
-                          </div>
+                          )}
                         </div>
                       );
                     })}
