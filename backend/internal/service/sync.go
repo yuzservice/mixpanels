@@ -1642,7 +1642,7 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 			}
 		}
 		if len(panelIDs) > 0 {
-			hiddenMatchers := make(map[string]func(string) bool)
+			hiddenByPanel := make(map[string][]string)
 			if pRows, err := s.pool.Query(ctx, `SELECT id::text, COALESCE(panel_options, '{}'::jsonb) FROM panels WHERE id::text = ANY($1)`, panelIDs); err == nil {
 				for pRows.Next() {
 					var pid string
@@ -1652,23 +1652,14 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 							HiddenConfigs []string `json:"hidden_configs"`
 						}
 						if json.Unmarshal(optsRaw, &opts) == nil && len(opts.HiddenConfigs) > 0 {
-							hiddenMatchers[pid] = BuildHiddenConfigMatcher(opts.HiddenConfigs)
+							hiddenByPanel[pid] = opts.HiddenConfigs
 						}
 					}
 				}
 				pRows.Close()
 			}
-			if len(hiddenMatchers) > 0 {
-				visible := make([]PanelLinkItem, 0, len(rawItems))
-				for _, it := range rawItems {
-					if fn, ok := hiddenMatchers[it.PanelID]; ok {
-						if rm := extractLinkRemark(it.RawLink); rm != "" && fn(rm) {
-							continue
-						}
-					}
-					visible = append(visible, it)
-				}
-				rawItems = visible
+			if len(hiddenByPanel) > 0 {
+				rawItems = FilterOutHiddenLinks(rawItems, hiddenByPanel)
 			}
 		}
 	}

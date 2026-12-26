@@ -426,11 +426,21 @@ func BuildHiddenConfigMatcher(hiddenList []string) func(string) bool {
 // the panel group's config_filters[panel_id] list (when non-empty). Panels omitted or
 // having an empty list keep all links.
 func FilterRawLinksByConfigFilters(items []PanelLinkItem, filters map[string][]string) []PanelLinkItem {
-	if len(filters) == 0 {
+	return filterRawLinksByMap(items, filters, true)
+}
+
+// FilterOutHiddenLinks removes any raw subscription links whose remark matches
+// the panel's hidden_configs list (for both JSON profiles and URI links).
+func FilterOutHiddenLinks(items []PanelLinkItem, hiddenByPanel map[string][]string) []PanelLinkItem {
+	return filterRawLinksByMap(items, hiddenByPanel, false)
+}
+
+func filterRawLinksByMap(items []PanelLinkItem, listByPanel map[string][]string, keepOnMatch bool) []PanelLinkItem {
+	if len(listByPanel) == 0 {
 		return items
 	}
 	matchers := make(map[string]func(string) bool)
-	for pid, remarks := range filters {
+	for pid, remarks := range listByPanel {
 		if len(remarks) > 0 {
 			matchers[pid] = BuildHiddenConfigMatcher(remarks)
 		}
@@ -466,7 +476,7 @@ func FilterRawLinksByConfigFilters(items []PanelLinkItem, filters map[string][]s
 			var kept []map[string]any
 			for _, prof := range profiles {
 				rm, _ := prof["remarks"].(string)
-				if matchFn(rm) {
+				if matchFn(rm) == keepOnMatch {
 					kept = append(kept, prof)
 				}
 			}
@@ -477,7 +487,11 @@ func FilterRawLinksByConfigFilters(items []PanelLinkItem, filters map[string][]s
 			}
 			continue
 		}
-		if cfg, ok := parseURIConfig(line); ok && matchFn(cfg.Remark) {
+		if cfg, ok := parseURIConfig(line); ok {
+			if matchFn(cfg.Remark) == keepOnMatch {
+				out = append(out, it)
+			}
+		} else if !keepOnMatch {
 			out = append(out, it)
 		}
 	}
