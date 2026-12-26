@@ -590,32 +590,45 @@ func (s *SyncService) DeleteMultiPanelUser(ctx context.Context, userID string) e
 	if err != nil {
 		return err
 	}
-	delCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
-	var wg sync.WaitGroup
-	for _, a := range user.PanelAccounts {
-		if a.RemoteUserID == "" {
-			continue
-		}
-		wg.Add(1)
-		go func(acc models.UserPanelAccount) {
-			defer wg.Done()
-			prov, _, err := s.LoadProvider(delCtx, acc.PanelID)
-			if err != nil {
-				log.Printf("[delete-user] load provider %s failed for %s: %v", acc.PanelID, user.Username, err)
-				return
-			}
-			if err := prov.DeleteUser(delCtx, acc.RemoteUserID, acc.InboundID); err != nil {
-				log.Printf("[delete-user] remote delete failed on panel %s (%s): %v; trying DisableUser", acc.PanelID, acc.RemoteUserID, err)
-				_ = prov.DisableUser(delCtx, acc.RemoteUserID, acc.InboundID)
-			}
-		}(a)
+	if _, err = s.pool.Exec(ctx, `DELETE FROM sub_users WHERE id = $1`, userID); err != nil {
+		return err
 	}
-	wg.Wait()
-
-	_, err = s.pool.Exec(ctx, `DELETE FROM sub_users WHERE id = $1`, userID)
 	s.invalidateSubCache(ctx, user.SubToken)
-	return err
+
+	// Run remote panel deletions in the background with bounded concurrency so HTTP returns
+	// immediately and supplier panels aren't flooded during bulk/concurrent deletes.
+	accounts := append([]models.UserPanelAccount(nil), user.PanelAccounts...)
+	username := user.Username
+	go func() {
+		delCtx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
+		defer cancel()
+		sem := make(chan struct{}, 4)
+		var wg sync.WaitGroup
+		for _, a := range accounts {
+			if a.RemoteUserID == "" {
+				continue
+			}
+			wg.Add(1)
+			go func(acc models.UserPanelAccount) {
+				defer wg.Done()
+				sem <- struct{}{}
+				defer func() { <-sem }()
+
+				prov, _, err := s.LoadProvider(delCtx, acc.PanelID)
+				if err != nil {
+					log.Printf("[delete-user] load provider %s failed for %s: %v", acc.PanelID, username, err)
+					return
+				}
+				if err := prov.DeleteUser(delCtx, acc.RemoteUserID, acc.InboundID); err != nil {
+					log.Printf("[delete-user] remote delete failed on panel %s (%s): %v; disabling instead", acc.PanelID, acc.RemoteUserID, err)
+					_ = prov.SetUserEnabled(delCtx, acc.RemoteUserID, acc.InboundID, false)
+				}
+			}(a)
+		}
+		wg.Wait()
+	}()
+
+	return nil
 }
 
 func (s *SyncService) SyncUserTraffic(ctx context.Context, userID string) (*models.SubUser, error) {
