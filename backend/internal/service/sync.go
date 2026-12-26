@@ -1961,7 +1961,10 @@ func (s *SyncService) EvaluatePanelQuality(ctx context.Context) {
 			if newScore < 0 {
 				newScore = 0
 			}
-			newUptime = newUptime*0.9 + 0
+			newUptime -= 5.0
+			if newUptime < 0 {
+				newUptime = 0
+			}
 			lastErr = testErr.Error()
 		} else {
 			newScore += 20
@@ -1971,8 +1974,8 @@ func (s *SyncService) EvaluatePanelQuality(ctx context.Context) {
 			if newScore > 100 {
 				newScore = 100
 			}
-			newUptime = newUptime*0.9 + 10.0
-			if newUptime > 100 {
+			newUptime = newUptime*0.85 + 15.0
+			if newUptime >= 99.0 {
 				newUptime = 100
 			}
 		}

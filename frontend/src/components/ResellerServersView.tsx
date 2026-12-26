@@ -571,8 +571,8 @@ export default function ResellerServersView({ panels, panelGroups, onNotify, onR
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-5 pr-6 sm:pr-0 shrink-0 tabular-nums text-[10.5px] lg:text-[11px]">
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:text-slate-200">
+                    <div className="flex items-center justify-between sm:justify-end gap-2.5 sm:gap-4 pr-6 sm:pr-0 shrink-0 tabular-nums text-[10.5px] lg:text-[11px]">
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 min-w-[125px] sm:min-w-[140px] justify-center whitespace-nowrap text-[10px] font-bold text-slate-700 dark:text-slate-200">
                         {srv.supplierCode && (
                           <span dir="ltr" className="font-mono text-indigo-600 dark:text-indigo-400">
                             [{srv.supplierCode}]

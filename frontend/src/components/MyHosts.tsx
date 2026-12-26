@@ -14,10 +14,11 @@ import {
   Trash2,
   Info,
 } from 'lucide-react';
-import { api, PanelGroup, ResellerHostItem } from '../api/client';
+import { api, Panel, PanelGroup, ResellerHostItem } from '../api/client';
 import { SectionHeaderWithTutorial } from './SectionTutorialModal';
 
 interface Props {
+  panels?: Panel[];
   panelGroups: PanelGroup[];
   onNotify: (type: 'ok' | 'err', msg: string) => void;
 }
@@ -26,7 +27,11 @@ function toFaDigits(val: number | string): string {
   return String(val).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 }
 
-export default function MyHosts({ panelGroups, onNotify }: Props) {
+function faSlash(val: number): string {
+  return toFaDigits(Math.round(val).toLocaleString('en-US')).replace(/,/g, '/');
+}
+
+export default function MyHosts({ panels = [], panelGroups, onNotify }: Props) {
   const [hosts, setHosts] = useState<ResellerHostItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -636,13 +641,14 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
                   <span className="rounded-md bg-indigo-50 dark:bg-indigo-500/15 px-1.5 py-0.5 font-bold text-indigo-700 dark:text-indigo-300">
                     {h.panel_name}
                   </span>
-                  <span dir="ltr" className="rounded-md bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 uppercase font-semibold text-slate-600 dark:text-slate-300">
-                    {h.protocol}
-                  </span>
-                  <span dir="ltr" className={`inline-flex items-center gap-1 tabular-nums font-semibold ${h.latency_ms > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-500'}`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${h.latency_ms > 0 ? 'bg-emerald-500' : 'bg-amber-400'}`} />
-                    {h.latency_ms > 0 ? `${h.latency_ms} ms` : 'Timeout'}
-                  </span>
+                  {(() => {
+                    const price = panels.find((p) => p.id === h.panel_id)?.price_per_gb ?? 0;
+                    return price > 0 ? (
+                      <span className="rounded-md bg-emerald-50 dark:bg-emerald-500/15 px-1.5 py-0.5 font-extrabold text-emerald-700 dark:text-emerald-300 tabular-nums">
+                        {faSlash(price)} ت/گیگ
+                      </span>
+                    ) : null;
+                  })()}
                 </div>
 
                 <button

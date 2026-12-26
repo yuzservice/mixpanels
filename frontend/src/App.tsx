@@ -1870,7 +1870,7 @@ export default function App() {
         )}
 
         {tab === 'hosts' && (me.role === 'reseller' || me.role === 'superadmin') && (
-          <MyHosts panelGroups={panelGroups} onNotify={notify} />
+          <MyHosts panels={panels} panelGroups={panelGroups} onNotify={notify} />
         )}
         </Suspense>
 
