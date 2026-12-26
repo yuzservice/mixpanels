@@ -257,41 +257,8 @@ export default function ResellerDashboard({
   };
 
   return (
-    <div className="space-y-5">
-      {/* Top Row: Dashboard Title (mobile/tablet only since desktop header shows it) + آموزش و راه‌اندازی */}
-      <div className="flex items-center justify-between gap-2 lg:hidden">
-        <div className="min-w-0">
-          <h2 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">داشبورد نمایندگی</h2>
-          <p className="text-[11px] text-slate-400">نمای کلی فروش، موجودی و اطلاعیه‌ها</p>
-        </div>
-        {onOpenQuickStart && (
-          <button
-            type="button"
-            onClick={onOpenQuickStart}
-            className="shrink-0 inline-flex items-center gap-1.5 rounded-2xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-[11px] font-extrabold text-indigo-700 hover:bg-indigo-100 transition active:scale-95"
-          >
-            <Play className="h-3.5 w-3.5 fill-current" />
-            <span>آموزش و راه‌اندازی</span>
-          </button>
-        )}
-      </div>
-
-      {/* Page Intro Strip + Desktop Quick-Start Button */}
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-indigo-100 dark:border-indigo-500/20 bg-indigo-50/70 dark:bg-indigo-500/10 px-3.5 py-2 text-[11px] text-indigo-900 dark:text-indigo-200">
-        <span className="truncate">نمای کلی فروش، موجودی کیف پول و ساخت سریع اشتراک در یک نگاه.</span>
-        {onOpenQuickStart && (
-          <button
-            type="button"
-            onClick={onOpenQuickStart}
-            className="hidden lg:inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-500/30 px-3 py-1 text-[11px] font-extrabold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 transition"
-          >
-            <Play className="h-3 w-3 fill-current" />
-            <span>آموزش و راه‌اندازی</span>
-          </button>
-        )}
-      </div>
-
-      {/* 1 & 2. Desktop Split (Wallet Hero + 2x2 KPIs) / Mobile Stacked */}
+    <div className="space-y-4">
+      {/* 1 & 2. Desktop Split (Wallet Hero + KPIs) / Mobile Stacked */}
       <div className="grid xl:grid-cols-12 gap-5 items-stretch">
       {/* 1. Unified Hero Card: Executive Navy-Blue Wallet + Embedded Important Announcement */}
       <section className="xl:col-span-6 mp-wave-card mp-stagger relative overflow-hidden rounded-2xl border border-blue-800/60 p-5 sm:p-6 flex flex-col justify-between" style={{ animationDelay: '0.03s' }}>
@@ -453,180 +420,13 @@ export default function ResellerDashboard({
       </section>
       </div>
 
-      {/* 2b. Actionable Alerts & Follow-ups */}
-      {(() => {
-        const expiredUsers = users.filter((u) => u.status === 'expired');
-        const limitedUsers = users.filter((u) => u.status === 'limited');
-        const nowMs = Date.now();
-        const soonMs = (alertCfg.expireSoonDays || 3) * 86400 * 1000;
-        const expiringSoon = users.filter(
-          (u) => u.status === 'active' && u.expire_at && new Date(u.expire_at).getTime() > nowMs && new Date(u.expire_at).getTime() - nowMs <= soonMs
-        );
-        const lowBalance = alertCfg.showLowBalance && (me.wallet_balance || 0) <= (alertCfg.lowBalanceAmount || 100000);
-        const rejectedTopups = topups.filter((t) => t.status === 'rejected');
-
-        const alerts: { key: string; label: string; sub: string; tone: 'rose' | 'amber' | 'sky'; onClick: () => void }[] = [];
-        if (alertCfg.showExpired && expiredUsers.length > 0) {
-          alerts.push({
-            key: 'expired',
-            label: `${expiredUsers.length.toLocaleString('fa-IR')} کاربر منقضی شده`,
-            sub: 'نیازمند تمدید اشتراک',
-            tone: 'rose',
-            onClick: onOpenUsers,
-          });
-        }
-        if (alertCfg.showLimited && limitedUsers.length > 0) {
-          alerts.push({
-            key: 'limited',
-            label: `${limitedUsers.length.toLocaleString('fa-IR')} کاربر اتمام حجم`,
-            sub: 'نیازمند افزایش حجم یا تمدید',
-            tone: 'amber',
-            onClick: onOpenUsers,
-          });
-        }
-        if (alertCfg.showExpiringSoon && expiringSoon.length > 0) {
-          alerts.push({
-            key: 'soon',
-            label: `${expiringSoon.length.toLocaleString('fa-IR')} اشتراک در آستانه انقضا`,
-            sub: `کمتر از ${(alertCfg.expireSoonDays || 3).toLocaleString('fa-IR')} روز مانده`,
-            tone: 'amber',
-            onClick: onOpenUsers,
-          });
-        }
-        if (lowBalance) {
-          alerts.push({
-            key: 'lowbal',
-            label: 'موجودی کیف پول کم است',
-            sub: `موجودی فعلی: ${Math.round(me.wallet_balance).toLocaleString('fa-IR')} تومان`,
-            tone: 'rose',
-            onClick: () => setShowTopupModal(true),
-          });
-        }
-        if (rejectedTopups.length > 0) {
-          alerts.push({
-            key: 'rejtopup',
-            label: `${rejectedTopups.length.toLocaleString('fa-IR')} درخواست شارژ رد شده`,
-            sub: 'بررسی وضعیت شارژ در کیف پول',
-            tone: 'sky',
-            onClick: onOpenWallet,
-          });
-        }
-
-        if (alerts.length === 0 && !showAlertCfg) return null;
-
-        return (
-          <section className="soft-card mp-stagger rounded-[24px] p-4 space-y-2.5" style={{ animationDelay: '0.11s' }}>
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-                  <Bell className="h-3.5 w-3.5" />
-                </div>
-                <div>
-                  <h2 className="text-xs font-extrabold text-slate-900 dark:text-white">اعلان‌ها و پیگیری فوری</h2>
-                  <p className="text-[10px] text-slate-400">موارد نیازمند تمدید، شارژ یا پیگیری</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAlertCfg((v) => !v)}
-                className={`flex items-center gap-1 rounded-xl border px-2.5 py-1 text-[10px] font-bold transition ${
-                  showAlertCfg
-                    ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-500/40 dark:bg-indigo-500/15 dark:text-indigo-300'
-                    : 'border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400'
-                }`}
-              >
-                <SlidersHorizontal className="h-3 w-3" />
-                تنظیمات
-              </button>
-            </div>
-
-            {showAlertCfg && (
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950 p-3 space-y-2 text-[11px]">
-                <div className="grid grid-cols-2 gap-2">
-                  <label className="flex items-center justify-between gap-2 cursor-pointer">
-                    <span>کاربران منقضی</span>
-                    <input type="checkbox" checked={alertCfg.showExpired} onChange={(e) => updateAlertCfg({ showExpired: e.target.checked })} className="accent-indigo-600" />
-                  </label>
-                  <label className="flex items-center justify-between gap-2 cursor-pointer">
-                    <span>اتمام حجم</span>
-                    <input type="checkbox" checked={alertCfg.showLimited} onChange={(e) => updateAlertCfg({ showLimited: e.target.checked })} className="accent-indigo-600" />
-                  </label>
-                  <label className="flex items-center justify-between gap-2 cursor-pointer">
-                    <span>در آستانه انقضا</span>
-                    <input type="checkbox" checked={alertCfg.showExpiringSoon} onChange={(e) => updateAlertCfg({ showExpiringSoon: e.target.checked })} className="accent-indigo-600" />
-                  </label>
-                  <label className="flex items-center justify-between gap-2 cursor-pointer">
-                    <span>هشدار موجودی کم</span>
-                    <input type="checkbox" checked={alertCfg.showLowBalance} onChange={(e) => updateAlertCfg({ showLowBalance: e.target.checked })} className="accent-indigo-600" />
-                  </label>
-                </div>
-                <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-200 dark:border-slate-800">
-                  <div>
-                    <span className="block text-[9.5px] text-slate-400 mb-0.5">روز مانده به انقضا</span>
-                    <input
-                      type="number"
-                      min={1}
-                      max={30}
-                      value={alertCfg.expireSoonDays}
-                      onChange={(e) => updateAlertCfg({ expireSoonDays: Number(e.target.value) || 3 })}
-                      className="w-full h-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-[11px] text-center"
-                    />
-                  </div>
-                  <div>
-                    <span className="block text-[9.5px] text-slate-400 mb-0.5">حداقل موجودی (تومان)</span>
-                    <input
-                      type="number"
-                      min={0}
-                      step={50000}
-                      value={alertCfg.lowBalanceAmount}
-                      onChange={(e) => updateAlertCfg({ lowBalanceAmount: Number(e.target.value) || 0 })}
-                      className="w-full h-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-[11px] text-center"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {alerts.length > 0 && (
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-200 dark:divide-slate-800 overflow-hidden">
-                {alerts.map((al) => (
-                  <button
-                    key={al.key}
-                    type="button"
-                    onClick={al.onClick}
-                    className="w-full flex items-center justify-between gap-2 px-3 py-2 text-right bg-[#F8FAFC] dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-900 transition"
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <AlertTriangle
-                        className={`h-3.5 w-3.5 shrink-0 ${
-                          al.tone === 'rose' ? 'text-rose-500' : al.tone === 'amber' ? 'text-amber-500' : 'text-sky-500'
-                        }`}
-                      />
-                      <div className="min-w-0">
-                        <p className="text-[11px] font-bold text-slate-800 dark:text-slate-100 truncate">{al.label}</p>
-                        <p className="text-[9.5px] text-slate-400 truncate">{al.sub}</p>
-                      </div>
-                    </div>
-                    <ChevronLeft className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                  </button>
-                ))}
-              </div>
-            )}
-          </section>
-        );
-      })()}
-
       {/* 3 & 4. Desktop Split: Quick Create User + Usage Report */}
-      <div className="grid lg:grid-cols-12 gap-5 items-start">
-      {/* 3. Quick Create User Card */}
-      <section className="lg:col-span-5 soft-card mp-stagger rounded-[24px] p-5 space-y-3 border-indigo-100" style={{ animationDelay: '0.13s' }}>
+      <div className="grid lg:grid-cols-12 gap-4 items-start">
+      {/* 3. Quick Create User Card (Formal Prototype Style) */}
+      <section className="lg:col-span-5 soft-card mp-stagger rounded-2xl p-4 space-y-3" style={{ animationDelay: '0.13s' }}>
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-sky-500 text-white flex items-center justify-center mp-glow-pulse">
-              <Zap className="h-4 w-4 mp-float fill-current" />
-            </div>
-            <h2 className="text-xs font-extrabold text-slate-900 dark:text-white">ساخت سریع کاربر</h2>
-          </div>
+          <h2 className="text-xs font-extrabold text-slate-900 dark:text-white">ساخت سریع کاربر</h2>
+          <span className="text-[10px] font-medium text-slate-400">تحویل فوری ساب</span>
         </div>
 
         {panelGroups.length === 0 ? (
@@ -635,89 +435,89 @@ export default function ResellerDashboard({
             <button
               type="button"
               onClick={onOpenMarketplace}
-              className="rounded-xl bg-indigo-600 px-3.5 py-1.5 text-[11px] font-bold text-white"
+              className="rounded-lg bg-[#0B1B36] px-3.5 py-1.5 text-[11px] font-bold text-white"
             >
-              + ساخت گروه تامین‌کننده
+              + انتخاب از سرورها
             </button>
           </div>
         ) : (
           <form onSubmit={handleQuickCreate} className="space-y-2.5">
-            <div className="space-y-1">
-              <label className="block text-[10.5px] font-bold text-slate-500 dark:text-slate-400">انتخاب گروه تامین‌کننده</label>
-              <div className={`grid gap-1.5 ${panelGroups.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
-                {panelGroups.slice(0, 2).map((pg) => {
-                  const active = (qsGroupId || panelGroups[0]?.id) === pg.id;
-                  return (
-                    <button
-                      key={pg.id}
-                      type="button"
-                      onClick={() => setQsGroupId(pg.id)}
-                      className={`rounded-xl border px-2.5 py-2 text-right transition ${
-                        active
-                          ? 'border-indigo-300 bg-indigo-50 text-indigo-900'
-                          : 'border-slate-200 bg-[#F8FAFC] text-slate-700'
-                      }`}
-                    >
-                      <div className="text-[11px] font-extrabold truncate">{pg.name}</div>
-                      <div className="text-[10px] opacity-75 tabular-nums">{pg.panel_ids.length} پنل متصل</div>
-                    </button>
-                  );
-                })}
-              </div>
+            <div>
+              <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">انتخاب گروه تامین‌کننده</label>
+              <select
+                value={qsGroupId || panelGroups[0]?.id || ''}
+                onChange={(e) => setQsGroupId(e.target.value)}
+                className="w-full h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-2.5 text-xs font-bold text-slate-800 dark:text-white focus:border-[#132D58] focus:outline-none"
+              >
+                {panelGroups.map((pg) => (
+                  <option key={pg.id} value={pg.id}>
+                    {pg.name} ({pg.panel_ids.length} پنل)
+                  </option>
+                ))}
+              </select>
             </div>
 
             {(() => {
               const pkgs = presetPackages.filter((p) => p.forCreate && p.gb > 0 && p.days > 0).length > 0
                 ? presetPackages.filter((p) => p.forCreate && p.gb > 0 && p.days > 0).slice(0, 3)
                 : [
-                    { id: 'd1', title: 'بسته اقتصادی', gb: 30, days: 30, forCreate: true, forRenew: true },
-                    { id: 'd2', title: 'بسته استاندارد', gb: 50, days: 30, forCreate: true, forRenew: true },
-                    { id: 'd3', title: 'بسته پرفروش', gb: 100, days: 30, forCreate: true, forRenew: true },
+                    { id: 'd1', title: 'اقتصادی', gb: 30, days: 30, forCreate: true, forRenew: true },
+                    { id: 'd2', title: 'استاندارد', gb: 50, days: 30, forCreate: true, forRenew: true },
+                    { id: 'd3', title: 'پرفروش', gb: 100, days: 30, forCreate: true, forRenew: true },
                   ];
               return (
-                <div className="space-y-1">
-                  <label className="block text-[10.5px] font-bold text-slate-500 dark:text-slate-400">بسته‌های آماده</label>
-                  <div className="grid grid-cols-3 gap-1.5 tabular-nums">
-                    {pkgs.map((pk) => {
-                      const active = qsGb === pk.gb && qsDays === pk.days;
-                      return (
-                        <button
-                          key={pk.id}
-                          type="button"
-                          onClick={() => {
-                            setQsGb(pk.gb);
-                            setQsDays(pk.days);
-                          }}
-                          className={`flex flex-col items-start rounded-xl border px-2.5 py-1.5 text-right transition ${
-                            active
-                              ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-200 shadow-xs'
-                              : 'border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:border-indigo-300'
-                          }`}
-                        >
-                          <span className="text-[10.5px] font-extrabold leading-tight truncate w-full">{pk.title}</span>
-                          <span className="text-[9.5px] opacity-75">
-                            {pk.gb.toLocaleString('fa-IR')} گیگ • {pk.days.toLocaleString('fa-IR')} روز
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                <div className="grid grid-cols-3 gap-1.5 tabular-nums">
+                  {pkgs.map((pk) => {
+                    const active = qsGb === pk.gb && qsDays === pk.days;
+                    return (
+                      <button
+                        key={pk.id}
+                        type="button"
+                        onClick={() => {
+                          setQsGb(pk.gb);
+                          setQsDays(pk.days);
+                        }}
+                        className={`rounded-lg border py-2 px-1.5 text-[10.5px] font-bold transition ${
+                          active
+                            ? 'border-[#0B1B36] dark:border-slate-200 bg-[#0B1B36] dark:bg-slate-100 text-white dark:text-slate-900'
+                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-400'
+                        }`}
+                      >
+                        {pk.gb.toLocaleString('fa-IR')} گیگ • {pk.days.toLocaleString('fa-IR')} روز
+                      </button>
+                    );
+                  })}
                 </div>
               );
             })()}
 
-            <label className="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 py-1.5 text-[10.5px] cursor-pointer">
-              <span className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-300">
-                <Timer className="h-3.5 w-3.5 text-indigo-500" />
-                محاسبه زمان از اولین اتصال ({qsDays} روز)
-              </span>
+            <label className="flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 px-3 py-2 text-[11px] font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+              <span>محاسبه زمان از اولین اتصال ({qsDays.toLocaleString('fa-IR')} روز)</span>
               <input
                 type="checkbox"
                 checked={qsOnHold}
                 onChange={(e) => setQsOnHold(e.target.checked)}
-                className="accent-indigo-600"
+                className="w-4 h-4 accent-[#0B1B36]"
               />
             </label>
+
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                dir="ltr"
+                value={qsUsername}
+                onChange={(e) => setQsUsername(e.target.value)}
+                placeholder="نام کاربری (خالی = تصادفی)"
+                className="flex-1 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-xs text-left focus:outline-none focus:border-[#132D58]"
+              />
+              <button
+                type="submit"
+                disabled={qsCreating}
+                className="h-9 px-4 rounded-lg bg-[#0B1B36] dark:bg-white text-white dark:text-slate-900 text-xs font-extrabold hover:opacity-90 disabled:opacity-60 transition shrink-0"
+              >
+                {qsCreating ? '...' : 'ایجاد کاربر'}
+              </button>
+            </div>
 
             {(() => {
               const activePg = panelGroups.find((pg) => pg.id === (qsGroupId || panelGroups[0]?.id));
@@ -725,25 +525,28 @@ export default function ResellerDashboard({
               if (selPanels.length === 0) return null;
               const maxPrice = Math.max(...selPanels.map((p) => p.price_per_gb || 0));
               return (
-                <div className="rounded-xl border border-indigo-200/80 dark:border-indigo-500/30 bg-indigo-50/70 dark:bg-indigo-500/10 px-3 py-2 space-y-1.5">
-                  <div className="flex items-center justify-between gap-2 text-[11px]">
-                    <span className="font-bold text-slate-600 dark:text-slate-300">
-                      حداکثر تعرفه: <strong className="text-indigo-700 dark:text-indigo-300 font-black tabular-nums">{Math.round(maxPrice).toLocaleString('fa-IR')} ت / گیگ</strong>
+                <div className="space-y-1.5 pt-0.5">
+                  <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
+                    <span>
+                      حداکثر تعرفه هر گیگ:{' '}
+                      <strong className="text-slate-800 dark:text-slate-200">
+                        {Math.round(maxPrice).toLocaleString('fa-IR')} تومان
+                      </strong>
                     </span>
                     <button
                       type="button"
                       onClick={() => setShowQsPriceDetails((v) => !v)}
-                      className="text-[10.5px] font-extrabold text-indigo-600 dark:text-indigo-300 hover:underline shrink-0"
+                      className="underline font-semibold hover:text-slate-800 dark:hover:text-white"
                     >
-                      {showQsPriceDetails ? 'بستن' : 'جزئیات'}
+                      {showQsPriceDetails ? 'بستن' : 'جزئیات نرخ'}
                     </button>
                   </div>
                   {showQsPriceDetails && (
-                    <div className="border-t border-indigo-200/60 dark:border-indigo-500/20 pt-1.5 space-y-1">
+                    <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 p-2 space-y-1">
                       {selPanels.map((sp) => (
-                        <div key={sp.id} className="flex items-center justify-between text-[10.5px]">
+                        <div key={sp.id} className="flex items-center justify-between text-[10px]">
                           <span className="text-slate-700 dark:text-slate-200 font-semibold truncate">{sp.name}</span>
-                          <span className="text-indigo-600 dark:text-indigo-300 font-extrabold tabular-nums shrink-0">
+                          <span className="text-[#132D58] dark:text-blue-300 font-extrabold tabular-nums shrink-0">
                             {Math.round(sp.price_per_gb).toLocaleString('fa-IR')} ت / گیگ
                           </span>
                         </div>
@@ -753,39 +556,21 @@ export default function ResellerDashboard({
                 </div>
               );
             })()}
-
-            <div className="flex items-center gap-2">
-              <input
-                type="text"
-                dir="ltr"
-                value={qsUsername}
-                onChange={(e) => setQsUsername(e.target.value)}
-                placeholder="نام کاربری (یا خالی = تصادفی)"
-                className="flex-1 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs focus:outline-none focus:border-indigo-500"
-              />
-              <button
-                type="submit"
-                disabled={qsCreating}
-                className="mp-btn-primary shrink-0 rounded-xl px-3.5 py-2 text-xs font-bold text-white disabled:opacity-60"
-              >
-                {qsCreating ? '...' : 'ایجاد کاربر'}
-              </button>
-            </div>
           </form>
         )}
       </section>
 
-      {/* 4. Usage Report Card */}
-      <section className="lg:col-span-7 soft-card rounded-[24px] p-5 space-y-4">
+      {/* 4. Usage Report Card (Formal Prototype Style) */}
+      <section className="lg:col-span-7 soft-card rounded-2xl p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-extrabold text-slate-900">گزارش مصرف</h2>
-          <div className="inline-flex items-center rounded-xl bg-slate-100 p-1">
+          <h2 className="text-xs font-extrabold text-slate-900 dark:text-white">نمودار مصرف</h2>
+          <div className="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-[10px] font-bold">
             <button
               type="button"
               onClick={() => setUsageRange('7d')}
-              className={`rounded-lg px-3 py-1 text-[11px] font-bold transition ${
+              className={`rounded-md px-2.5 py-0.5 transition ${
                 usageRange === '7d'
-                  ? 'bg-white text-emerald-600 shadow-xs'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
                   : 'text-slate-500 hover:text-slate-700'
               }`}
             >
@@ -794,9 +579,9 @@ export default function ResellerDashboard({
             <button
               type="button"
               onClick={() => setUsageRange('30d')}
-              className={`rounded-lg px-3 py-1 text-[11px] font-bold transition ${
+              className={`rounded-md px-2.5 py-0.5 transition ${
                 usageRange === '30d'
-                  ? 'bg-white text-emerald-600 shadow-xs'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
                   : 'text-slate-500 hover:text-slate-700'
               }`}
             >
@@ -805,115 +590,82 @@ export default function ResellerDashboard({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 tabular-nums">
-          <div className="space-y-0.5 text-right">
-            <div className="text-[11px] text-slate-400">حجم مصرفی</div>
-            <div className="text-sm font-extrabold text-slate-900">
-              {formatGB(usedTrafficBytes)} گیگابایت
-            </div>
-          </div>
-          <div className="space-y-0.5 text-left">
-            <div className="text-[11px] text-slate-400">هزینه مصرف</div>
-            <div className="text-sm font-extrabold text-slate-900">
-              {Math.round(periodCost).toLocaleString()} تومان
-            </div>
-          </div>
+        <div className="flex items-center justify-between text-[11px] tabular-nums">
+          <span className="text-slate-500">
+            حجم مصرفی: <strong className="text-slate-900 dark:text-white">{formatGB(usedTrafficBytes)} گیگ</strong>
+          </span>
+          <span className="text-slate-500">
+            هزینه: <strong className="text-slate-900 dark:text-white">{Math.round(periodCost).toLocaleString()} تومان</strong>
+          </span>
         </div>
 
-        {/* Clean Dashed Grid + Smooth Emerald Line Chart */}
-        <div className="space-y-1.5 pt-1">
-          <div className="relative h-20 w-full">
-            <svg viewBox="0 0 320 76" className="h-full w-full overflow-visible" preserveAspectRatio="none">
-              <line x1="0" y1="12" x2="320" y2="12" stroke="currentColor" strokeDasharray="3 4" className="text-slate-200 dark:text-slate-700" strokeWidth="1" />
-              <line x1="0" y1="39" x2="320" y2="39" stroke="currentColor" strokeDasharray="3 4" className="text-slate-200 dark:text-slate-700" strokeWidth="1" />
-              <line x1="0" y1="66" x2="320" y2="66" stroke="currentColor" strokeDasharray="3 4" className="text-slate-200 dark:text-slate-700" strokeWidth="1" />
-              {chartPoints.length > 1 && (
-                <polyline
-                  className="mp-chart-draw"
-                  fill="none"
-                  stroke="#10b981"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  points={chartPolyline}
-                />
-              )}
-              {lastChartPt && (
-                <>
-                  <circle
-                    cx={lastChartPt.x}
-                    cy={lastChartPt.y}
-                    r="8"
-                    fill="#10b981"
-                    opacity="0.25"
-                    className="animate-ping"
-                    style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
-                  />
-                  <circle cx={lastChartPt.x} cy={lastChartPt.y} r="4" fill="#10b981" stroke="#ffffff" strokeWidth="1.5" />
-                </>
-              )}
-            </svg>
-          </div>
-          <div className="flex items-center justify-between text-[10px] text-slate-400">
-            {(usageRange === '7d'
+        {/* Clean Formal Bar Chart */}
+        {(() => {
+          const bars =
+            usageRange === '7d'
               ? usageSeries
-              : [usageSeries[0], usageSeries[7], usageSeries[14], usageSeries[21], usageSeries[usageSeries.length - 1]]
-            ).map((b, i) => (
-              <span key={i} className="truncate">{b?.label}</span>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-[11px] tabular-nums">
-          <span className="text-slate-400">حجم مانده کل کاربران</span>
-          <strong className="text-slate-800">
-            {totalTrafficBytes > 0 ? `${formatGB(remainingTrafficBytes)} گیگابایت` : 'نامحدود'}
-          </strong>
-        </div>
+              : usageSeries.filter((_, i) => i % Math.max(1, Math.floor(usageSeries.length / 7)) === 0).slice(-7);
+          const maxCost = Math.max(1, ...bars.map((b) => b.cost || 0));
+          return (
+            <div className="space-y-1.5 pt-1">
+              <div className="h-20 flex items-end gap-1.5">
+                {bars.map((b, idx) => {
+                  const pct = b.cost > 0 ? Math.max(12, Math.round((b.cost / maxCost) * 100)) : 8;
+                  return (
+                    <div
+                      key={idx}
+                      title={`${b.label}: ${Math.round(b.cost).toLocaleString()} تومان`}
+                      className="flex-1 rounded-t-md bg-[#132D58] dark:bg-blue-400/85 transition-all"
+                      style={{ height: `${pct}%` }}
+                    />
+                  );
+                })}
+              </div>
+              <div className="flex items-center justify-between text-[9.5px] text-slate-400 tabular-nums">
+                {bars.map((b, i) => (
+                  <span key={i} className="truncate">{b?.label}</span>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
       </section>
       </div>
 
       {/* 5. Segmented Card: Recent Transactions | Topup Requests */}
-      <section className="soft-card mp-stagger rounded-[24px] p-5 space-y-3" style={{ animationDelay: '0.2s' }}>
+      <section className="soft-card mp-stagger rounded-2xl p-4 space-y-3" style={{ animationDelay: '0.2s' }}>
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">تراکنش‌های اخیر</h2>
+          <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-[10.5px] font-bold flex-1">
+            <button
+              type="button"
+              onClick={() => setActivityTab('tx')}
+              className={`rounded-md py-1 transition ${
+                activityTab === 'tx'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              تراکنش‌های اخیر
+            </button>
+            <button
+              type="button"
+              onClick={() => setActivityTab('topups')}
+              className={`rounded-md py-1 transition flex items-center justify-center gap-1 ${
+                activityTab === 'topups'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              <span>درخواست‌های شارژ</span>
+              {topups.length > 0 && <span className="tabular-nums">({topups.length})</span>}
+            </button>
+          </div>
           <button
             type="button"
             onClick={onOpenWallet}
-            className="inline-flex items-center gap-0.5 text-[11px] font-bold text-emerald-600 hover:text-emerald-700 transition shrink-0"
+            className="text-[10.5px] font-bold text-[#132D58] dark:text-blue-400 hover:underline shrink-0"
           >
-            <span>مشاهده همه</span>
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 dark:bg-slate-950 p-1 text-[11px]">
-          <button
-            type="button"
-            onClick={() => setActivityTab('tx')}
-            className={`rounded-lg py-1.5 font-bold transition ${
-              activityTab === 'tx'
-                ? 'bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 shadow-xs'
-                : 'text-slate-500 hover:text-slate-700'
-            }`}
-          >
-            تراکنش‌های اخیر
-          </button>
-          <button
-            type="button"
-            onClick={() => setActivityTab('topups')}
-            className={`rounded-lg py-1.5 font-bold transition flex items-center justify-center gap-1.5 ${
-              activityTab === 'topups'
-                ? 'bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 shadow-xs'
-                : 'text-slate-500 hover:text-slate-700'
-            }`}
-          >
-            <span>درخواست‌های شارژ</span>
-            {topups.length > 0 && (
-              <span className="rounded-full bg-indigo-100 dark:bg-indigo-500/25 px-1.5 py-0.5 text-[9.5px] font-extrabold text-indigo-700 dark:text-indigo-300 tabular-nums">
-                {topups.length}
-              </span>
-            )}
+            همه ‹
           </button>
         </div>
 
