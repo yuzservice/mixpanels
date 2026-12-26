@@ -497,7 +497,7 @@ html.light .text-slate-500 {
   color: #64748b !important;
 }
 
-html.light .text-white:not(.mp-btn-primary):not(.mp-wave-card):not(.mp-wave-card *):not(.bg-indigo-600):not(.bg-emerald-600):not(.bg-amber-600):not(.bg-rose-600):not([class*="bg-indigo-600"]):not([class*="bg-emerald-600"]):not([class*="bg-amber-600"]):not([class*="bg-rose-600"]) {
+html.light .text-white:not(.mp-btn-primary):not(.mp-wave-card):not(.mp-wave-card *):not(.bg-indigo-600):not(.bg-emerald-600):not(.bg-amber-600):not(.bg-rose-600):not([class*="bg-indigo-600"]):not([class*="bg-emerald-600"]):not([class*="bg-amber-600"]):not([class*="bg-rose-600"]):not([class*="bg-[#0B1B36]"]):not([class*="bg-[#132D58]"]):not(.bg-slate-900) {
   color: #0f172a !important;
 }
 
@@ -512,7 +512,10 @@ html.light .mp-wave-card .text-white,
 html.light .bg-indigo-600,
 html.light .bg-emerald-600,
 html.light .bg-amber-600,
-html.light .bg-rose-600 {
+html.light .bg-rose-600,
+html.light [class*="bg-[#0B1B36]"],
+html.light [class*="bg-[#132D58]"],
+html.light .bg-slate-900.text-white {
   color: #ffffff !important;
 }
 
