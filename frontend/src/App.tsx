@@ -1451,15 +1451,41 @@ export default function App() {
       <div className="flex-1 min-w-0 flex flex-col">
       <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-900/80 backdrop-blur">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 lg:px-8 py-3">
-          <div className="flex items-center gap-3 lg:hidden">
-            <MixPanelsLogo className="h-9 w-9 shrink-0 shadow-lg shadow-indigo-600/25 rounded-xl" />
+          <div className="flex items-center gap-2.5 min-w-0 lg:hidden">
+            <div className="w-10 h-10 rounded-xl mp-logo-glow text-white flex items-center justify-center shrink-0 shadow-md">
+              <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none">
+                <rect x="2.5" y="2.5" width="19" height="19" rx="6" stroke="#93c5fd" strokeWidth="1.8" opacity="0.95" />
+                <circle cx="9.2" cy="10.5" r="1.5" fill="white" />
+                <circle cx="14.8" cy="10.5" r="1.5" fill="white" />
+                <path d="M9.2 14.8c.8.8 1.8 1.1 2.8 1.1s2-.3 2.8-1.1" stroke="#93c5fd" strokeWidth="1.9" strokeLinecap="round" />
+              </svg>
+            </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="text-base sm:text-lg font-bold tracking-tight">MixPanels</h1>
-                <span className="rounded bg-indigo-500/20 px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-indigo-300">
+                <h1 className="text-[13px] font-black tracking-tight text-slate-900 dark:text-white leading-none">MixPanels</h1>
+                <span className="inline-flex items-center rounded-md bg-[#0B1B36] dark:bg-blue-950/80 border border-blue-900/20 dark:border-blue-700/50 px-1.5 py-0.5 text-[9.5px] font-bold text-white dark:text-blue-200 leading-none">
                   {roleLabel(me.role)}
                 </span>
               </div>
+              <p className="text-[10px] font-medium text-slate-500 dark:text-slate-400 mt-1 leading-none truncate">
+                {tab === 'reseller_home'
+                  ? 'داشبورد نمایندگی'
+                  : tab === 'users'
+                    ? 'مدیریت کاربران'
+                    : tab === 'marketplace'
+                      ? me.role === 'reseller'
+                        ? 'انتخاب سرورها'
+                        : 'تامین‌کننده‌ها و گروه‌ها'
+                      : tab === 'hosts'
+                        ? 'تنظیمات ساب'
+                        : tab === 'wallet'
+                          ? 'کیف پول و تراکنش‌ها'
+                          : tab === 'support'
+                            ? 'پشتیبانی اختصاصی'
+                            : tab === 'account'
+                              ? 'تنظیمات حساب'
+                              : 'مدیریت پنل'}
+              </p>
             </div>
           </div>
           <div className="hidden lg:flex items-center gap-2 text-xs text-slate-400">

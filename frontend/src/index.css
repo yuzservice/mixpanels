@@ -35,9 +35,20 @@
   font-variant-numeric: tabular-nums;
 }
 
+@keyframes logoBreath {
+  0%, 100% { box-shadow: 0 4px 14px -3px rgba(11, 27, 54, 0.45); transform: translateY(0); }
+  50% { box-shadow: 0 8px 20px -3px rgba(27, 65, 128, 0.55); transform: translateY(-1px); }
+}
+
+.mp-logo-glow {
+  background: linear-gradient(145deg, #0B1B36 0%, #132D58 55%, #1B4180 100%);
+  border: 1px solid rgba(147, 197, 253, 0.28);
+  animation: logoBreath 3.5s ease-in-out infinite;
+}
+
 .mp-wave-card {
-  background: linear-gradient(135deg, #3730a3 0%, #4f46e5 45%, #0284c7 85%, #06b6d4 100%) !important;
-  box-shadow: 0 20px 40px -12px rgba(79, 70, 229, 0.5);
+  background: linear-gradient(145deg, #0B1B36 0%, #132D58 55%, #1B4180 100%) !important;
+  box-shadow: 0 20px 40px -12px rgba(11, 27, 54, 0.45);
   color: #ffffff !important;
 }
 
@@ -61,8 +72,8 @@
 }
 
 .mp-btn-primary {
-  background: linear-gradient(135deg, #4f46e5 0%, #0284c7 100%) !important;
-  box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.45);
+  background: linear-gradient(135deg, #0F2547 0%, #1D4ED8 100%) !important;
+  box-shadow: 0 8px 20px -6px rgba(15, 37, 71, 0.4);
   transition: transform 0.16s ease, box-shadow 0.2s ease;
 }
 

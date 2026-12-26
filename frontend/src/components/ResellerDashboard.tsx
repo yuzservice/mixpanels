@@ -293,49 +293,40 @@ export default function ResellerDashboard({
 
       {/* 1 & 2. Desktop Split (Wallet Hero + 2x2 KPIs) / Mobile Stacked */}
       <div className="grid xl:grid-cols-12 gap-5 items-stretch">
-      {/* 1. Unified Hero Card: Wallet + Embedded Important Announcement */}
-      <section className="xl:col-span-6 mp-wave-card mp-stagger relative overflow-hidden rounded-[26px] p-5 sm:p-6 flex flex-col justify-between" style={{ animationDelay: '0.03s' }}>
-        <div className="mp-orb-float pointer-events-none absolute -top-10 -left-10 w-36 h-36 rounded-full bg-cyan-300/20 blur-2xl" />
-        <div className="mp-orb-float pointer-events-none absolute -bottom-10 -right-8 w-32 h-32 rounded-full bg-indigo-300/20 blur-2xl" style={{ animationDelay: '-3s' }} />
-        <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-25" viewBox="0 0 400 180" preserveAspectRatio="none">
-          <path className="mp-wave-flow" d="M-20,120 C70,40 160,170 250,90 C320,30 370,110 430,70" fill="none" stroke="white" strokeWidth="1.5" />
-          <path d="M-20,135 C80,55 170,180 260,100 C330,40 380,120 430,85" fill="none" stroke="white" strokeWidth="1.2" opacity="0.7" />
-          <path className="mp-wave-flow" d="M-20,150 C90,70 180,190 270,110 C340,50 390,130 430,100" fill="none" stroke="white" strokeWidth="1" opacity="0.6" />
-          <circle cx="315" cy="36" r="2.5" fill="white" opacity="0.8" />
-          <path d="M290 22 v8 M286 26 h8" stroke="white" strokeWidth="1.4" strokeLinecap="round" opacity="0.7" />
+      {/* 1. Unified Hero Card: Executive Navy-Blue Wallet + Embedded Important Announcement */}
+      <section className="xl:col-span-6 mp-wave-card mp-stagger relative overflow-hidden rounded-2xl border border-blue-800/60 p-5 sm:p-6 flex flex-col justify-between" style={{ animationDelay: '0.03s' }}>
+        <svg className="mp-wave-flow pointer-events-none absolute inset-0 w-[120%] h-full opacity-45" viewBox="0 0 420 200" preserveAspectRatio="none">
+          <path d="M-20 132 C 80 72, 165 170, 265 104 C 345 50, 395 124, 455 86" fill="none" stroke="#93c5fd" strokeWidth="1.8" strokeOpacity="0.7" />
+          <path d="M-20 156 C 95 100, 185 182, 285 126 C 365 78, 405 144, 455 112" fill="none" stroke="#ffffff" strokeWidth="1.4" strokeOpacity="0.5" />
+          <path d="M-20 104 C 75 56, 155 140, 255 82 C 335 34, 385 96, 455 64" fill="none" stroke="#60a5fa" strokeWidth="1.2" strokeOpacity="0.6" />
         </svg>
 
         <div className="relative z-10 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-medium text-sky-100">
-              <span>موجودی کیف پول</span>
-              <button
-                type="button"
-                onClick={() => setHideBalance((v) => !v)}
-                className="rounded-lg p-1 hover:bg-white/15 transition"
-                title="نمایش / مخفی کردن موجودی"
-              >
-                {hideBalance ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-            <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-medium backdrop-blur tabular-nums">
-              اعتبار منفی: -{me.negative_grace_limit.toLocaleString()} ت
-            </span>
+          <div className="flex items-center gap-2 text-[11px] font-semibold text-blue-200/90">
+            <span>موجودی کیف پول</span>
+            <button
+              type="button"
+              onClick={() => setHideBalance((v) => !v)}
+              className="rounded-lg p-1 hover:bg-white/15 transition"
+              title="نمایش / مخفی کردن موجودی"
+            >
+              {hideBalance ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
           </div>
 
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold tracking-tight tabular-nums">
+            <span className="text-[28px] font-black tracking-tight tabular-nums">
               {hideBalance ? '••••••' : Math.round(me.wallet_balance).toLocaleString()}
             </span>
-            <span className="text-sm font-medium text-sky-100">تومان</span>
+            <span className="text-xs font-semibold text-blue-200">تومان</span>
           </div>
 
-          <div className="flex items-center justify-between pt-1">
+          <div className="grid grid-cols-2 gap-2.5 pt-1">
             <button
               type="button"
               onClick={() => setShowTopupModal(true)}
-              className="flex items-center gap-1.5 rounded-2xl bg-white px-4 py-2.5 text-xs font-bold text-indigo-700 shadow-md hover:bg-sky-50 transition"
-              style={{ color: '#4338ca' }}
+              className="h-10 flex items-center justify-center gap-1.5 rounded-xl bg-white text-xs font-extrabold shadow-sm hover:bg-blue-50 transition active:scale-[0.98]"
+              style={{ color: '#0B1B36' }}
             >
               <Plus className="h-4 w-4" />
               <span>افزایش موجودی</span>
@@ -343,174 +334,122 @@ export default function ResellerDashboard({
             <button
               type="button"
               onClick={onOpenWallet}
-              className="flex items-center gap-1 text-xs font-medium text-sky-50 hover:text-white transition"
+              className="h-10 flex items-center justify-center gap-1.5 rounded-xl bg-white/12 hover:bg-white/20 border border-white/25 text-xs font-bold text-white transition active:scale-[0.98]"
             >
-              <span>تراکنش‌ها</span>
-              <ChevronLeft className="h-4 w-4" />
+              <span>گزارش مالی</span>
             </button>
           </div>
 
-          {/* Embedded Announcement Bar (Always visible in Wallet Card: Urgent vs General) */}
-          <div className="pt-3 border-t border-white/15">
+          {/* Embedded Announcement Bar (Eye-catching, without "فعال") */}
+          <div className="pt-1">
             {currentAnn ? (
               <button
                 type="button"
                 onClick={() => setShowAnnModal(true)}
-                className={`w-full flex items-center gap-2.5 rounded-2xl border px-3 py-2 text-right transition group ${
+                className={`w-full flex items-center gap-2 rounded-xl border px-3 py-2 text-right transition group ${
                   currentAnn.is_pinned
-                    ? 'bg-rose-950/35 hover:bg-rose-950/45 border-rose-300/35'
-                    : 'bg-slate-950/25 hover:bg-slate-950/35 border-white/15'
+                    ? 'bg-rose-500/20 hover:bg-rose-500/30 border-rose-300/45'
+                    : 'bg-amber-400/15 hover:bg-amber-400/25 border-amber-300/40'
                 }`}
               >
-                <span className="relative flex h-2.5 w-2.5 shrink-0">
-                  <span
-                    className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                      currentAnn.is_pinned ? 'bg-rose-300' : 'bg-sky-300'
-                    }`}
-                  />
-                  <span
-                    className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
-                      currentAnn.is_pinned ? 'bg-rose-400' : 'bg-sky-300'
-                    }`}
-                  />
+                <span
+                  className={`rounded px-1.5 py-0.5 text-[9.5px] font-black shrink-0 ${
+                    currentAnn.is_pinned
+                      ? 'bg-rose-300 text-slate-900'
+                      : 'bg-amber-300 text-slate-900'
+                  }`}
+                >
+                  {currentAnn.is_pinned ? 'فوری' : 'اطلاعیه'}
                 </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className={`rounded-md px-1.5 py-0.5 text-[9.5px] font-bold shrink-0 ${
-                        currentAnn.is_pinned
-                          ? 'bg-rose-400/25 text-rose-100 border border-rose-300/30'
-                          : 'bg-sky-400/25 text-sky-100 border border-sky-200/30'
-                      }`}
-                    >
-                      {currentAnn.is_pinned ? 'اطلاعیه اضطراری' : 'اطلاعیه عمومی'}
-                    </span>
-                    <span className="text-[9.5px] text-sky-100/80 tabular-nums shrink-0">
-                      {formatFaDate(currentAnn.created_at)}
-                    </span>
-                  </div>
-                  <p className="text-[11px] font-semibold text-white/95 truncate mt-0.5">
-                    {currentAnn.title}
-                  </p>
-                </div>
-                <div className="flex items-center gap-0.5 shrink-0 text-[10px] font-bold text-sky-100/90">
-                  <span>مشاهده</span>
-                  <ChevronLeft className="h-3.5 w-3.5 transition group-hover:-translate-x-0.5" />
-                </div>
+                <p className="text-[11px] font-semibold text-white truncate flex-1">
+                  {currentAnn.title}
+                </p>
+                <ChevronLeft className="h-3.5 w-3.5 text-white/80 shrink-0 transition group-hover:-translate-x-0.5" />
               </button>
             ) : (
-              <div className="w-full flex items-center justify-between gap-2.5 rounded-2xl bg-slate-950/20 border border-white/15 px-3 py-2 text-right">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="rounded-md bg-sky-400/25 border border-sky-200/30 px-1.5 py-0.5 text-[9.5px] font-bold text-sky-100 shrink-0">
-                    اطلاعیه عمومی
-                  </span>
-                  <span className="text-[11px] text-white/85 truncate">در حال حاضر اطلاعیه جدیدی ثبت نشده است</span>
-                </div>
+              <div className="w-full flex items-center gap-2 rounded-xl border border-amber-300/40 bg-amber-400/15 px-3 py-2 text-right">
+                <span className="rounded bg-amber-300 px-1.5 py-0.5 text-[9.5px] font-black text-slate-900 shrink-0">
+                  اطلاعیه
+                </span>
+                <span className="text-[10.5px] font-semibold text-white truncate">
+                  در حال حاضر اطلاعیه جدیدی ثبت نشده است
+                </span>
               </div>
             )}
           </div>
         </div>
       </section>
 
-      {/* 2. KPI Cards (Active Users + Remaining Traffic + Desktop Expiring Soon & Period Usage) */}
-      <section className="xl:col-span-6 grid grid-cols-2 gap-3 sm:gap-4 mp-stagger" style={{ animationDelay: '0.08s' }}>
-        <div
-          onClick={onOpenUsers}
-          className="soft-card cursor-pointer rounded-2xl p-3.5 space-y-2 hover:border-emerald-300/60 hover:-translate-y-0.5 active:scale-[0.98]"
-        >
-          <div className="flex items-center justify-between">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-50 to-teal-100/70 border border-emerald-200/70 flex items-center justify-center text-emerald-600">
-              <Users className="h-4 w-4 mp-float" />
+      {/* 2. KPI Cards (Active Users + Expiring Soon + Consumed/Unused Traffic) */}
+      <section className="xl:col-span-6 space-y-2.5 sm:space-y-3 mp-stagger" style={{ animationDelay: '0.08s' }}>
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+          <div
+            onClick={onOpenUsers}
+            className="soft-card cursor-pointer rounded-xl p-3.5 space-y-1 hover:border-slate-300 transition active:scale-[0.98]"
+          >
+            <div className="flex items-center justify-between text-[10.5px] font-semibold text-slate-500">
+              <span>کاربران فعال</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
             </div>
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-            </span>
-          </div>
-          <div>
-            <div className="text-[11px] font-medium text-slate-500">کاربران فعال</div>
-            <p className="text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums mt-0.5">{stats?.active_users ?? 0}</p>
-            <p className="text-[10px] text-slate-400 tabular-nums mt-0.5">
-              کل: <strong className="text-slate-600 dark:text-slate-200">{stats?.total_users ?? users.length}</strong> • آنلاین:{' '}
+            <p className="text-xl font-black text-slate-900 dark:text-white tabular-nums">{stats?.active_users ?? 0}</p>
+            <p className="text-[10px] text-slate-400 tabular-nums">
+              کل: <strong className="text-slate-700 dark:text-slate-200">{stats?.total_users ?? users.length}</strong> • آنلاین:{' '}
               <strong className="text-emerald-600 dark:text-emerald-400">{stats?.active_users ?? 0}</strong>
             </p>
           </div>
-        </div>
 
-        <div className="soft-card rounded-2xl p-3.5 space-y-2 hover:border-indigo-300/60 hover:-translate-y-0.5">
-          <div className="flex items-center justify-between">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-50 to-sky-100/70 border border-indigo-200/70 flex items-center justify-center text-indigo-600">
-              <Cloud className="h-4 w-4 mp-float" />
-            </div>
-            <svg className="w-6 h-6 -rotate-90" viewBox="0 0 28 28">
-              <circle cx="14" cy="14" r="10" fill="none" stroke="currentColor" className="text-slate-200 dark:text-slate-700" strokeWidth="3" />
-              <circle className="mp-gauge-draw" cx="14" cy="14" r="10" fill="none" stroke="#4f46e5" strokeWidth="3" strokeLinecap="round" />
-            </svg>
-          </div>
-          <div>
-            <div className="text-[11px] font-medium text-slate-500">ترافیک مانده</div>
-            <p className="text-2xl font-extrabold text-indigo-700 dark:text-indigo-400 tabular-nums mt-0.5">
-              {totalTrafficBytes > 0 ? formatGB(remainingTrafficBytes) : 'نامحدود'}{' '}
-              {totalTrafficBytes > 0 && <span className="text-xs font-semibold">گیگ</span>}
-            </p>
-            <p className="text-[10px] text-slate-400 tabular-nums mt-0.5">
-              کل ترافیک: <strong className="text-slate-600 dark:text-slate-200">{totalTrafficBytes > 0 ? `${formatGB(totalTrafficBytes)} گیگ` : 'نامحدود'}</strong>
-            </p>
-          </div>
-        </div>
-
-        {/* Desktop-only KPI 3: Total Consumed */}
-        <div className="hidden xl:flex flex-col justify-between soft-card rounded-2xl p-4 space-y-2 hover:border-cyan-300/60 transition">
-          <div className="flex items-center justify-between">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-50 to-sky-100/70 border border-cyan-200/70 flex items-center justify-center text-cyan-600">
-              <Zap className="h-4 w-4 mp-float" />
-            </div>
-            <span className="text-[10px] font-bold text-slate-400">کل مصرف</span>
-          </div>
-          <div>
-            <div className="text-[11px] font-medium text-slate-500">مصرف ثبت‌شده دوره</div>
-            <p className="text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums mt-0.5">
-              {formatGB(users.reduce((s, u) => s + (u.used_bytes || 0), 0))}{' '}
-              <span className="text-xs font-semibold">گیگ</span>
-            </p>
-            <p className="text-[10px] text-slate-400 tabular-nums mt-0.5">
-              از {panelGroups.length.toLocaleString('fa-IR')} گروه تامین‌کننده
-            </p>
-          </div>
-        </div>
-
-        {/* Desktop-only KPI 4: Expiring Soon / Renewal Opportunity */}
-        {(() => {
-          const nowMs = Date.now();
-          const soonMs = (alertCfg.expireSoonDays || 3) * 86400 * 1000;
-          const soonCount = users.filter(
-            (u) => u.status === 'active' && u.expire_at && new Date(u.expire_at).getTime() > nowMs && new Date(u.expire_at).getTime() - nowMs <= soonMs
-          ).length;
-          return (
-            <div
-              onClick={onOpenUsers}
-              className="hidden xl:flex flex-col justify-between soft-card cursor-pointer rounded-2xl p-4 space-y-2 hover:border-rose-300/60 hover:-translate-y-0.5 transition"
-            >
-              <div className="flex items-center justify-between">
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-rose-50 to-amber-100/70 border border-rose-200/70 flex items-center justify-center text-rose-600">
-                  <Timer className="h-4 w-4 mp-float" />
+          {(() => {
+            const nowMs = Date.now();
+            const soonMs = (alertCfg.expireSoonDays || 3) * 86400 * 1000;
+            const soonCount = users.filter(
+              (u) => u.status === 'active' && u.expire_at && new Date(u.expire_at).getTime() > nowMs && new Date(u.expire_at).getTime() - nowMs <= soonMs
+            ).length;
+            return (
+              <div
+                onClick={onOpenUsers}
+                className="soft-card cursor-pointer rounded-xl p-3.5 space-y-1 hover:border-slate-300 transition active:scale-[0.98]"
+              >
+                <div className="flex items-center justify-between text-[10.5px] font-semibold text-slate-500">
+                  <span>در آستانه انقضا</span>
+                  <span className="rounded bg-amber-50 dark:bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-800 dark:text-amber-300">
+                    پیگیری
+                  </span>
                 </div>
-                <span className="rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-300 px-2 py-0.5 text-[10px] font-bold">
-                  فرصت تمدید
-                </span>
-              </div>
-              <div>
-                <div className="text-[11px] font-medium text-slate-500">در آستانه انقضا</div>
-                <p className="text-2xl font-extrabold text-rose-600 dark:text-rose-400 tabular-nums mt-0.5">
-                  {soonCount.toLocaleString('fa-IR')} <span className="text-xs font-semibold">اشتراک</span>
+                <p className="text-xl font-black text-slate-900 dark:text-white tabular-nums">
+                  {soonCount.toLocaleString('fa-IR')} <span className="text-[11px] font-semibold text-slate-400">کاربر</span>
                 </p>
-                <p className="text-[10px] text-slate-400 mt-0.5">
-                  کمتر از {(alertCfg.expireSoonDays || 3).toLocaleString('fa-IR')} روز مانده • کلیک برای تمدید
+                <p className="text-[10px] text-slate-400">
+                  کمتر از {(alertCfg.expireSoonDays || 3).toLocaleString('fa-IR')} روز مانده
                 </p>
               </div>
+            );
+          })()}
+        </div>
+
+        <div className="soft-card rounded-xl p-3.5 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">ترافیک مصرف‌شده</span>
+            <span className="rounded-md bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/80 dark:border-emerald-500/30 px-2 py-0.5 text-[9.5px] font-extrabold text-emerald-700 dark:text-emerald-300 tabular-nums">
+              مصرف‌نشده (سود شما): {totalTrafficBytes > 0 ? `${formatGB(remainingTrafficBytes)} گیگ` : 'نامحدود'}
+            </span>
+          </div>
+          <div className="flex items-baseline justify-between gap-2">
+            <div className="text-xl font-black text-slate-900 dark:text-white tabular-nums">
+              {formatGB(usedTrafficBytes)} <span className="text-xs font-semibold text-slate-400">گیگابایت</span>
             </div>
-          );
-        })()}
+            <div className="text-[10.5px] font-semibold text-slate-500 tabular-nums">
+              ترافیک کل: {totalTrafficBytes > 0 ? `${formatGB(totalTrafficBytes)} گیگ` : 'نامحدود'}
+            </div>
+          </div>
+          <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-[#132D58] dark:bg-blue-400 transition-all"
+              style={{
+                width: `${totalTrafficBytes > 0 ? Math.min(100, Math.max(4, Math.round((usedTrafficBytes / totalTrafficBytes) * 100))) : 10}%`,
+              }}
+            />
+          </div>
+        </div>
       </section>
       </div>
 
