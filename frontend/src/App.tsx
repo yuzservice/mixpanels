@@ -1328,7 +1328,7 @@ export default function App() {
                   { id: 'reseller_home', label: 'داشبورد', icon: LayoutDashboard },
                   { id: 'users', label: 'کاربران', icon: Users, badge: users.length },
                   { id: 'marketplace', label: 'تامین‌کننده‌ها و گروه‌ها', icon: Store },
-                  { id: 'hosts', label: 'کانفیگ‌ها و ساب', icon: Sliders },
+                  { id: 'hosts', label: 'ساب', icon: Sliders },
                   { id: 'wallet', label: 'کیف پول و تراکنش‌ها', icon: Wallet },
                   { id: 'support', label: 'پشتیبانی', icon: Headphones },
                   { id: 'account', label: 'تنظیمات حساب', icon: Settings },
@@ -1397,7 +1397,7 @@ export default function App() {
                   { id: 'admin', label: 'مرکز مدیریت کل', icon: ShieldCheck },
                   { id: 'panels', label: 'مدیریت پنل‌ها', icon: Server },
                   { id: 'marketplace', label: 'تامین‌کننده‌ها و گروه‌ها', icon: Store },
-                  { id: 'hosts', label: 'کانفیگ‌ها و ساب', icon: Sliders },
+                  { id: 'hosts', label: 'ساب', icon: Sliders },
                   { id: 'users', label: 'همه کاربران', icon: Users, badge: users.length },
                   { id: 'wallet', label: 'فیش‌ها، تسویه و تعرفه', icon: Wallet },
                   { id: 'support', label: 'تیکت‌های پشتیبانی', icon: Headphones },
@@ -1496,7 +1496,7 @@ export default function App() {
                   : tab === 'marketplace'
                     ? 'تامین‌کننده‌ها و گروه‌بندی'
                     : tab === 'hosts'
-                      ? 'کانفیگ‌ها و ساب'
+                      ? 'ساب'
                       : tab === 'wallet'
                         ? 'کیف پول و تراکنش‌ها'
                         : tab === 'support'
@@ -4156,7 +4156,7 @@ export default function App() {
           >
             {tab === 'hosts' && <span className="absolute -top-2 h-1 w-6 rounded-full bg-indigo-500" />}
             <Sliders className="h-5 w-5" />
-            <span className="text-[10.5px] font-semibold">کانفینگ‌ها</span>
+            <span className="text-[10.5px] font-semibold">ساب</span>
           </button>
           <button
             onClick={() => setTab('account')}
