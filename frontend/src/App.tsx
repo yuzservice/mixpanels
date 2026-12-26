@@ -4057,7 +4057,17 @@ export default function App() {
               ) : (
                 (hideCfgPanel.cached_configs || []).map((cfg, idx) => {
                   const rm = (cfg.remark || '').trim();
-                  const isHidden = hideCfgDraft.includes(rm);
+                  const dynKey = (v: string) => {
+                    const s = v.trim();
+                    if (s.startsWith('👤') && s.includes('·')) return 'info:user_header';
+                    if (s.includes('🗓') || (s.startsWith('☘') && s.includes('·'))) return 'info:traffic_days';
+                    return '';
+                  };
+                  const dk = dynKey(rm);
+                  const isHidden = hideCfgDraft.some((x) => {
+                    const t = x.trim();
+                    return t === rm || (dk !== '' && dynKey(t) === dk);
+                  });
                   return (
                     <div
                       key={`${rm}-${idx}`}
@@ -4074,7 +4084,14 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() =>
-                          setHideCfgDraft((prev) => (prev.includes(rm) ? prev.filter((x) => x !== rm) : [...prev, rm]))
+                          setHideCfgDraft((prev) =>
+                            isHidden
+                              ? prev.filter((x) => {
+                                  const t = x.trim();
+                                  return t !== rm && !(dk !== '' && dynKey(t) === dk);
+                                })
+                              : [...prev, rm],
+                          )
                         }
                         className="inline-flex shrink-0 items-center gap-2"
                       >

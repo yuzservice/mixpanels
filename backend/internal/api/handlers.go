@@ -566,6 +566,7 @@ func (h *Handler) UpdatePanelHiddenConfigs(w http.ResponseWriter, r *http.Reques
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
+	h.syncSvc.InvalidateAllSubCache(r.Context())
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "hidden_configs": cleanList, "latency_ms": avgLat})
 }
 

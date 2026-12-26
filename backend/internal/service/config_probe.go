@@ -364,6 +364,22 @@ func DynamicRemarkKey(remark string) string {
 	return ""
 }
 
+func isUsernameSuffix(suf string) bool {
+	if len(suf) < 4 || strings.ContainsAny(suf, " \t") {
+		return false
+	}
+	if strings.Contains(suf, "_") || strings.HasPrefix(strings.ToLower(suf), "mxp") {
+		return true
+	}
+	digits := 0
+	for _, ch := range suf {
+		if ch >= '0' && ch <= '9' {
+			digits++
+		}
+	}
+	return digits >= 3
+}
+
 // BuildHiddenConfigMatcher builds a predicate that matches exact hidden remarks
 // as well as any dynamic info-line remark sharing the same DynamicRemarkKey.
 func BuildHiddenConfigMatcher(hiddenList []string) func(string) bool {
@@ -380,7 +396,7 @@ func BuildHiddenConfigMatcher(hiddenList []string) func(string) bool {
 			dyn[dk] = true
 		} else if dash := strings.LastIndex(t, "-"); dash > 0 {
 			suf := t[dash+1:]
-			if len(suf) >= 3 && !strings.ContainsAny(suf, " \t") {
+			if isUsernameSuffix(suf) {
 				prefixes[t[:dash]] = true
 			}
 		}
@@ -398,7 +414,7 @@ func BuildHiddenConfigMatcher(hiddenList []string) func(string) bool {
 		}
 		if dash := strings.LastIndex(t, "-"); dash > 0 {
 			suf := t[dash+1:]
-			if len(suf) >= 3 && !strings.ContainsAny(suf, " \t") && prefixes[t[:dash]] {
+			if isUsernameSuffix(suf) && prefixes[t[:dash]] {
 				return true
 			}
 		}

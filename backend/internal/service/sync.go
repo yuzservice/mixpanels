@@ -1631,6 +1631,48 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 		daysLeft = fmt.Sprintf("%d", d)
 	}
 
+	// Exclude configs hidden by SuperAdmin in panel_options.hidden_configs
+	if len(rawItems) > 0 {
+		panelIDSet := make(map[string]bool)
+		panelIDs := make([]string, 0)
+		for _, it := range rawItems {
+			if it.PanelID != "" && !panelIDSet[it.PanelID] {
+				panelIDSet[it.PanelID] = true
+				panelIDs = append(panelIDs, it.PanelID)
+			}
+		}
+		if len(panelIDs) > 0 {
+			hiddenMatchers := make(map[string]func(string) bool)
+			if pRows, err := s.pool.Query(ctx, `SELECT id::text, COALESCE(panel_options, '{}'::jsonb) FROM panels WHERE id::text = ANY($1)`, panelIDs); err == nil {
+				for pRows.Next() {
+					var pid string
+					var optsRaw json.RawMessage
+					if pRows.Scan(&pid, &optsRaw) == nil {
+						var opts struct {
+							HiddenConfigs []string `json:"hidden_configs"`
+						}
+						if json.Unmarshal(optsRaw, &opts) == nil && len(opts.HiddenConfigs) > 0 {
+							hiddenMatchers[pid] = BuildHiddenConfigMatcher(opts.HiddenConfigs)
+						}
+					}
+				}
+				pRows.Close()
+			}
+			if len(hiddenMatchers) > 0 {
+				visible := make([]PanelLinkItem, 0, len(rawItems))
+				for _, it := range rawItems {
+					if fn, ok := hiddenMatchers[it.PanelID]; ok {
+						if rm := extractLinkRemark(it.RawLink); rm != "" && fn(rm) {
+							continue
+						}
+					}
+					visible = append(visible, it)
+				}
+				rawItems = visible
+			}
+		}
+	}
+
 	if user.PanelGroupID != nil && *user.PanelGroupID != "" {
 		var cfRaw json.RawMessage
 		if err := s.pool.QueryRow(ctx, `SELECT COALESCE(config_filters, '{}'::jsonb) FROM panel_groups WHERE id = $1`, *user.PanelGroupID).Scan(&cfRaw); err == nil && len(cfRaw) > 0 {
