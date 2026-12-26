@@ -106,10 +106,7 @@ func xrayPingBatch(ctx context.Context, xrayBin string, items []probedItem) ([]C
 			"settings": map[string]any{"auth": "noauth", "udp": false},
 		})
 
-		obCopy := make(map[string]any, len(it.Outbound)+1)
-		for k, v := range it.Outbound {
-			obCopy[k] = v
-		}
+		obCopy := flattenOutboundSettings(it.Outbound)
 		obCopy["tag"] = outTag
 		outbounds = append(outbounds, obCopy)
 
@@ -152,9 +149,10 @@ func xrayPingBatch(ctx context.Context, xrayBin string, items []probedItem) ([]C
 	runCtx, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
 
-	var stderrBuf bytes.Buffer
+	var outBuf bytes.Buffer
 	cmd := exec.CommandContext(runCtx, xrayBin, "run", "-c", tmpPath)
-	cmd.Stderr = &stderrBuf
+	cmd.Stdout = &outBuf
+	cmd.Stderr = &outBuf
 	if err := cmd.Start(); err != nil {
 		log.Printf("[xray-probe] start failed: %v", err)
 		return nil, false
@@ -185,7 +183,7 @@ func xrayPingBatch(ctx context.Context, xrayBin string, items []probedItem) ([]C
 		time.Sleep(50 * time.Millisecond)
 	}
 	if !ready {
-		log.Printf("[xray-probe] xray failed to listen on port %d: %s", firstPort, strings.TrimSpace(stderrBuf.String()))
+		log.Printf("[xray-probe] xray failed to listen on port %d: %s", firstPort, strings.TrimSpace(outBuf.String()))
 		return nil, false
 	}
 
@@ -372,6 +370,46 @@ func applyTransportSettings(stream map[string]any, netType, host, path, headerTy
 	}
 }
 
+// flattenOutboundSettings migrates legacy Xray outbound settings (vnext / servers arrays)
+// to flat settings required by Xray-core 26.x+.
+func flattenOutboundSettings(ob map[string]any) map[string]any {
+	out := make(map[string]any, len(ob)+1)
+	for k, v := range ob {
+		out[k] = v
+	}
+	settings, ok := out["settings"].(map[string]any)
+	if !ok || settings == nil {
+		return out
+	}
+	if vnext, ok := settings["vnext"].([]any); ok && len(vnext) > 0 {
+		if first, ok := vnext[0].(map[string]any); ok {
+			flat := map[string]any{
+				"address": first["address"],
+				"port":    first["port"],
+			}
+			if users, ok := first["users"].([]any); ok && len(users) > 0 {
+				if u0, ok := users[0].(map[string]any); ok {
+					for uk, uv := range u0 {
+						if uk != "alterId" {
+							flat[uk] = uv
+						}
+					}
+				}
+			}
+			out["settings"] = flat
+		}
+	} else if servers, ok := settings["servers"].([]any); ok && len(servers) > 0 {
+		if first, ok := servers[0].(map[string]any); ok {
+			flat := make(map[string]any, len(first))
+			for sk, sv := range first {
+				flat[sk] = sv
+			}
+			out["settings"] = flat
+		}
+	}
+	return out
+}
+
 func buildURIOutbound(line string, cfg CachedConfig) map[string]any {
 	if strings.HasPrefix(line, "vmess://") {
 		b64 := strings.TrimPrefix(line, "vmess://")
@@ -426,11 +464,10 @@ func buildURIOutbound(line string, cfg CachedConfig) map[string]any {
 		return map[string]any{
 			"protocol": "vmess",
 			"settings": map[string]any{
-				"vnext": []map[string]any{{
-					"address": cfg.Address,
-					"port":    cfg.Port,
-					"users":   []map[string]any{{"id": v.ID, "alterId": 0, "security": sec}},
-				}},
+				"address":  cfg.Address,
+				"port":     cfg.Port,
+				"id":       v.ID,
+				"security": sec,
 			},
 			"streamSettings": stream,
 		}
@@ -484,36 +521,31 @@ func buildURIOutbound(line string, cfg CachedConfig) map[string]any {
 
 	switch strings.ToLower(u.Scheme) {
 	case "vless":
-		userMap := map[string]any{
-			"id":         u.User.Username(),
-			"encryption": q.Get("encryption"),
+		enc := q.Get("encryption")
+		if enc == "" {
+			enc = "none"
 		}
-		if userMap["encryption"] == "" {
-			userMap["encryption"] = "none"
+		settingsMap := map[string]any{
+			"address":    cfg.Address,
+			"port":       cfg.Port,
+			"id":         u.User.Username(),
+			"encryption": enc,
 		}
 		if flow := q.Get("flow"); flow != "" {
-			userMap["flow"] = flow
+			settingsMap["flow"] = flow
 		}
 		return map[string]any{
-			"protocol": "vless",
-			"settings": map[string]any{
-				"vnext": []map[string]any{{
-					"address": cfg.Address,
-					"port":    cfg.Port,
-					"users":   []map[string]any{userMap},
-				}},
-			},
+			"protocol":       "vless",
+			"settings":       settingsMap,
 			"streamSettings": stream,
 		}
 	case "trojan":
 		return map[string]any{
 			"protocol": "trojan",
 			"settings": map[string]any{
-				"servers": []map[string]any{{
-					"address":  cfg.Address,
-					"port":     cfg.Port,
-					"password": u.User.Username(),
-				}},
+				"address":  cfg.Address,
+				"port":     cfg.Port,
+				"password": u.User.Username(),
 			},
 			"streamSettings": stream,
 		}
@@ -535,12 +567,10 @@ func buildURIOutbound(line string, cfg CachedConfig) map[string]any {
 		return map[string]any{
 			"protocol": "shadowsocks",
 			"settings": map[string]any{
-				"servers": []map[string]any{{
-					"address":  cfg.Address,
-					"port":     cfg.Port,
-					"method":   method,
-					"password": pass,
-				}},
+				"address":  cfg.Address,
+				"port":     cfg.Port,
+				"method":   method,
+				"password": pass,
 			},
 		}
 	}
