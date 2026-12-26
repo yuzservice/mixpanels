@@ -287,6 +287,8 @@ export default function App() {
   // Edit User modal
   const [editingUser, setEditingUser] = useState<SubUser | null>(null);
   const [editLimitGB, setEditLimitGB] = useState('0');
+  const [editDays, setEditDays] = useState('0');
+  const [editDaysTouched, setEditDaysTouched] = useState(false);
   const [editStatus, setEditStatus] = useState('active');
   const [editGroupId, setEditGroupId] = useState('');
   const [editNote, setEditNote] = useState('');
@@ -659,6 +661,15 @@ export default function App() {
   const openEditUser = (u: SubUser) => {
     setEditingUser(u);
     setEditLimitGB(u.data_limit_bytes ? String(Math.round(u.data_limit_bytes / (1024 * 1024 * 1024))) : '0');
+    if (u.expire_at) {
+      const rem = Math.max(0, Math.ceil((new Date(u.expire_at).getTime() - Date.now()) / 86400000));
+      setEditDays(String(rem));
+    } else if (u.on_hold_days && u.on_hold_days > 0) {
+      setEditDays(String(u.on_hold_days));
+    } else {
+      setEditDays('0');
+    }
+    setEditDaysTouched(false);
     setEditStatus(u.status || 'active');
     setEditGroupId(u.group_id || '');
     setEditNote(u.note || '');
@@ -676,12 +687,17 @@ export default function App() {
     const matchedEditPg = panelGroups.find(
       (pg) => pg.panel_ids.length > 0 && pg.panel_ids.length === editPanelIds.length && pg.panel_ids.every((id) => editPanelIds.includes(id))
     );
+    let nextExpireAt: string | null = editingUser.expire_at || null;
+    if (editDaysTouched) {
+      const dNum = Number(editDays);
+      nextExpireAt = dNum > 0 ? new Date(Date.now() + dNum * 86400 * 1000).toISOString() : null;
+    }
     try {
       await api.updateUser(editingUser.id, {
         group_id: editGroupId || null,
         panel_group_id: matchedEditPg?.id || null,
         data_limit_bytes: Math.round(Number(editLimitGB) * 1024 * 1024 * 1024),
-        expire_at: editingUser.expire_at || null,
+        expire_at: nextExpireAt,
         ip_limit: editingUser.ip_limit || 0,
         status: editStatus,
         note: editNote,
@@ -3723,14 +3739,29 @@ export default function App() {
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">سقف حجم (گیگابایت)</label>
+                  <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">سقف حجم (گیگ)</label>
                   <input
                     dir="ltr"
                     type="number"
+                    min="0"
                     value={editLimitGB}
                     onChange={(e) => setEditLimitGB(e.target.value)}
+                    className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs text-left font-bold tabular-nums text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">زمان (روز، ۰=نامحدود)</label>
+                  <input
+                    dir="ltr"
+                    type="number"
+                    min="0"
+                    value={editDays}
+                    onChange={(e) => {
+                      setEditDays(e.target.value);
+                      setEditDaysTouched(true);
+                    }}
                     className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs text-left font-bold tabular-nums text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
@@ -3750,6 +3781,11 @@ export default function App() {
                   </button>
                 </div>
               </div>
+              {editingUser.status === 'active' && !editingUser.expire_at && (editingUser.on_hold_days || 0) > 0 && !editDaysTouched && (
+                <div className="rounded-xl border border-sky-200 dark:border-sky-500/30 bg-sky-50/70 dark:bg-sky-500/10 px-3 py-1.5 text-[11px] font-semibold text-sky-800 dark:text-sky-200">
+                  این اشتراک در حالت «شروع از اولین اتصال ({toFaDigits(editingUser.on_hold_days || 0)} روز)» است؛ تا قبل از اولین اتصال، کلاینت زمان را نامحدود نمایش می‌دهد.
+                </div>
+              )}
 
               <div>
                 <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">توضیحات / یادداشت</label>

@@ -590,6 +590,8 @@ func (s *SyncService) DeleteMultiPanelUser(ctx context.Context, userID string) e
 	if err != nil {
 		return err
 	}
+	delCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
 	var wg sync.WaitGroup
 	for _, a := range user.PanelAccounts {
 		if a.RemoteUserID == "" {
@@ -598,8 +600,14 @@ func (s *SyncService) DeleteMultiPanelUser(ctx context.Context, userID string) e
 		wg.Add(1)
 		go func(acc models.UserPanelAccount) {
 			defer wg.Done()
-			if prov, _, err := s.LoadProvider(ctx, acc.PanelID); err == nil {
-				_ = prov.DeleteUser(ctx, acc.RemoteUserID, acc.InboundID)
+			prov, _, err := s.LoadProvider(delCtx, acc.PanelID)
+			if err != nil {
+				log.Printf("[delete-user] load provider %s failed for %s: %v", acc.PanelID, user.Username, err)
+				return
+			}
+			if err := prov.DeleteUser(delCtx, acc.RemoteUserID, acc.InboundID); err != nil {
+				log.Printf("[delete-user] remote delete failed on panel %s (%s): %v; trying DisableUser", acc.PanelID, acc.RemoteUserID, err)
+				_ = prov.DisableUser(delCtx, acc.RemoteUserID, acc.InboundID)
 			}
 		}(a)
 	}
