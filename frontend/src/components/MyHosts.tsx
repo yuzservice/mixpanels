@@ -427,34 +427,6 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
         </div>
       </div>
 
-      {/* Bulk Quick Actions (Desktop) */}
-      {filtered.length > 0 && (
-        <div className="hidden lg:block soft-card mp-stagger rounded-[22px] p-3.5 space-y-2.5">
-          <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">عملیات سریع روی لیست</h3>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                const idxSet = new Set(filtered.map((f) => f._idx));
-                setHosts((prev) => prev.map((item, idx) => (idxSet.has(idx) ? { ...item, is_enabled: true } : item)));
-              }}
-              className="rounded-xl bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 border border-emerald-200/80 dark:border-emerald-500/30 py-2 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 transition"
-            >
-              روشن کردن همه
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const idxSet = new Set(filtered.map((f) => f._idx));
-                setHosts((prev) => prev.map((item, idx) => (idxSet.has(idx) ? { ...item, is_enabled: false } : item)));
-              }}
-              className="rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 py-2 text-[11px] font-bold text-slate-600 dark:text-slate-300 transition"
-            >
-              خاموش کردن همه
-            </button>
-          </div>
-        </div>
-      )}
       </div>
 
       {/* LEFT COLUMN (8 cols): Integrated Filter Header + Configs List */}
@@ -569,24 +541,7 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
                 />
               </div>
 
-              <div className="flex items-center justify-between gap-2 mt-1.5 pr-6 lg:mt-0 lg:pr-0 lg:shrink-0 lg:gap-2.5">
-                <div className="flex items-center gap-1.5 text-[10px]">
-                  <select
-                    value={ci.position}
-                    onChange={(e) =>
-                      setCustomInfoConfigs((prev) =>
-                        prev.map((item, i) =>
-                          i === idx ? { ...item, position: e.target.value as 'top' | 'bottom' } : item,
-                        ),
-                      )
-                    }
-                    className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-0.5 font-bold text-slate-600 dark:text-slate-300"
-                  >
-                    <option value="top">بالای لیست</option>
-                    <option value="bottom">پایین لیست</option>
-                  </select>
-                </div>
-
+              <div className="flex items-center justify-end gap-2 mt-1.5 pr-6 lg:mt-0 lg:pr-0 lg:shrink-0 lg:gap-2.5">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
