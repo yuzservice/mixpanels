@@ -2545,24 +2545,23 @@ export default function App() {
                 </div>
               ) : (
                 <>
-                  <div className="mp-stagger rounded-[24px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden divide-y divide-slate-200/80 dark:divide-slate-800">
+                  <div className="mp-stagger rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden divide-y divide-slate-200/70 dark:divide-slate-800">
                     {filteredUsers.slice(0, visibleUsersLimit).map((u) => {
                       const pct = u.data_limit_bytes > 0 ? Math.min(100, (u.used_bytes / u.data_limit_bytes) * 100) : 0;
                       const remainBytes = u.data_limit_bytes > 0 ? Math.max(0, u.data_limit_bytes - u.used_bytes) : 0;
                       const daysLeft = u.expire_at
                         ? Math.max(0, Math.ceil((new Date(u.expire_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
                         : null;
-                      const activePanelsCount = u.panel_accounts?.filter((pa) => pa.is_active).length || 0;
                       const isChecked = selectedUserIds.includes(u.id);
                       return (
                         <div
                           key={`${u.id}-mob`}
-                          className={`px-3.5 py-2.5 space-y-2 transition hover:bg-slate-50/70 dark:hover:bg-slate-800/30 ${
-                            isChecked ? 'bg-indigo-50/60 dark:bg-indigo-950/30' : ''
+                          className={`px-3 py-2 space-y-1.5 transition hover:bg-slate-50/70 dark:hover:bg-slate-800/30 ${
+                            isChecked ? 'bg-blue-50/60 dark:bg-blue-950/30' : ''
                           }`}
                         >
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2 min-w-0">
+                          <div className="flex items-center justify-between gap-1.5">
+                            <div className="flex items-center gap-1.5 min-w-0">
                               <input
                                 type="checkbox"
                                 checked={isChecked}
@@ -2571,75 +2570,76 @@ export default function App() {
                                     prev.includes(u.id) ? prev.filter((x) => x !== u.id) : [...prev, u.id],
                                   )
                                 }
-                                className="h-3.5 w-3.5 accent-indigo-600 rounded shrink-0"
+                                className="h-3.5 w-3.5 accent-[#0B1B36] rounded shrink-0"
                               />
                               <span
-                                className={`w-2 h-2 rounded-full shrink-0 ${
-                                  u.status === 'active' ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
+                                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                  u.status === 'active' ? 'bg-emerald-500' : 'bg-slate-400'
                                 }`}
                               />
-                              <span dir="ltr" className="text-xs font-extrabold text-slate-900 dark:text-slate-100 truncate">
+                              <span dir="ltr" className="text-[11.5px] font-extrabold text-slate-900 dark:text-slate-100 truncate">
                                 {u.username}
                               </span>
                               <span
-                                className={`rounded-full px-2 py-0.5 text-[9.5px] font-bold shrink-0 tabular-nums ${
+                                className={`rounded-md px-1.5 py-0.5 text-[9px] font-bold shrink-0 tabular-nums ${
                                   u.status === 'active'
                                     ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                                     : 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300'
                                 }`}
                               >
                                 {u.status === 'active' && u.on_hold_days && u.on_hold_days > 0 && !u.expire_at
-                                  ? `در انتظار اتصال (${toFaDigits(u.on_hold_days)} روز)`
+                                  ? `انتظار (${toFaDigits(u.on_hold_days)}ر)`
                                   : u.status === 'active' && daysLeft !== null
                                   ? `${toFaDigits(daysLeft)} روز`
                                   : statusLabel(u.status)}
                               </span>
                               {((u.reserved_days || 0) > 0 || (u.reserved_gb || 0) > 0) && (
-                                <span className="rounded-full border border-amber-300/80 dark:border-amber-500/35 bg-amber-50 dark:bg-amber-500/15 px-2 py-0.5 text-[9.5px] font-extrabold text-amber-800 dark:text-amber-300 shrink-0 tabular-nums">
-                                  رزرو: {u.reserved_gb ? `${toFaDigits(u.reserved_gb)} گیگ` : ''}{u.reserved_gb && u.reserved_days ? ' / ' : ''}{u.reserved_days ? `${toFaDigits(u.reserved_days)} روز` : ''}
+                                <span className="rounded-md bg-amber-50 dark:bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-extrabold text-amber-800 dark:text-amber-300 shrink-0 tabular-nums">
+                                  رزرو
                                 </span>
                               )}
                             </div>
-                            <span className="text-[11px] font-extrabold text-indigo-700 dark:text-indigo-300 tabular-nums shrink-0">
-                              {u.data_limit_bytes > 0 ? formatBytes(remainBytes) : 'نامحدود'}{' '}
-                              <span className="font-medium text-slate-400 text-[9.5px]">مانده</span>
+                            <span className="text-[10.5px] font-extrabold text-[#132D58] dark:text-blue-300 tabular-nums shrink-0">
+                              {u.data_limit_bytes > 0 ? formatBytes(remainBytes) : 'نامحدود'}
                             </span>
                           </div>
 
-                          <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center justify-between gap-2.5 pr-5">
                             <div className="flex-1 min-w-0 space-y-1">
-                              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                              <div className="h-1 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                                 <div
                                   className={`h-full rounded-full transition-all ${
-                                    pct > 85 ? 'bg-rose-500' : pct > 70 ? 'bg-amber-500' : 'bg-gradient-to-l from-indigo-600 to-sky-500'
+                                    pct > 85 ? 'bg-rose-500' : pct > 70 ? 'bg-amber-500' : 'bg-[#132D58] dark:bg-blue-400'
                                   }`}
                                   style={{ width: `${pct}%` }}
                                 />
                               </div>
-                              <div className="flex items-center justify-between text-[9.5px] text-slate-400 tabular-nums">
-                                <span>{toFaDigits(activePanelsCount)} پنل{u.note ? ` • ${u.note}` : ''}</span>
-                                <span>
-                                  {formatBytes(u.used_bytes)} / {u.data_limit_bytes ? formatBytes(u.data_limit_bytes) : 'نامحدود'}
-                                </span>
+                              <div className="flex items-center justify-between text-[9px] text-slate-400 tabular-nums">
+                                <span className="truncate">{u.note ? u.note : `${formatBytes(u.used_bytes)} از ${u.data_limit_bytes ? formatBytes(u.data_limit_bytes) : '∞'}`}</span>
+                                {u.note && (
+                                  <span className="shrink-0 mr-1.5">
+                                    {formatBytes(u.used_bytes)}/{u.data_limit_bytes ? formatBytes(u.data_limit_bytes) : '∞'}
+                                  </span>
+                                )}
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-1 shrink-0">
+                            <div className="flex items-center gap-0.5 shrink-0">
                               <button
                                 type="button"
                                 title="کپی ساب"
                                 onClick={() => setSubQrModal({ username: u.username, url: u.sub_url })}
-                                className="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-500/15 hover:bg-indigo-100 text-indigo-600 dark:text-indigo-300 flex items-center justify-center active:scale-90 transition"
+                                className="w-6.5 h-6.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-[#132D58] dark:text-blue-300 flex items-center justify-center active:scale-90 transition"
                               >
-                                <Copy className="h-3.5 w-3.5" />
+                                <Copy className="h-3 w-3" />
                               </button>
                               <button
                                 type="button"
                                 title="کانفیگ‌ها"
                                 onClick={() => handlePreviewSub(u)}
-                                className="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-500/15 hover:bg-sky-100 text-sky-600 dark:text-sky-300 flex items-center justify-center active:scale-90 transition"
+                                className="w-6.5 h-6.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-sky-700 dark:text-sky-300 flex items-center justify-center active:scale-90 transition"
                               >
-                                <Layers className="h-3.5 w-3.5" />
+                                <Layers className="h-3 w-3" />
                               </button>
                               <button
                                 type="button"
@@ -2653,25 +2653,25 @@ export default function App() {
                                   setRenewOnHold(false);
                                   setRenewReserve(false);
                                 }}
-                                className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 text-emerald-600 dark:text-emerald-300 flex items-center justify-center active:scale-90 transition"
+                                className="w-6.5 h-6.5 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 flex items-center justify-center active:scale-90 transition"
                               >
-                                <RefreshCw className="h-3.5 w-3.5" />
+                                <RefreshCw className="h-3 w-3" />
                               </button>
                               <button
                                 type="button"
                                 title="ویرایش"
                                 onClick={() => openEditUser(u)}
-                                className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 flex items-center justify-center active:scale-90 transition"
+                                className="w-6.5 h-6.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 flex items-center justify-center active:scale-90 transition"
                               >
-                                <Pencil className="h-3.5 w-3.5" />
+                                <Pencil className="h-3 w-3" />
                               </button>
                               <button
                                 type="button"
                                 title="حذف کاربر"
                                 onClick={() => setDeletingUser(u)}
-                                className="w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-100 text-rose-600 dark:text-rose-400 flex items-center justify-center active:scale-90 transition"
+                                className="w-6.5 h-6.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-100 text-rose-600 dark:text-rose-400 flex items-center justify-center active:scale-90 transition"
                               >
-                                <Trash2 className="h-3.5 w-3.5" />
+                                <Trash2 className="h-3 w-3" />
                               </button>
                             </div>
                           </div>
