@@ -18,7 +18,7 @@ type SyncWorker struct {
 }
 
 func NewSyncWorker(pool *pgxpool.Pool, syncSvc *service.SyncService, interval time.Duration) *SyncWorker {
-	qi := time.Hour // default: every 1 hour for Xray config probe & quality check
+	qi := 15 * time.Minute // default: every 15 minutes for Xray config probe & quality check
 	if raw := os.Getenv("QUALITY_CHECK_INTERVAL_SECONDS"); raw != "" {
 		if sec, err := strconv.Atoi(raw); err == nil && sec >= 60 {
 			qi = time.Duration(sec) * time.Second

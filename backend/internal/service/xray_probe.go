@@ -34,6 +34,57 @@ func xrayPingAll(ctx context.Context, items []probedItem) ([]CachedConfig, int) 
 		return nil, -1 // xray not installed
 	}
 
+	results, ok := xrayPingBatch(ctx, xrayBin, items)
+	if !ok {
+		// If a single malformed outbound broke the full batch, isolate in smaller chunks
+		results = make([]CachedConfig, len(items))
+		const chunkSize = 10
+		anySucceeded := false
+		for start := 0; start < len(items); start += chunkSize {
+			end := start + chunkSize
+			if end > len(items) {
+				end = len(items)
+			}
+			chunkRes, chunkOK := xrayPingBatch(ctx, xrayBin, items[start:end])
+			if chunkOK {
+				copy(results[start:end], chunkRes)
+				anySucceeded = true
+				continue
+			}
+			// Fallback to 1-by-1 inside the failing chunk so 1 bad config never breaks others
+			for idx := start; idx < end; idx++ {
+				singleRes, singleOK := xrayPingBatch(ctx, xrayBin, items[idx:idx+1])
+				if singleOK && len(singleRes) == 1 {
+					results[idx] = singleRes[0]
+					anySucceeded = true
+				} else {
+					c := items[idx].Config
+					c.LatencyMS = -1
+					results[idx] = c
+				}
+			}
+		}
+		if !anySucceeded {
+			return nil, -1
+		}
+	}
+
+	totalMS := 0
+	okCount := 0
+	for _, r := range results {
+		if r.LatencyMS > 0 {
+			totalMS += r.LatencyMS
+			okCount++
+		}
+	}
+	avg := 0
+	if okCount > 0 {
+		avg = totalMS / okCount
+	}
+	return results, avg
+}
+
+func xrayPingBatch(ctx context.Context, xrayBin string, items []probedItem) ([]CachedConfig, bool) {
 	var inbounds []map[string]any
 	var outbounds []map[string]any
 	var rules []map[string]any
@@ -80,11 +131,11 @@ func xrayPingAll(ctx context.Context, items []probedItem) ([]CachedConfig, int) 
 			c.LatencyMS = -1
 			out[i] = c
 		}
-		return out, 0
+		return out, true
 	}
 
 	cfg := map[string]any{
-		"log":       map[string]any{"loglevel": "none"},
+		"log":       map[string]any{"loglevel": "error"},
 		"inbounds":  inbounds,
 		"outbounds": outbounds,
 		"routing": map[string]any{
@@ -95,14 +146,14 @@ func xrayPingAll(ctx context.Context, items []probedItem) ([]CachedConfig, int) 
 
 	tmpFile, err := os.CreateTemp("", "mixpanels-xray-*.json")
 	if err != nil {
-		return nil, -1
+		return nil, false
 	}
 	tmpPath := tmpFile.Name()
 	_ = json.NewEncoder(tmpFile).Encode(cfg)
 	_ = tmpFile.Close()
 	defer os.Remove(tmpPath)
 
-	runCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	runCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
 
 	var stderrBuf bytes.Buffer
@@ -110,7 +161,7 @@ func xrayPingAll(ctx context.Context, items []probedItem) ([]CachedConfig, int) 
 	cmd.Stderr = &stderrBuf
 	if err := cmd.Start(); err != nil {
 		log.Printf("[xray-probe] start failed: %v", err)
-		return nil, -1
+		return nil, false
 	}
 	defer func() {
 		if cmd.Process != nil {
@@ -119,7 +170,7 @@ func xrayPingAll(ctx context.Context, items []probedItem) ([]CachedConfig, int) 
 		_ = cmd.Wait()
 	}()
 
-	// Wait briefly for first SOCKS port to accept connections
+	// Wait for first SOCKS port to accept connections
 	firstPort := 0
 	for _, p := range ports {
 		if p > 0 {
@@ -128,7 +179,7 @@ func xrayPingAll(ctx context.Context, items []probedItem) ([]CachedConfig, int) 
 		}
 	}
 	ready := false
-	deadline := time.Now().Add(2500 * time.Millisecond)
+	deadline := time.Now().Add(4 * time.Second)
 	for firstPort > 0 && time.Now().Before(deadline) {
 		if c, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", firstPort), 100*time.Millisecond); err == nil {
 			_ = c.Close()
@@ -139,7 +190,7 @@ func xrayPingAll(ctx context.Context, items []probedItem) ([]CachedConfig, int) 
 	}
 	if !ready {
 		log.Printf("[xray-probe] xray failed to listen on port %d: %s", firstPort, strings.TrimSpace(stderrBuf.String()))
-		return nil, -1
+		return nil, false
 	}
 
 	results := make([]CachedConfig, len(items))
@@ -159,25 +210,12 @@ func xrayPingAll(ctx context.Context, items []probedItem) ([]CachedConfig, int) 
 			sem <- struct{}{}
 			defer func() { <-sem }()
 
-			cfgItem.LatencyMS = socksHTTP204Ping(runCtx, socksPort, 4500*time.Millisecond)
+			cfgItem.LatencyMS = socksHTTP204Ping(runCtx, socksPort, 5*time.Second)
 			results[idx] = cfgItem
 		}(i, ports[i], c)
 	}
 	wg.Wait()
-
-	totalMS := 0
-	okCount := 0
-	for _, r := range results {
-		if r.LatencyMS > 0 {
-			totalMS += r.LatencyMS
-			okCount++
-		}
-	}
-	avg := 0
-	if okCount > 0 {
-		avg = totalMS / okCount
-	}
-	return results, avg
+	return results, true
 }
 
 func freeLocalPort() (int, error) {

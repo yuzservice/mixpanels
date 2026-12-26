@@ -355,22 +355,41 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
             {'{DAYS_LEFT}'}
           </button>
         </div>
-        <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
           <button
             type="button"
             disabled={refreshing}
             onClick={handleRefreshConfigs}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-sky-50 dark:bg-sky-500/15 hover:bg-sky-100 border border-sky-200/80 dark:border-sky-500/30 py-2 text-[11px] font-bold text-sky-700 dark:text-sky-300 transition active:scale-95 disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-1 rounded-xl bg-sky-50 dark:bg-sky-500/15 hover:bg-sky-100 border border-sky-200/80 dark:border-sky-500/30 py-2 px-1.5 text-[10.5px] font-bold text-sky-700 dark:text-sky-300 transition active:scale-95 disabled:opacity-50"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-            <span>{refreshing ? '...' : 'بروزرسانی کانفیگ‌ها'}</span>
+            <RefreshCw className={`h-3 w-3 shrink-0 ${refreshing ? 'animate-spin' : ''}`} />
+            <span className="truncate">{refreshing ? '...' : 'بروزرسانی کانفیگ‌ها'}</span>
+          </button>
+          <button
+            type="button"
+            title="افزودن کانفیگ اطلاعات و حجم"
+            onClick={() =>
+              setCustomInfoConfigs((prev) => [
+                {
+                  id: `info_${Date.now()}`,
+                  remark: '👤 {USERNAME} • 📊 {DATA_LEFT} • ⏳ {DAYS_LEFT} روز',
+                  is_enabled: true,
+                  position: 'top',
+                },
+                ...prev,
+              ])
+            }
+            className="inline-flex items-center justify-center gap-1 rounded-xl bg-indigo-600 hover:bg-indigo-500 py-2 px-1.5 text-[10.5px] font-extrabold text-white shadow-xs transition active:scale-95"
+          >
+            <Plus className="h-3 w-3 shrink-0" />
+            <span className="truncate">اطلاعات و حجم</span>
           </button>
           <button
             type="button"
             onClick={handleReset}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 py-2 text-[11px] font-bold text-slate-600 dark:text-slate-300 transition active:scale-95"
+            className="inline-flex items-center justify-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 py-2 px-1.5 text-[10.5px] font-bold text-slate-600 dark:text-slate-300 transition active:scale-95"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            <RotateCcw className="h-3 w-3 shrink-0" />
             <span>بازنشانی</span>
           </button>
         </div>
@@ -475,25 +494,6 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
             </select>
             <ChevronDown className="pointer-events-none absolute left-1.5 top-2 h-3.5 w-3.5 text-indigo-500 dark:text-slate-400" />
           </div>
-          <button
-            type="button"
-            title="افزودن کانفیگ اطلاعات و حجم"
-            onClick={() =>
-              setCustomInfoConfigs((prev) => [
-                {
-                  id: `info_${Date.now()}`,
-                  remark: '👤 {USERNAME} • 📊 {DATA_LEFT} • ⏳ {DAYS_LEFT} روز',
-                  is_enabled: true,
-                  position: 'top',
-                },
-                ...prev,
-              ])
-            }
-            className="inline-flex items-center gap-1 h-8 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-2.5 text-[11px] font-extrabold text-white shadow-xs transition active:scale-95 shrink-0"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>اطلاعات و حجم</span>
-          </button>
         </div>
 
       {loading ? (

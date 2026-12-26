@@ -173,6 +173,7 @@ export default function ResellerServersView({ panels, panelGroups, onNotify, onR
   useEffect(() => {
     if (targetGroupId === 'new') {
       setGroupNameDraft('');
+      setSelectedKeys(new Set());
       return;
     }
     if (activeTargetGroup) {
