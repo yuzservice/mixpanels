@@ -431,14 +431,14 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
 
       {/* LEFT COLUMN (8 cols): Integrated Filter Header + Configs List */}
       <div className="lg:col-span-8 soft-card mp-stagger rounded-[24px] overflow-hidden">
-        <div className="p-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/40 flex flex-wrap items-center gap-2">
-          <div className="relative flex-1 min-w-[180px]">
+        <div className="p-2.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/40 flex flex-wrap items-center gap-1.5">
+          <div className="relative flex-1 min-w-[130px]">
             <Search className="pointer-events-none absolute right-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
             <input
-              placeholder="جستجوی کانفیگ یا پنل..."
+              placeholder="جستجو..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full h-8.5 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-900 py-1.5 pr-8 pl-7 text-xs focus:border-indigo-500 focus:outline-none"
+              className="w-full h-8 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-900 py-1 pr-8 pl-7 text-xs focus:border-indigo-500 focus:outline-none"
             />
             {search && (
               <button
@@ -454,29 +454,30 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as 'all' | 'on' | 'off')}
-              className="appearance-none h-8.5 rounded-xl border border-indigo-200/80 dark:border-slate-700 bg-white dark:bg-slate-900 pr-2.5 pl-6 text-[11px] font-bold text-indigo-700 dark:text-slate-200 focus:border-indigo-500 focus:outline-none cursor-pointer"
+              className="appearance-none h-8 rounded-xl border border-indigo-200/80 dark:border-slate-700 bg-white dark:bg-slate-900 pr-2.5 pl-6 text-[11px] font-bold text-indigo-700 dark:text-slate-200 focus:border-indigo-500 focus:outline-none cursor-pointer"
             >
-              <option value="all">همه وضعیت‌ها</option>
-              <option value="on">فقط روشن</option>
-              <option value="off">فقط خاموش</option>
+              <option value="all">همه</option>
+              <option value="on">روشن</option>
+              <option value="off">خاموش</option>
             </select>
-            <ChevronDown className="pointer-events-none absolute left-1.5 top-2.5 h-3.5 w-3.5 text-indigo-500 dark:text-slate-400" />
+            <ChevronDown className="pointer-events-none absolute left-1.5 top-2 h-3.5 w-3.5 text-indigo-500 dark:text-slate-400" />
           </div>
           <div className="relative shrink-0">
             <select
               value={panelFilter}
               onChange={(e) => setPanelFilter(e.target.value)}
-              className="appearance-none h-8.5 max-w-[140px] rounded-xl border border-indigo-200/80 dark:border-slate-700 bg-white dark:bg-slate-900 pr-2.5 pl-6 text-[11px] font-bold text-indigo-700 dark:text-slate-200 focus:border-indigo-500 focus:outline-none truncate cursor-pointer"
+              className="appearance-none h-8 max-w-[115px] rounded-xl border border-indigo-200/80 dark:border-slate-700 bg-white dark:bg-slate-900 pr-2.5 pl-6 text-[11px] font-bold text-indigo-700 dark:text-slate-200 focus:border-indigo-500 focus:outline-none truncate cursor-pointer"
             >
               <option value="all">همه پنل‌ها</option>
               {panelNames.map(([id, name]) => (
                 <option key={id} value={id}>{name}</option>
               ))}
             </select>
-            <ChevronDown className="pointer-events-none absolute left-1.5 top-2.5 h-3.5 w-3.5 text-indigo-500 dark:text-slate-400" />
+            <ChevronDown className="pointer-events-none absolute left-1.5 top-2 h-3.5 w-3.5 text-indigo-500 dark:text-slate-400" />
           </div>
           <button
             type="button"
+            title="افزودن کانفیگ اطلاعات و حجم"
             onClick={() =>
               setCustomInfoConfigs((prev) => [
                 {
@@ -488,10 +489,10 @@ export default function MyHosts({ panelGroups, onNotify }: Props) {
                 ...prev,
               ])
             }
-            className="inline-flex items-center gap-1 h-8.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-3 text-[11px] font-extrabold text-white shadow-xs transition active:scale-95 shrink-0"
+            className="inline-flex items-center gap-1 h-8 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-2.5 text-[11px] font-extrabold text-white shadow-xs transition active:scale-95 shrink-0"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>افزودن کانفیگ اطلاعات و حجم</span>
+            <span>اطلاعات و حجم</span>
           </button>
         </div>
 
