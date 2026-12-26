@@ -31,7 +31,7 @@ func xrayPingAll(ctx context.Context, items []probedItem) ([]CachedConfig, int) 
 	}
 	xrayBin, err := exec.LookPath("xray")
 	if err != nil || xrayBin == "" {
-		return nil, -1 // xray not installed
+		return nil, -2 // xray not installed
 	}
 
 	results, ok := xrayPingBatch(ctx, xrayBin, items)
@@ -39,7 +39,6 @@ func xrayPingAll(ctx context.Context, items []probedItem) ([]CachedConfig, int) 
 		// If a single malformed outbound broke the full batch, isolate in smaller chunks
 		results = make([]CachedConfig, len(items))
 		const chunkSize = 10
-		anySucceeded := false
 		for start := 0; start < len(items); start += chunkSize {
 			end := start + chunkSize
 			if end > len(items) {
@@ -48,7 +47,6 @@ func xrayPingAll(ctx context.Context, items []probedItem) ([]CachedConfig, int) 
 			chunkRes, chunkOK := xrayPingBatch(ctx, xrayBin, items[start:end])
 			if chunkOK {
 				copy(results[start:end], chunkRes)
-				anySucceeded = true
 				continue
 			}
 			// Fallback to 1-by-1 inside the failing chunk so 1 bad config never breaks others
@@ -56,16 +54,12 @@ func xrayPingAll(ctx context.Context, items []probedItem) ([]CachedConfig, int) 
 				singleRes, singleOK := xrayPingBatch(ctx, xrayBin, items[idx:idx+1])
 				if singleOK && len(singleRes) == 1 {
 					results[idx] = singleRes[0]
-					anySucceeded = true
 				} else {
 					c := items[idx].Config
 					c.LatencyMS = -1
 					results[idx] = c
 				}
 			}
-		}
-		if !anySucceeded {
-			return nil, -1
 		}
 	}
 

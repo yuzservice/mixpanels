@@ -46,7 +46,7 @@ func ParseAndPingConfigs(ctx context.Context, rawLinks []string) ([]CachedConfig
 		return nil, 0
 	}
 
-	if res, avg := xrayPingAll(ctx, items); avg >= 0 && res != nil {
+	if res, avg := xrayPingAll(ctx, items); avg != -2 && res != nil {
 		return res, avg
 	}
 
