@@ -9,7 +9,6 @@ import {
   Server,
   Trash2,
   X,
-  Zap,
 } from 'lucide-react';
 import { api, Panel, PanelGroup } from '../api/client';
 import { SectionHeaderWithTutorial } from './SectionTutorialModal';
@@ -222,15 +221,6 @@ export default function ResellerServersView({ panels, panelGroups, onNotify, onR
     return list;
   }, [allServers, countryFilter, search, sortBy]);
 
-  const bestSummary = useMemo(() => {
-    const pings = allServers.map((s) => s.ping).filter((x) => x > 0);
-    const prices = allServers.map((s) => s.price).filter((x) => x > 0);
-    return {
-      minPing: pings.length > 0 ? Math.min(...pings) : 0,
-      minPrice: prices.length > 0 ? Math.min(...prices) : 0,
-    };
-  }, [allServers]);
-
   const toggleServer = (key: string) => {
     setSelectedKeys((prev) => {
       const next = new Set(prev);
@@ -339,8 +329,8 @@ export default function ResellerServersView({ panels, panelGroups, onNotify, onR
         sectionKey="marketplace"
       />
 
-      {/* TOP 3 KPI CARDS */}
-      <div className="grid grid-cols-3 gap-2.5 lg:gap-4 mp-stagger">
+      {/* TOP 2 KPI CARDS */}
+      <div className="grid grid-cols-2 gap-2.5 lg:gap-4 mp-stagger">
         <div className="soft-card rounded-[22px] p-3 lg:p-4 flex items-center justify-between gap-2">
           <div>
             <div className="text-[10px] lg:text-[11px] font-semibold text-slate-400">کل سرورها</div>
@@ -362,18 +352,6 @@ export default function ResellerServersView({ panels, panelGroups, onNotify, onR
           </div>
           <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl lg:rounded-2xl bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0">
             <Check className="h-4 w-4 lg:h-5 lg:w-5" />
-          </div>
-        </div>
-
-        <div className="soft-card rounded-[22px] p-3 lg:p-4 flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <div className="text-[10px] lg:text-[11px] font-semibold text-slate-400">بهترین پینگ / تعرفه</div>
-            <div className="text-xs lg:text-sm font-black text-sky-600 dark:text-sky-400 tabular-nums truncate mt-0.5">
-              {bestSummary.minPing > 0 ? `${toFaDigits(bestSummary.minPing)} ms` : '—'} • {bestSummary.minPrice > 0 ? `${faSlash(bestSummary.minPrice)} ت` : '—'}
-            </div>
-          </div>
-          <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl lg:rounded-2xl bg-sky-50 dark:bg-sky-500/20 text-sky-600 dark:text-sky-300 flex items-center justify-center shrink-0">
-            <Zap className="h-4 w-4 lg:h-5 lg:w-5" />
           </div>
         </div>
       </div>
