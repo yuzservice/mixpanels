@@ -2,13 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   Check,
-  Copy,
   Globe,
   Layers,
   Plus,
   Search,
   Server,
-  Sparkles,
   Trash2,
   X,
   Zap,
@@ -110,7 +108,6 @@ export default function ResellerServersView({ panels, panelGroups, onNotify, onR
   const [search, setSearch] = useState('');
   const [countryFilter, setCountryFilter] = useState('all');
   const [sortBy, setSortBy] = useState<'ping' | 'price' | 'uptime'>('ping');
-  const [onlySelected, setOnlySelected] = useState(false);
 
   const personalGroups = useMemo(() => panelGroups.filter((g) => !g.is_recommended), [panelGroups]);
 
@@ -207,7 +204,6 @@ export default function ResellerServersView({ panels, panelGroups, onNotify, onR
     const q = search.trim().toLowerCase();
     const list = allServers.filter((srv) => {
       if (countryFilter !== 'all' && srv.country !== countryFilter) return false;
-      if (onlySelected && !selectedKeys.has(srv.key)) return false;
       if (q) {
         const hay = `${srv.remark} ${srv.country} ${srv.panelName} ${srv.supplierCode}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -224,7 +220,7 @@ export default function ResellerServersView({ panels, panelGroups, onNotify, onR
       return b.uptime - a.uptime;
     });
     return list;
-  }, [allServers, countryFilter, onlySelected, selectedKeys, search, sortBy]);
+  }, [allServers, countryFilter, search, sortBy]);
 
   const bestSummary = useMemo(() => {
     const pings = allServers.map((s) => s.ping).filter((x) => x > 0);
@@ -323,13 +319,6 @@ export default function ResellerServersView({ panels, panelGroups, onNotify, onR
     }
   };
 
-  const handleCloneRecommended = () => {
-    const baseName = activeTargetGroup?.name || 'پکیج اختصاصی من';
-    setTargetGroupId('new');
-    setGroupNameDraft(`${baseName} (شخصی)`);
-    onNotify('ok', 'سرورهای انتخاب‌شده کپی شدند؛ نام پکیج را تنظیم و دکمه ذخیره را بزنید.');
-  };
-
   const handleDeleteGroup = async () => {
     if (!activeTargetGroup || activeTargetGroup.is_recommended) return;
     try {
@@ -400,9 +389,17 @@ export default function ResellerServersView({ panels, panelGroups, onNotify, onR
                 <Layers className="h-4 w-4 text-indigo-500" />
                 <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">پکیج مقصد (ارسال به ساب)</h3>
               </div>
-              <span className="rounded-lg bg-emerald-50 dark:bg-emerald-500/15 px-2 py-0.5 text-[10.5px] font-extrabold text-emerald-700 dark:text-emerald-300 tabular-nums">
-                {toFaDigits(selectedKeys.size)} انتخاب‌شده
-              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setTargetGroupId('new');
+                  setGroupNameDraft('');
+                }}
+                className="inline-flex items-center gap-1 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-2.5 py-1 text-[10.5px] font-extrabold text-white shadow-xs transition active:scale-95 shrink-0"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>ساخت پکیج جدید</span>
+              </button>
             </div>
 
             <div className="flex items-center gap-1.5">
@@ -430,22 +427,7 @@ export default function ResellerServersView({ panels, panelGroups, onNotify, onR
               )}
             </div>
 
-            {isReadOnlyRecommended ? (
-              <div className="rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50/70 dark:bg-amber-500/10 p-3 space-y-2">
-                <p className="text-[11px] font-semibold text-amber-800 dark:text-amber-200 flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5 shrink-0" />
-                  این پکیج پیشنهادی مدیریت است و برای ویرایش سرورها می‌توانید یک نسخه شخصی از آن بسازید.
-                </p>
-                <button
-                  type="button"
-                  onClick={handleCloneRecommended}
-                  className="w-full h-9 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition"
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                  کپی به پکیج جدید قابل ویرایش
-                </button>
-              </div>
-            ) : (
+            {!isReadOnlyRecommended && (
               <>
                 <div>
                   <label className="block text-[10.5px] font-bold text-slate-500 dark:text-slate-400 mb-1">
@@ -471,28 +453,6 @@ export default function ResellerServersView({ panels, panelGroups, onNotify, onR
                 </button>
               </>
             )}
-
-            <div className="grid grid-cols-2 gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setOnlySelected((v) => !v)}
-                className={`rounded-xl border py-2 text-[11px] font-bold transition ${
-                  onlySelected
-                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-200'
-                    : 'border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 text-slate-600 dark:text-slate-300'
-                }`}
-              >
-                فقط انتخاب‌شده‌ها ({toFaDigits(selectedKeys.size)})
-              </button>
-              <button
-                type="button"
-                disabled={isReadOnlyRecommended}
-                onClick={() => setSelectedKeys(new Set())}
-                className="rounded-xl bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-100 py-2 text-[11px] font-bold text-rose-600 dark:text-rose-300 disabled:opacity-40 transition"
-              >
-                حذف همه تیک‌ها
-              </button>
-            </div>
           </div>
 
           {/* Country Filter Card */}
