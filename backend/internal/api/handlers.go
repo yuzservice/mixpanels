@@ -1257,6 +1257,8 @@ func (h *Handler) ServeUnifiedSub(w http.ResponseWriter, r *http.Request) {
 	var expireSec int64
 	if user.ExpireAt != nil {
 		expireSec = user.ExpireAt.Unix()
+	} else if user.OnHoldDays > 0 {
+		expireSec = time.Now().Add(time.Duration(user.OnHoldDays) * 24 * time.Hour).Unix()
 	}
 	subTitle := getResellerSubTitle(r.Context(), h.pool, user.ResellerID)
 	profileTitle := subTitle + " - " + user.Username

@@ -2473,7 +2473,7 @@ export default function App() {
                       const isOpen = expandedUserId === u.id;
                       const expiryText =
                         u.status === 'active' && u.on_hold_days && u.on_hold_days > 0 && !u.expire_at
-                          ? `در انتظار اتصال (${toFaDigits(u.on_hold_days)} روز)`
+                          ? `${toFaDigits(u.on_hold_days)} روز (در انتظار اتصال)`
                           : u.status === 'active' && daysLeft !== null
                             ? `${toFaDigits(daysLeft)} روز مانده`
                             : statusLabel(u.status);
@@ -3759,7 +3759,7 @@ export default function App() {
               </div>
               {editingUser.status === 'active' && !editingUser.expire_at && (editingUser.on_hold_days || 0) > 0 && !editDaysTouched && (
                 <div className="rounded-xl border border-sky-200 dark:border-sky-500/30 bg-sky-50/70 dark:bg-sky-500/10 px-3 py-1.5 text-[11px] font-semibold text-sky-800 dark:text-sky-200">
-                  این اشتراک در حالت «شروع از اولین اتصال ({toFaDigits(editingUser.on_hold_days || 0)} روز)» است؛ تا قبل از اولین اتصال، کلاینت زمان را نامحدود نمایش می‌دهد.
+                  این اشتراک در حالت «شروع از اولین اتصال ({toFaDigits(editingUser.on_hold_days || 0)} روز)» است؛ مدت {toFaDigits(editingUser.on_hold_days || 0)} روز در کلاینت نمایش داده می‌شود و شمارش معکوس پس از اولین مصرف آغاز خواهد شد.
                 </div>
               )}
 

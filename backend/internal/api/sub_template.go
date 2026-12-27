@@ -91,6 +91,8 @@ func renderSubHTML(w http.ResponseWriter, r *http.Request, user *models.SubUser,
 			days = 0
 		}
 		statusLabel = fmt.Sprintf("فعال • %s روز", toPersianDigits(fmt.Sprintf("%d", days)))
+	} else if user.OnHoldDays > 0 {
+		statusLabel = fmt.Sprintf("فعال • %s روز (از اولین اتصال)", toPersianDigits(fmt.Sprintf("%d", user.OnHoldDays)))
 	}
 
 	var totalPanelSum int64
