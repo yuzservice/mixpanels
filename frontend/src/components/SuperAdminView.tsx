@@ -125,7 +125,8 @@ export default function SuperAdminView({
   onNavigateTab,
   financeSlot,
 }: Props) {
-  const [subTab, setSubTab] = useState<'overview' | 'resellers' | 'domains' | 'content' | 'system'>('overview');
+  const [subTab, setSubTab] = useState<'overview' | 'resellers' | 'domains' | 'content' | 'system' | 'logs'>('overview');
+  const [logFilter, setLogFilter] = useState<'all' | 'pending' | 'completed' | 'errors'>('all');
   const [sdDomain, setSdDomain] = useState('');
   const [sdMaxUsers, setSdMaxUsers] = useState('100');
   const [graceEdits, setGraceEdits] = useState<Record<string, string>>({});
@@ -157,21 +158,26 @@ export default function SuperAdminView({
   return (
     <div className="mx-auto max-w-2xl lg:max-w-none space-y-4">
       {/* Sub-navigation Pills */}
-      <div className="grid grid-cols-5 gap-1 rounded-2xl bg-slate-200/70 dark:bg-slate-900 p-1 text-[10.5px]">
+      <div className="grid grid-cols-6 gap-1 rounded-2xl bg-slate-200/70 dark:bg-slate-900 p-1 text-[10px] sm:text-[10.5px]">
         {[
           { k: 'overview', l: 'داشبورد', Icon: Activity },
           { k: 'resellers', l: 'همکاران', Icon: Users },
           { k: 'domains', l: 'دامنه‌ها', Icon: Globe },
           { k: 'content', l: 'محتوا', Icon: Megaphone },
           { k: 'system', l: 'سیستم', Icon: Settings },
+          { k: 'logs', l: 'لاگ‌ها', Icon: AlertTriangle },
         ].map(({ k, l, Icon }) => {
           const active = subTab === k;
+          const hasAlert = k === 'logs' && (syncErrors.length > 0 || syncQueue.some((q) => q.status === 'pending'));
           return (
             <button
               key={k}
               type="button"
-              onClick={() => setSubTab(k as typeof subTab)}
-              className={`flex flex-col sm:flex-row items-center justify-center gap-1 rounded-xl py-1.5 px-1 transition ${
+              onClick={() => {
+                setSubTab(k as typeof subTab);
+                if (k === 'logs') onRefreshSyncErrors();
+              }}
+              className={`relative flex flex-col sm:flex-row items-center justify-center gap-1 rounded-xl py-1.5 px-1 transition ${
                 active
                   ? 'bg-white dark:bg-indigo-600 text-indigo-700 dark:text-white font-extrabold shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 font-semibold hover:text-slate-900 dark:hover:text-white'
@@ -179,6 +185,7 @@ export default function SuperAdminView({
             >
               <Icon className="h-3.5 w-3.5 shrink-0" />
               <span>{l}</span>
+              {hasAlert && <span className="absolute top-1 left-1 w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />}
             </button>
           );
         })}
@@ -280,20 +287,25 @@ export default function SuperAdminView({
 
             <button
               type="button"
-              onClick={onRefreshSyncErrors}
+              onClick={() => {
+                setSubTab('logs');
+                onRefreshSyncErrors();
+              }}
               className="rounded-2xl p-3 bg-gradient-to-br from-rose-50/90 to-white dark:from-rose-950/40 dark:to-slate-900 border border-rose-100/90 dark:border-rose-500/30 shadow-xs text-right flex flex-col justify-between space-y-2 hover:-translate-y-0.5 transition"
             >
               <div className="flex items-center justify-between">
                 <div className="w-8 h-8 rounded-xl bg-rose-100/80 dark:bg-rose-500/20 text-rose-600 dark:text-rose-300 flex items-center justify-center">
                   <AlertTriangle className="h-4 w-4 mp-float" />
                 </div>
-                {syncErrors.length > 0 && <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />}
+                {(syncErrors.length > 0 || syncQueue.some((q) => q.status === 'pending')) && (
+                  <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+                )}
               </div>
               <div>
                 <div className="text-lg font-extrabold text-rose-700 dark:text-rose-300 leading-none tabular-nums">
-                  {toFaDigits(syncErrors.length)}
+                  {toFaDigits(syncErrors.length + syncQueue.filter((q) => q.status === 'pending').length)}
                 </div>
-                <div className="text-[10px] font-semibold text-rose-600/85 mt-1">خطای سینک API</div>
+                <div className="text-[10px] font-semibold text-rose-600/85 mt-1">صف و خطای سینک</div>
               </div>
             </button>
 
@@ -1064,6 +1076,174 @@ export default function SuperAdminView({
             >
               باز کردن
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== SUBTAB 6: SYNC QUEUE & API LOGS ==================== */}
+      {subTab === 'logs' && (
+        <div className="space-y-3.5 mp-page-in">
+          <div className="grid grid-cols-3 gap-2.5">
+            <div className="soft-card rounded-2xl p-3">
+              <div className="text-[10px] text-slate-400 font-semibold">در صف انتظار</div>
+              <div className="text-base font-black text-amber-600 dark:text-amber-300 tabular-nums mt-0.5">
+                {toFaDigits(syncQueue.filter((q) => q.status === 'pending').length)}
+              </div>
+            </div>
+            <div className="soft-card rounded-2xl p-3">
+              <div className="text-[10px] text-slate-400 font-semibold">تکمیل‌شده اخیر</div>
+              <div className="text-base font-black text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5">
+                {toFaDigits(syncQueue.filter((q) => q.status === 'completed').length)}
+              </div>
+            </div>
+            <div className="soft-card rounded-2xl p-3">
+              <div className="text-[10px] text-slate-400 font-semibold">خطای اکانت پنل</div>
+              <div className="text-base font-black text-rose-600 dark:text-rose-400 tabular-nums mt-0.5">
+                {toFaDigits(syncErrors.length)}
+              </div>
+            </div>
+          </div>
+
+          <div className="soft-card rounded-[24px] p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-[10.5px] font-bold">
+                {[
+                  { id: 'all', label: 'همه' },
+                  { id: 'pending', label: `در انتظار (${toFaDigits(syncQueue.filter((q) => q.status === 'pending').length)})` },
+                  { id: 'completed', label: 'تکمیل‌شده' },
+                  { id: 'errors', label: `خطای اکانت (${toFaDigits(syncErrors.length)})` },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setLogFilter(f.id as typeof logFilter)}
+                    className={`rounded-xl px-2.5 py-1 transition ${
+                      logFilter === f.id
+                        ? 'bg-[#0B1B36] text-white'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={onRefreshSyncErrors}
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-[10.5px] font-bold hover:bg-slate-50 dark:hover:bg-slate-800"
+              >
+                <RefreshCw className="h-3 w-3" /> بروزرسانی
+              </button>
+            </div>
+
+            {logFilter !== 'errors' && (
+              <div className="space-y-1.5 max-h-[420px] overflow-y-auto">
+                {syncQueue
+                  .filter((q) => (logFilter === 'all' ? true : q.status === logFilter))
+                  .map((q) => {
+                    const actionFa =
+                      q.action === 'disable'
+                        ? 'غیرفعال‌سازی'
+                        : q.action === 'enable'
+                          ? 'فعال‌سازی'
+                          : q.action === 'update_limits'
+                            ? 'بروزرسانی حجم/زمان'
+                            : q.action === 'delete'
+                              ? 'حذف از پنل'
+                              : q.action;
+                    const isPending = q.status === 'pending';
+                    return (
+                      <div
+                        key={q.id}
+                        className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-[11px] ${
+                          isPending
+                            ? 'border-amber-500/30 bg-amber-50/40 dark:bg-slate-950'
+                            : 'border-emerald-500/20 bg-emerald-50/25 dark:bg-slate-950/60'
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <div className="flex items-center gap-1.5 flex-wrap font-bold">
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[9.5px] font-extrabold ${
+                                isPending
+                                  ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
+                                  : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                              }`}
+                            >
+                              {actionFa}
+                            </span>
+                            <span dir="ltr" className="truncate">{q.username || '—'}</span>
+                            <span className="text-slate-400">•</span>
+                            <span className="text-sky-600 dark:text-sky-300 truncate">{q.panel_name}</span>
+                            <span className="text-[9.5px] text-slate-400 tabular-nums">
+                              ({isPending ? `تلاش ${toFaDigits(q.attempts)}` : 'تکمیل شد'})
+                            </span>
+                          </div>
+                          {q.last_error && (
+                            <div dir="ltr" className="text-[10px] text-rose-500 break-all text-right">
+                              {q.last_error}
+                            </div>
+                          )}
+                          <div className="text-[9.5px] text-slate-400 tabular-nums">
+                            {new Date(q.updated_at).toLocaleString('fa-IR')}
+                          </div>
+                        </div>
+                        {isPending && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              api.adminRetrySyncQueueItem(q.id)
+                                .then(() => {
+                                  onNotify('ok', `عملیات ${actionFa} برای ${q.username} اجرا شد.`);
+                                  onRefreshSyncErrors();
+                                })
+                                .catch((err) => onNotify('err', err instanceof Error ? err.message : 'خطا'))
+                            }
+                            className="rounded-lg bg-[#0B1B36] text-white px-2.5 py-1.5 text-[10px] font-bold shrink-0 hover:bg-[#132D58]"
+                          >
+                            اجرای فوری
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                {syncQueue.filter((q) => (logFilter === 'all' ? true : q.status === logFilter)).length === 0 && (
+                  <div className="text-center text-xs text-slate-400 py-6">
+                    موردی در صف همگام‌سازی ثبت نشده است.
+                  </div>
+                )}
+              </div>
+            )}
+
+            {(logFilter === 'all' || logFilter === 'errors') && syncErrors.length > 0 && (
+              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+                <div className="text-[11px] font-extrabold text-rose-600 dark:text-rose-400">خطاهای ساخت/سینک روی پنل</div>
+                {syncErrors.map((se) => (
+                  <div key={se.id} className="flex items-center justify-between gap-2 rounded-xl border border-rose-500/25 bg-rose-50/40 dark:bg-slate-950 px-3 py-2 text-[11px]">
+                    <div className="min-w-0">
+                      <div className="font-bold truncate">
+                        <span dir="ltr">{se.username}</span> • <span className="text-sky-600 dark:text-sky-300">{se.panel_name}</span>
+                      </div>
+                      <div dir="ltr" className="text-[10px] text-rose-500 break-all text-right">{se.sync_error}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        api.adminRetryUserSync(se.sub_user_id)
+                          .then(() => {
+                            onNotify('ok', `سینک مجدد ${se.username} انجام شد.`);
+                            onRefreshSyncErrors();
+                          })
+                          .catch((err) => onNotify('err', err instanceof Error ? err.message : 'خطا'))
+                      }
+                      className="rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300 px-2 py-1 text-[10px] font-bold shrink-0"
+                    >
+                      تلاش مجدد
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
