@@ -421,7 +421,7 @@ func (s *SyncService) UpdateMultiPanelUser(ctx context.Context, userID string, i
 			if acc.RemoteUserID == "" {
 				return
 			}
-			_ = s.ExecuteOrEnqueueUpdateUser(ctx, userID, acc.PanelID, acc.RemoteUserID, acc.InboundID, existing.Username, panels.UpdateUserRequest{
+			_ = s.ExecuteOrEnqueueUpdateUser(ctx, userID, acc.PanelID, acc.RemoteUserID, acc.InboundID, user.Username, panels.UpdateUserRequest{
 				RemoteUserID:   acc.RemoteUserID,
 				InboundID:      acc.InboundID,
 				DataLimitBytes: in.DataLimitBytes,
