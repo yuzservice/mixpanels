@@ -448,8 +448,24 @@ export const api = {
     req<{
       sync_errors: Array<{ id: string; sub_user_id: string; username: string; panel_name: string; panel_type: string; sync_error: string; updated_at: string }>;
       bulk_jobs: Array<{ id: string; action: string; status: string; total_count: number; done_count: number; error_count: number; created_at: string }>;
+      sync_queue?: Array<{
+        id: string;
+        sub_user_id: string;
+        panel_id: string;
+        panel_name: string;
+        panel_type: string;
+        username: string;
+        action: string;
+        status: string;
+        attempts: number;
+        last_error: string;
+        next_retry_at: string;
+        completed_at?: string;
+        updated_at: string;
+      }>;
     }>('/api/admin/sync-errors'),
   adminRetryUserSync: (userId: string) => req('/api/admin/sync-errors/' + userId + '/retry', { method: 'POST' }),
+  adminRetrySyncQueueItem: (queueId: string) => req('/api/admin/sync-queue/' + queueId + '/retry', { method: 'POST' }),
   adminCreateTier: (payload: unknown) => req('/api/admin/tiers', { method: 'POST', body: JSON.stringify(payload) }),
   adminDeleteTier: (id: string) => req('/api/admin/tiers/' + id, { method: 'DELETE' }),
   adminCreateCampaign: (payload: unknown) => req('/api/admin/campaigns', { method: 'POST', body: JSON.stringify(payload) }),

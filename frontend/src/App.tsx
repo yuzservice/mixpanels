@@ -259,6 +259,7 @@ export default function App() {
   const [banner, setBanner] = useState<{ type: 'ok' | 'err' | 'warn'; msg: string } | null>(null);
   const [adminSyncErrors, setAdminSyncErrors] = useState<Array<{ id: string; sub_user_id: string; username: string; panel_name: string; panel_type: string; sync_error: string; updated_at: string }>>([]);
   const [adminBulkJobs, setAdminBulkJobs] = useState<Array<{ id: string; action: string; status: string; total_count: number; done_count: number; error_count: number; created_at: string }>>([]);
+  const [adminSyncQueue, setAdminSyncQueue] = useState<Array<{ id: string; sub_user_id: string; panel_id: string; panel_name: string; panel_type: string; username: string; action: string; status: string; attempts: number; last_error: string; next_retry_at: string; completed_at?: string; updated_at: string }>>([]);
 
   // Admin forms
   const [tRole, setTRole] = useState<'reseller' | 'supplier'>('reseller');
@@ -409,6 +410,7 @@ export default function App() {
         api.adminListSyncErrors().then((se) => {
           setAdminSyncErrors(se?.sync_errors || []);
           setAdminBulkJobs(se?.bulk_jobs || []);
+          setAdminSyncQueue(se?.sync_queue || []);
         }).catch(() => {});
       }
     }, 50);
@@ -3165,10 +3167,12 @@ export default function App() {
             tgTokenMask={tgTokenMask}
             syncErrors={adminSyncErrors}
             bulkJobs={adminBulkJobs}
+            syncQueue={adminSyncQueue}
             onRefreshSyncErrors={() =>
               api.adminListSyncErrors().then((se) => {
                 setAdminSyncErrors(se?.sync_errors || []);
                 setAdminBulkJobs(se?.bulk_jobs || []);
+                setAdminSyncQueue(se?.sync_queue || []);
               }).catch(() => {})
             }
             onNotify={notify}

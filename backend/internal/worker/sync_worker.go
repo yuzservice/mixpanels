@@ -34,6 +34,7 @@ func NewSyncWorker(pool *pgxpool.Pool, syncSvc *service.SyncService, interval ti
 
 func (w *SyncWorker) Start(ctx context.Context) {
 	go w.syncSvc.EvaluatePanelQuality(ctx)
+	go w.syncSvc.ProcessPanelSyncQueue(ctx)
 
 	trafficTicker := time.NewTicker(w.interval)
 	defer trafficTicker.Stop()
@@ -41,10 +42,15 @@ func (w *SyncWorker) Start(ctx context.Context) {
 	qualityTicker := time.NewTicker(w.qualityInterval)
 	defer qualityTicker.Stop()
 
+	queueTicker := time.NewTicker(1 * time.Minute)
+	defer queueTicker.Stop()
+
 	for {
 		select {
 		case <-ctx.Done():
 			return
+		case <-queueTicker.C:
+			go w.syncSvc.ProcessPanelSyncQueue(ctx)
 		case <-qualityTicker.C:
 			go w.syncSvc.EvaluatePanelQuality(ctx)
 		case <-trafficTicker.C:

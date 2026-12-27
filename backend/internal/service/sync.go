@@ -418,11 +418,10 @@ func (s *SyncService) UpdateMultiPanelUser(ctx context.Context, userID string, i
 		wg.Add(1)
 		go func(acc models.UserPanelAccount) {
 			defer wg.Done()
-			prov, _, err := s.LoadProvider(ctx, acc.PanelID)
-			if err != nil || acc.RemoteUserID == "" {
+			if acc.RemoteUserID == "" {
 				return
 			}
-			_, err = prov.UpdateUser(ctx, panels.UpdateUserRequest{
+			_ = s.ExecuteOrEnqueueUpdateUser(ctx, userID, acc.PanelID, acc.RemoteUserID, acc.InboundID, existing.Username, panels.UpdateUserRequest{
 				RemoteUserID:   acc.RemoteUserID,
 				InboundID:      acc.InboundID,
 				DataLimitBytes: in.DataLimitBytes,
@@ -431,14 +430,6 @@ func (s *SyncService) UpdateMultiPanelUser(ctx context.Context, userID string, i
 				Enabled:        in.Status == "active",
 				Note:           in.Note,
 			})
-			syncStatus, syncErr := "synced", ""
-			if err != nil {
-				syncStatus, syncErr = "error", err.Error()
-			}
-			_, _ = s.pool.Exec(ctx, `
-				UPDATE user_panel_accounts SET sync_status = $1, sync_error = $2, last_synced_at = NOW(), updated_at = NOW()
-				WHERE id = $3
-			`, syncStatus, syncErr, acc.ID)
 		}(a)
 	}
 
@@ -614,15 +605,7 @@ func (s *SyncService) DeleteMultiPanelUser(ctx context.Context, userID string) e
 				sem <- struct{}{}
 				defer func() { <-sem }()
 
-				prov, _, err := s.LoadProvider(delCtx, acc.PanelID)
-				if err != nil {
-					log.Printf("[delete-user] load provider %s failed for %s: %v", acc.PanelID, username, err)
-					return
-				}
-				if err := prov.DeleteUser(delCtx, acc.RemoteUserID, acc.InboundID); err != nil {
-					log.Printf("[delete-user] remote delete failed on panel %s (%s): %v; disabling instead", acc.PanelID, acc.RemoteUserID, err)
-					_ = prov.SetUserEnabled(delCtx, acc.RemoteUserID, acc.InboundID, false)
-				}
+				s.ExecuteOrEnqueueDeleteUser(delCtx, acc.PanelID, acc.RemoteUserID, acc.InboundID, username)
 			}(a)
 		}
 		wg.Wait()
@@ -659,9 +642,7 @@ func (s *SyncService) SyncUserTraffic(ctx context.Context, userID string) (*mode
 					if has && acc.RemoteUserID != "" {
 						if !acc.IsActive {
 							_, _ = s.pool.Exec(ctx, `UPDATE user_panel_accounts SET is_active = TRUE, updated_at = NOW() WHERE id = $1`, acc.ID)
-							if prov, _, perr := s.LoadProvider(ctx, pid); perr == nil {
-								_ = prov.SetUserEnabled(ctx, acc.RemoteUserID, acc.InboundID, user.Status == "active")
-							}
+							s.ExecuteOrEnqueueSetEnabled(ctx, user.ID, pid, acc.RemoteUserID, acc.InboundID, user.Username, user.Status == "active")
 							changed = true
 						}
 					} else {
@@ -1000,9 +981,7 @@ func (s *SyncService) ResetUserTraffic(ctx context.Context, userID string) (*mod
 		wg.Add(1)
 		go func(acc models.UserPanelAccount) {
 			defer wg.Done()
-			if prov, _, err := s.LoadProvider(ctx, acc.PanelID); err == nil {
-				_ = prov.SetUserEnabled(ctx, acc.RemoteUserID, acc.InboundID, true)
-			}
+			s.ExecuteOrEnqueueSetEnabled(ctx, userID, acc.PanelID, acc.RemoteUserID, acc.InboundID, user.Username, true)
 		}(a)
 	}
 	wg.Wait()
@@ -1103,11 +1082,7 @@ func (s *SyncService) syncUserExpireToPanels(ctx context.Context, userID string,
 		if acc.RemoteUserID == "" || !acc.IsActive {
 			continue
 		}
-		prov, _, err := s.LoadProvider(ctx, acc.PanelID)
-		if err != nil {
-			continue
-		}
-		_, _ = prov.UpdateUser(ctx, panels.UpdateUserRequest{
+		_ = s.ExecuteOrEnqueueUpdateUser(ctx, userID, acc.PanelID, acc.RemoteUserID, acc.InboundID, user.Username, panels.UpdateUserRequest{
 			RemoteUserID:   acc.RemoteUserID,
 			InboundID:      acc.InboundID,
 			DataLimitBytes: user.DataLimitBytes,
@@ -1178,11 +1153,7 @@ func (s *SyncService) activateReservedPackageIfNeeded(ctx context.Context, userI
 			if acc.RemoteUserID == "" || !acc.IsActive {
 				continue
 			}
-			prov, _, perr := s.LoadProvider(bgCtx, acc.PanelID)
-			if perr != nil {
-				continue
-			}
-			_, _ = prov.UpdateUser(bgCtx, panels.UpdateUserRequest{
+			_ = s.ExecuteOrEnqueueUpdateUser(bgCtx, userID, acc.PanelID, acc.RemoteUserID, acc.InboundID, user.Username, panels.UpdateUserRequest{
 				RemoteUserID:   acc.RemoteUserID,
 				InboundID:      acc.InboundID,
 				DataLimitBytes: newLimit,
@@ -1330,9 +1301,7 @@ func (s *SyncService) SyncPanelGroupUsers(ctx context.Context, panelGroupID stri
 				existing[a.PanelID] = a
 				// Soft-disable removed panels on remote (no immediate hard delete so re-enabling is instant)
 				if !newSet[a.PanelID] && a.RemoteUserID != "" {
-					if prov, _, perr := s.LoadProvider(ctx, a.PanelID); perr == nil {
-						_ = prov.SetUserEnabled(ctx, a.RemoteUserID, a.InboundID, false)
-					}
+					s.ExecuteOrEnqueueSetEnabled(ctx, u.ID, a.PanelID, a.RemoteUserID, a.InboundID, u.Username, false)
 				}
 			}
 			// Enable existing or create new panel accounts for newPanelIDs
@@ -1341,9 +1310,7 @@ func (s *SyncService) SyncPanelGroupUsers(ctx context.Context, panelGroupID stri
 				if has && acc.RemoteUserID != "" {
 					if !acc.IsActive {
 						_, _ = s.pool.Exec(ctx, `UPDATE user_panel_accounts SET is_active = TRUE, updated_at = NOW() WHERE id = $1`, acc.ID)
-						if prov, _, perr := s.LoadProvider(ctx, pid); perr == nil {
-							_ = prov.SetUserEnabled(ctx, acc.RemoteUserID, acc.InboundID, u.Status == "active")
-						}
+						s.ExecuteOrEnqueueSetEnabled(ctx, u.ID, pid, acc.RemoteUserID, acc.InboundID, u.Username, u.Status == "active")
 					}
 				} else {
 					createdAcc := s.createOnSinglePanel(ctx, *u, pid, 0, nil)
@@ -1359,8 +1326,8 @@ func (s *SyncService) SyncPanelGroupUsers(ctx context.Context, panelGroupID stri
 }
 
 func (s *SyncService) DisableUserEverywhere(ctx context.Context, userID, newStatus string) error {
-	var subToken string
-	err := s.pool.QueryRow(ctx, `UPDATE sub_users SET status = $1, updated_at = NOW() WHERE id = $2 RETURNING sub_token`, newStatus, userID).Scan(&subToken)
+	var subToken, username string
+	err := s.pool.QueryRow(ctx, `UPDATE sub_users SET status = $1, updated_at = NOW() WHERE id = $2 RETURNING sub_token, username`, newStatus, userID).Scan(&subToken, &username)
 	if err != nil {
 		return err
 	}
@@ -1369,9 +1336,7 @@ func (s *SyncService) DisableUserEverywhere(ctx context.Context, userID, newStat
 		if acc.RemoteUserID == "" {
 			continue
 		}
-		if prov, _, err := s.LoadProvider(ctx, acc.PanelID); err == nil {
-			_ = prov.SetUserEnabled(ctx, acc.RemoteUserID, acc.InboundID, false)
-		}
+		s.ExecuteOrEnqueueSetEnabled(ctx, userID, acc.PanelID, acc.RemoteUserID, acc.InboundID, username, false)
 	}
 	s.invalidateSubCache(ctx, subToken)
 	return nil
@@ -1982,19 +1947,21 @@ func (s *SyncService) ProbePanelConfigs(ctx context.Context, prov panels.PanelPr
 }
 
 func (s *SyncService) EvaluatePanelQuality(ctx context.Context) {
-	rows, err := s.pool.Query(ctx, `SELECT id, quality_score, uptime_pct FROM panels WHERE is_active = TRUE`)
+	rows, err := s.pool.Query(ctx, `SELECT id, name, quality_score, uptime_pct, COALESCE(quality_status, 'healthy') FROM panels WHERE is_active = TRUE`)
 	if err != nil {
 		return
 	}
 	type item struct {
-		id     string
-		score  float64
-		uptime float64
+		id         string
+		name       string
+		score      float64
+		uptime     float64
+		prevStatus string
 	}
 	var list []item
 	for rows.Next() {
 		var it item
-		if rows.Scan(&it.id, &it.score, &it.uptime) == nil {
+		if rows.Scan(&it.id, &it.name, &it.score, &it.uptime, &it.prevStatus) == nil {
 			list = append(list, it)
 		}
 	}
@@ -2068,6 +2035,23 @@ func (s *SyncService) EvaluatePanelQuality(ctx context.Context) {
 			_, _ = s.pool.Exec(ctx, `
 				UPDATE panels SET cached_configs = $1, latency_ms = $2, updated_at = NOW() WHERE id = $3
 			`, cfgJSON, tcpLatency, it.id)
+		}
+
+		if status == "down" {
+			go s.SendAdminTelegramAlert(
+				context.Background(),
+				"panel_down:"+it.id,
+				30*time.Minute,
+				fmt.Sprintf("🔴 هشدار قطعی پنل در MixPanels\nپنل: %s\nخطا: %s\n\nعملیات کاربران روی این پنل در صف انتظار ذخیره می‌شوند و پس از وصل شدن خودکار اعمال خواهند شد.", it.name, lastErr),
+			)
+		} else if it.prevStatus == "down" && testErr == nil {
+			go s.SendAdminTelegramAlert(
+				context.Background(),
+				"panel_up:"+it.id,
+				5*time.Minute,
+				fmt.Sprintf("🟢 پنل «%s» دوباره متصل شد.\nدر حال اجرای خودکار عملیات‌های معوق صف همگام‌سازی...", it.name),
+			)
+			go s.ProcessPanelSyncQueue(context.Background())
 		}
 	}
 }

@@ -33,6 +33,22 @@ interface SyncErrItem {
   updated_at: string;
 }
 
+interface SyncQueueItem {
+  id: string;
+  sub_user_id: string;
+  panel_id: string;
+  panel_name: string;
+  panel_type: string;
+  username: string;
+  action: string;
+  status: string;
+  attempts: number;
+  last_error: string;
+  next_retry_at: string;
+  completed_at?: string;
+  updated_at: string;
+}
+
 interface BulkJobItem {
   id: string;
   action: string;
@@ -62,6 +78,7 @@ interface Props {
   tgTokenMask: string;
   syncErrors: SyncErrItem[];
   bulkJobs: BulkJobItem[];
+  syncQueue?: SyncQueueItem[];
   onRefreshSyncErrors: () => void;
   onNotify: (type: 'ok' | 'err' | 'warn', msg: string) => void;
   onRefreshAll: () => void;
@@ -101,6 +118,7 @@ export default function SuperAdminView({
   tgTokenMask,
   syncErrors,
   bulkJobs,
+  syncQueue = [],
   onRefreshSyncErrors,
   onNotify,
   onRefreshAll,
@@ -419,10 +437,17 @@ export default function SuperAdminView({
             </div>
           )}
 
-          {/* Sync Errors & Bulk Jobs Monitor */}
-          <div className="soft-card rounded-[24px] p-4 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-extrabold">خطاهای سینک API و عملیات دسته‌جمعی</h3>
+          {/* Sync Errors, Durable Queue & Bulk Jobs Monitor */}
+          <div className="soft-card rounded-[24px] p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <h3 className="text-xs font-extrabold">صف همگام‌سازی و خطاهای API</h3>
+                {syncQueue.filter((q) => q.status === 'pending').length > 0 && (
+                  <span className="rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300 px-2 py-0.5 text-[10px] font-extrabold tabular-nums">
+                    {toFaDigits(syncQueue.filter((q) => q.status === 'pending').length)} در انتظار
+                  </span>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={onRefreshSyncErrors}
@@ -431,11 +456,75 @@ export default function SuperAdminView({
                 <RefreshCw className="h-3 w-3" /> بروزرسانی
               </button>
             </div>
-            {syncErrors.length === 0 ? (
-              <div className="flex items-center gap-1.5 text-[11px] text-emerald-600 dark:text-emerald-400 py-1">
-                <CheckCircle2 className="h-4 w-4" /> هیچ خطای سینکی ثبت نشده است.
+
+            {syncQueue.length > 0 && (
+              <div className="space-y-1.5 max-h-60 overflow-y-auto">
+                {syncQueue.slice(0, 20).map((q) => {
+                  const actionFa =
+                    q.action === 'disable'
+                      ? 'غیرفعال‌سازی'
+                      : q.action === 'enable'
+                        ? 'فعال‌سازی'
+                        : q.action === 'update_limits'
+                          ? 'بروزرسانی حجم/زمان'
+                          : q.action === 'delete'
+                            ? 'حذف از پنل'
+                            : q.action;
+                  const isPending = q.status === 'pending';
+                  return (
+                    <div
+                      key={q.id}
+                      className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-[11px] ${
+                        isPending
+                          ? 'border-amber-500/30 bg-amber-50/40 dark:bg-slate-950'
+                          : 'border-emerald-500/20 bg-emerald-50/30 dark:bg-slate-950/60'
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 flex-wrap font-bold">
+                          <span className={`px-1.5 py-0.5 rounded text-[9.5px] font-extrabold ${isPending ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300' : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'}`}>
+                            {actionFa}
+                          </span>
+                          <span dir="ltr" className="truncate">{q.username || '—'}</span>
+                          <span className="text-slate-400">•</span>
+                          <span className="text-sky-600 dark:text-sky-300 truncate">{q.panel_name}</span>
+                          <span className="text-[9.5px] text-slate-400 tabular-nums">
+                            ({isPending ? `تلاش ${toFaDigits(q.attempts)}` : 'تکمیل شد'})
+                          </span>
+                        </div>
+                        {q.last_error && (
+                          <div dir="ltr" className="text-[10px] text-rose-500 truncate text-right mt-0.5">
+                            {q.last_error}
+                          </div>
+                        )}
+                      </div>
+                      {isPending && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            api.adminRetrySyncQueueItem(q.id)
+                              .then(() => {
+                                onNotify('ok', `عملیات ${actionFa} برای ${q.username} با موفقیت اجرا شد.`);
+                                onRefreshSyncErrors();
+                              })
+                              .catch((err) => onNotify('err', err instanceof Error ? err.message : 'خطا'))
+                          }
+                          className="rounded-lg bg-[#0B1B36] text-white px-2.5 py-1 text-[10px] font-bold shrink-0 hover:bg-[#132D58]"
+                        >
+                          اجرای فوری
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
-            ) : (
+            )}
+
+            {syncErrors.length === 0 && syncQueue.length === 0 ? (
+              <div className="flex items-center gap-1.5 text-[11px] text-emerald-600 dark:text-emerald-400 py-1">
+                <CheckCircle2 className="h-4 w-4" /> هیچ خطای سینک یا عملیات معلقی وجود ندارد.
+              </div>
+            ) : syncErrors.length > 0 ? (
               <div className="space-y-1.5 max-h-56 overflow-y-auto">
                 {syncErrors.map((se) => (
                   <div key={se.id} className="flex items-center justify-between gap-2 rounded-xl border border-rose-500/25 bg-rose-50/40 dark:bg-slate-950 px-3 py-2 text-[11px]">
@@ -462,7 +551,7 @@ export default function SuperAdminView({
                   </div>
                 ))}
               </div>
-            )}
+            ) : null}
             {bulkJobs.length > 0 && (
               <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1 text-[10.5px] tabular-nums">
                 {bulkJobs.slice(0, 5).map((bj) => (

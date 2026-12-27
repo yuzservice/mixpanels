@@ -176,6 +176,7 @@ func NewRouter(
 			r.Put("/admin/accounts/{id}", h.AdminUpdateAccount)
 			r.Get("/admin/sync-errors", h.AdminListSyncErrors)
 			r.Post("/admin/sync-errors/{id}/retry", h.AdminRetryUserSync)
+			r.Post("/admin/sync-queue/{id}/retry", h.AdminRetrySyncQueueItem)
 			r.Get("/admin/backup", h.AdminGetBackups)
 			r.Put("/admin/backup/settings", h.AdminSaveBackupSettings)
 			r.Post("/admin/backup/run", h.AdminRunBackup)
@@ -1053,10 +1054,25 @@ func (h *Handler) AdminListSyncErrors(w http.ResponseWriter, r *http.Request) {
 		}
 		bRows.Close()
 	}
+	syncQueue, _ := h.syncSvc.ListSyncQueue(r.Context(), 50)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"sync_errors": syncErrors,
 		"bulk_jobs":   bulkJobs,
+		"sync_queue":  syncQueue,
 	})
+}
+
+func (h *Handler) AdminRetrySyncQueueItem(w http.ResponseWriter, r *http.Request) {
+	if !auth.HasRole(r.Context(), "superadmin") {
+		writeError(w, http.StatusForbidden, "superadmin only")
+		return
+	}
+	queueID := chi.URLParam(r, "id")
+	if err := h.syncSvc.RetrySyncQueueItem(r.Context(), queueID); err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "completed"})
 }
 
 func (h *Handler) AdminRetryUserSync(w http.ResponseWriter, r *http.Request) {
