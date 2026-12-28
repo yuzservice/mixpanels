@@ -3378,18 +3378,18 @@ export default function App() {
             {epAuthType === 'password' ? (
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">نام کاربری *</label>
-                  <input required dir="ltr" name="panel_edit_user_nofill" autoComplete="off" value={epUser} onChange={(e) => setEpUser(e.target.value)} placeholder="Username *" className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs text-left text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none" />
+                  <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">نام کاربری جدید</label>
+                  <input dir="ltr" name="panel_edit_user_nofill" autoComplete="off" value={epUser} onChange={(e) => setEpUser(e.target.value)} placeholder="خالی = بدون تغییر" className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs text-left text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none" />
                 </div>
                 <div>
-                  <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">رمز عبور *</label>
-                  <input required dir="ltr" name="panel_edit_pass_nofill" autoComplete="new-password" type="password" value={epPass} onChange={(e) => setEpPass(e.target.value)} placeholder="Password *" className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs text-left text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none" />
+                  <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">رمز عبور جدید</label>
+                  <input dir="ltr" name="panel_edit_pass_nofill" autoComplete="new-password" type="password" value={epPass} onChange={(e) => setEpPass(e.target.value)} placeholder="خالی = بدون تغییر" className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs text-left text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none" />
                 </div>
               </div>
             ) : (
               <div>
-                <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">توکن API *</label>
-                <input required dir="ltr" name="panel_edit_token_nofill" autoComplete="new-password" type="password" value={epToken} onChange={(e) => setEpToken(e.target.value)} placeholder="توکن API *" className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs text-left text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none" />
+                <label className="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-1">توکن API جدید</label>
+                <input dir="ltr" name="panel_edit_token_nofill" autoComplete="new-password" type="password" value={epToken} onChange={(e) => setEpToken(e.target.value)} placeholder="در صورت خالی ماندن تغییر نمی‌کند" className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs text-left text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none" />
               </div>
             )}
 
