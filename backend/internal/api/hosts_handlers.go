@@ -46,12 +46,26 @@ func (h *Handler) ListResellerHosts(w http.ResponseWriter, r *http.Request) {
 	}
 	overrides := make(map[string]ov)
 	dynOverrides := make(map[string]ov)
+	prefixOverrides := make(map[string]ov)
+	registerOverride := func(pid, orig, cust string, en bool, ord int) {
+		val := ov{custom: cust, enabled: en, order: ord}
+		overrides[pid+"|"+orig] = val
+		if dk := service.DynamicRemarkKey(orig); dk != "" {
+			dynOverrides[pid+"|"+dk] = val
+		} else if dashIdx := strings.LastIndex(orig, "-"); dashIdx > 0 {
+			suf := orig[dashIdx+1:]
+			if len(suf) >= 3 && !strings.ContainsAny(suf, " \t") {
+				prefixOverrides[pid+"|"+orig[:dashIdx]] = val
+			}
+		}
+	}
 	if isRecommendedGroup && claims.Role != "superadmin" {
 		adminRows, adminErr := h.pool.Query(r.Context(), `
 			SELECT o.panel_id::text, o.original_remark, o.custom_remark, o.is_enabled, o.sort_order
 			FROM reseller_host_overrides o
 			JOIN accounts a ON a.id = o.reseller_id
 			WHERE a.role = 'superadmin'
+			ORDER BY o.updated_at ASC
 		`)
 		if adminErr == nil {
 			for adminRows.Next() {
@@ -59,13 +73,7 @@ func (h *Handler) ListResellerHosts(w http.ResponseWriter, r *http.Request) {
 				var en bool
 				var ord int
 				if adminRows.Scan(&pid, &orig, &cust, &en, &ord) == nil {
-					val := ov{custom: cust, enabled: en, order: ord}
-					overrides[pid+"|"+orig] = val
-					if !en {
-						if dk := service.DynamicRemarkKey(orig); dk != "" {
-							dynOverrides[pid+"|"+dk] = val
-						}
-					}
+					registerOverride(pid, orig, cust, en, ord)
 				}
 			}
 			adminRows.Close()
@@ -74,6 +82,7 @@ func (h *Handler) ListResellerHosts(w http.ResponseWriter, r *http.Request) {
 		ovRows, err := h.pool.Query(r.Context(), `
 			SELECT panel_id::text, original_remark, custom_remark, is_enabled, sort_order
 			FROM reseller_host_overrides WHERE reseller_id = $1
+			ORDER BY updated_at ASC
 		`, claims.AccountID)
 		if err == nil {
 			for ovRows.Next() {
@@ -81,13 +90,7 @@ func (h *Handler) ListResellerHosts(w http.ResponseWriter, r *http.Request) {
 				var en bool
 				var ord int
 				if ovRows.Scan(&pid, &orig, &cust, &en, &ord) == nil {
-					val := ov{custom: cust, enabled: en, order: ord}
-					overrides[pid+"|"+orig] = val
-					if !en {
-						if dk := service.DynamicRemarkKey(orig); dk != "" {
-							dynOverrides[pid+"|"+dk] = val
-						}
-					}
+					registerOverride(pid, orig, cust, en, ord)
 				}
 			}
 			ovRows.Close()
@@ -146,8 +149,22 @@ func (h *Handler) ListResellerHosts(w http.ResponseWriter, r *http.Request) {
 				item.SortOrder = o.order
 			} else if dk := service.DynamicRemarkKey(c.Remark); dk != "" {
 				if o, ok := dynOverrides[pid+"|"+dk]; ok {
+					if o.custom != "" {
+						item.CustomRemark = o.custom
+					}
 					item.IsEnabled = o.enabled
 					item.SortOrder = o.order
+				}
+			} else if dashIdx := strings.LastIndex(c.Remark, "-"); dashIdx > 0 {
+				suf := c.Remark[dashIdx+1:]
+				if len(suf) >= 3 && !strings.ContainsAny(suf, " \t") {
+					if o, ok := prefixOverrides[pid+"|"+c.Remark[:dashIdx]]; ok {
+						if o.custom != "" {
+							item.CustomRemark = o.custom
+						}
+						item.IsEnabled = o.enabled
+						item.SortOrder = o.order
+					}
 				}
 			}
 			out = append(out, item)
