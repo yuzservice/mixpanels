@@ -30,7 +30,14 @@ func (h *Handler) ListResellerHosts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Load existing overrides for this reseller
+	groupID := r.URL.Query().Get("group_id")
+	isRecommendedGroup := false
+	if groupID != "" && groupID != "all" {
+		_ = h.pool.QueryRow(r.Context(), `SELECT COALESCE(is_recommended, FALSE) FROM panel_groups WHERE id = $1`, groupID).Scan(&isRecommendedGroup)
+	}
+
+	// Load overrides: if viewing a recommended group as a non-superadmin, show SuperAdmin's live overrides.
+	// Otherwise show only the caller's own overrides (strict separation of ownership).
 	type ov struct {
 		custom  string
 		enabled bool
@@ -38,28 +45,7 @@ func (h *Handler) ListResellerHosts(w http.ResponseWriter, r *http.Request) {
 	}
 	overrides := make(map[string]ov)
 	dynOverrides := make(map[string]ov)
-	ovRows, err := h.pool.Query(r.Context(), `
-		SELECT panel_id::text, original_remark, custom_remark, is_enabled, sort_order
-		FROM reseller_host_overrides WHERE reseller_id = $1
-	`, claims.AccountID)
-	if err == nil {
-		for ovRows.Next() {
-			var pid, orig, cust string
-			var en bool
-			var ord int
-			if ovRows.Scan(&pid, &orig, &cust, &en, &ord) == nil {
-				val := ov{custom: cust, enabled: en, order: ord}
-				overrides[pid+"|"+orig] = val
-				if !en {
-					if dk := service.DynamicRemarkKey(orig); dk != "" {
-						dynOverrides[pid+"|"+dk] = val
-					}
-				}
-			}
-		}
-		ovRows.Close()
-	}
-	if len(overrides) == 0 && claims.Role != "superadmin" {
+	if isRecommendedGroup && claims.Role != "superadmin" {
 		adminRows, adminErr := h.pool.Query(r.Context(), `
 			SELECT o.panel_id::text, o.original_remark, o.custom_remark, o.is_enabled, o.sort_order
 			FROM reseller_host_overrides o
@@ -82,6 +68,28 @@ func (h *Handler) ListResellerHosts(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 			adminRows.Close()
+		}
+	} else {
+		ovRows, err := h.pool.Query(r.Context(), `
+			SELECT panel_id::text, original_remark, custom_remark, is_enabled, sort_order
+			FROM reseller_host_overrides WHERE reseller_id = $1
+		`, claims.AccountID)
+		if err == nil {
+			for ovRows.Next() {
+				var pid, orig, cust string
+				var en bool
+				var ord int
+				if ovRows.Scan(&pid, &orig, &cust, &en, &ord) == nil {
+					val := ov{custom: cust, enabled: en, order: ord}
+					overrides[pid+"|"+orig] = val
+					if !en {
+						if dk := service.DynamicRemarkKey(orig); dk != "" {
+							dynOverrides[pid+"|"+dk] = val
+						}
+					}
+				}
+			}
+			ovRows.Close()
 		}
 	}
 

@@ -1564,23 +1564,15 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 	}
 	wg.Wait()
 
-	overrides := make(map[string]HostOverride)
-	ovRows, ovErr := s.pool.Query(ctx, `
-		SELECT panel_id::text, original_remark, custom_remark, is_enabled, sort_order
-		FROM reseller_host_overrides WHERE reseller_id = $1
-	`, user.ResellerID)
-	if ovErr == nil {
-		for ovRows.Next() {
-			var pid, orig, cust string
-			var en bool
-			var ord int
-			if ovRows.Scan(&pid, &orig, &cust, &en, &ord) == nil {
-				overrides[pid+"|"+orig] = HostOverride{CustomRemark: cust, IsEnabled: en, SortOrder: ord}
-			}
-		}
-		ovRows.Close()
+	isRecommendedGroup := false
+	if user.PanelGroupID != nil && *user.PanelGroupID != "" {
+		_ = s.pool.QueryRow(ctx, `SELECT COALESCE(is_recommended, FALSE) FROM panel_groups WHERE id = $1`, *user.PanelGroupID).Scan(&isRecommendedGroup)
 	}
-	if len(overrides) == 0 {
+
+	overrides := make(map[string]HostOverride)
+	if isRecommendedGroup {
+		// Recommended groups are owned exclusively by SuperAdmin: always use SuperAdmin overrides
+		// so SuperAdmin updates propagate immediately without reseller interference.
 		adminRows, adminErr := s.pool.Query(ctx, `
 			SELECT o.panel_id::text, o.original_remark, o.custom_remark, o.is_enabled, o.sort_order
 			FROM reseller_host_overrides o
@@ -1597,6 +1589,23 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 				}
 			}
 			adminRows.Close()
+		}
+	} else {
+		// Personal reseller groups use only that reseller's own overrides (never SuperAdmin's).
+		ovRows, ovErr := s.pool.Query(ctx, `
+			SELECT panel_id::text, original_remark, custom_remark, is_enabled, sort_order
+			FROM reseller_host_overrides WHERE reseller_id = $1
+		`, user.ResellerID)
+		if ovErr == nil {
+			for ovRows.Next() {
+				var pid, orig, cust string
+				var en bool
+				var ord int
+				if ovRows.Scan(&pid, &orig, &cust, &en, &ord) == nil {
+					overrides[pid+"|"+orig] = HostOverride{CustomRemark: cust, IsEnabled: en, SortOrder: ord}
+				}
+			}
+			ovRows.Close()
 		}
 	}
 

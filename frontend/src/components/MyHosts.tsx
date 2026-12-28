@@ -11,6 +11,7 @@ import { api, Panel, PanelGroup, ResellerHostItem } from '../api/client';
 interface Props {
   panels?: Panel[];
   panelGroups: PanelGroup[];
+  isSuperAdmin?: boolean;
   onNotify: (type: 'ok' | 'err', msg: string) => void;
 }
 
@@ -22,7 +23,7 @@ function faSlash(val: number): string {
   return toFaDigits(Math.round(val).toLocaleString('en-US')).replace(/,/g, '/');
 }
 
-export default function MyHosts({ panels = [], panelGroups, onNotify }: Props) {
+export default function MyHosts({ panels = [], panelGroups, isSuperAdmin = false, onNotify }: Props) {
   const [hosts, setHosts] = useState<ResellerHostItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -42,10 +43,11 @@ export default function MyHosts({ panels = [], panelGroups, onNotify }: Props) {
     }
   }, [panelGroups, selectedGroupId]);
 
-  const loadHosts = async () => {
+  const loadHosts = async (groupIdOverride?: string) => {
     setLoading(true);
     try {
-      const list = await api.listResellerHosts();
+      const gid = groupIdOverride ?? selectedGroupId;
+      const list = await api.listResellerHosts(gid !== 'all' ? gid : undefined);
       setHosts(list);
     } catch (err: unknown) {
       onNotify('err', err instanceof Error ? err.message : 'خطا در دریافت لیست هاست‌ها');
@@ -55,7 +57,10 @@ export default function MyHosts({ panels = [], panelGroups, onNotify }: Props) {
   };
 
   useEffect(() => {
-    loadHosts();
+    loadHosts(selectedGroupId);
+  }, [selectedGroupId]);
+
+  useEffect(() => {
     api.getResellerSettings()
       .then((rs) => {
         if (rs && typeof rs.sub_title === 'string' && rs.sub_title.trim()) {
@@ -69,6 +74,7 @@ export default function MyHosts({ panels = [], panelGroups, onNotify }: Props) {
     () => panelGroups.find((g) => g.id === selectedGroupId) || null,
     [panelGroups, selectedGroupId],
   );
+  const isReadOnlyRecommended = Boolean(activeGroup?.is_recommended) && !isSuperAdmin;
 
   const matchesGroupConfigFilter = (pg: PanelGroup | null, panelId: string, originalRemark: string): boolean => {
     if (!pg || !pg.config_filters) return true;
@@ -180,6 +186,10 @@ export default function MyHosts({ panels = [], panelGroups, onNotify }: Props) {
       } catch {
         // ignore
       }
+      if (isReadOnlyRecommended) {
+        onNotify('ok', 'عنوان ساب مشتریان ذخیره شد.');
+        return;
+      }
       const payload = hosts.map((h, i) => ({ ...h, sort_order: i }));
       await api.saveResellerHosts(payload);
       onNotify('ok', 'نام، وضعیت و ترتیب هاست‌های شما ذخیره شد و در لینک‌های ساب اعمال می‌شود.');
@@ -230,9 +240,10 @@ export default function MyHosts({ panels = [], panelGroups, onNotify }: Props) {
           </button>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-100 dark:border-slate-800">
-          <span className="text-[10px] text-slate-400 font-semibold">
-            برای نمایش اطلاعات این کارکتر هارو کلیک و Copy کنید و در یکی از کانفینگ ها Paste کنید :
-          </span>
+          <div className="text-[10px] text-slate-400 font-semibold leading-relaxed">
+            <div>برای نمایش اطلاعات حجم و زمان کاربر در ساب :</div>
+            <div>این کارکتر هارو کلیک و Copy کنید و در یکی از کانفینگ ها Paste کنید :</div>
+          </div>
           <div className="flex items-center gap-1 text-[10px]" dir="ltr">
             {['{USERNAME}', '{DATA_LEFT}', '{DAYS_LEFT}'].map((tk) => (
               <button
@@ -324,15 +335,21 @@ export default function MyHosts({ panels = [], panelGroups, onNotify }: Props) {
         ) : filtered.length === 0 ? (
           <div className="space-y-3 p-8 text-center text-xs text-slate-400">
             <p>کانفیگی مطابق فیلتر یا گروه انتخابی یافت نشد.</p>
-            <button
-              type="button"
-              onClick={loadHosts}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B1B36] hover:bg-[#132D58] px-4 py-2 text-xs font-semibold text-white"
-            >
-              بارگذاری مجدد
-            </button>
-          </div>
-        ) : (
+          <button
+            type="button"
+            onClick={() => loadHosts()}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B1B36] hover:bg-[#132D58] px-4 py-2 text-xs font-semibold text-white"
+          >
+            بارگذاری مجدد
+          </button>
+        </div>
+      ) : (
+        <>
+          {isReadOnlyRecommended && (
+            <div className="px-3 py-2 bg-amber-50 dark:bg-amber-950/30 border-b border-amber-200/80 dark:border-amber-500/30 text-[10.5px] font-bold text-amber-800 dark:text-amber-200">
+              این گروه پیشنهادی مدیریت است و تنظیمات لینک‌های آن فقط توسط سوپرادمین ویرایش و همگام‌سازی می‌شود. برای شخصی‌سازی، یک گروه شخصی در بخش «سرورها» بسازید.
+            </div>
+          )}
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {filtered.map((h, fPos) => {
               const price = panels.find((p) => p.id === h.panel_id)?.price_per_gb ?? 0;
@@ -340,9 +357,10 @@ export default function MyHosts({ panels = [], panelGroups, onNotify }: Props) {
                 <div
                   key={`${h.panel_id}|${h.original_remark}|${h._idx}`}
                   data-link-pos={fPos}
-                  draggable
-                  onDragStart={() => setDragPos(fPos)}
+                  draggable={!isReadOnlyRecommended}
+                  onDragStart={() => !isReadOnlyRecommended && setDragPos(fPos)}
                   onDragOver={(e) => {
+                    if (isReadOnlyRecommended) return;
                     e.preventDefault();
                     if (dragOverPos !== fPos) setDragOverPos(fPos);
                   }}
@@ -350,6 +368,7 @@ export default function MyHosts({ panels = [], panelGroups, onNotify }: Props) {
                     if (dragOverPos === fPos) setDragOverPos(null);
                   }}
                   onDrop={(e) => {
+                    if (isReadOnlyRecommended) return;
                     e.preventDefault();
                     if (dragPos !== null) reorderFiltered(dragPos, fPos);
                     setDragPos(null);
@@ -368,25 +387,28 @@ export default function MyHosts({ panels = [], panelGroups, onNotify }: Props) {
                   } ${dragPos === fPos ? 'opacity-40 scale-[0.99]' : ''}`}
                 >
                   <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                    <span
-                      onPointerDown={(e) => {
-                        e.preventDefault();
-                        setDragPos(fPos);
-                        setDragOverPos(fPos);
-                      }}
-                      title="بکشید و جابه‌جا کنید"
-                      className="touch-none select-none cursor-grab active:cursor-grabbing text-slate-300 dark:text-slate-600 hover:text-[#0B1B36] p-0.5 shrink-0"
-                    >
-                      <GripVertical className="h-3.5 w-3.5" />
-                    </span>
+                    {!isReadOnlyRecommended && (
+                      <span
+                        onPointerDown={(e) => {
+                          e.preventDefault();
+                          setDragPos(fPos);
+                          setDragOverPos(fPos);
+                        }}
+                        title="بکشید و جابه‌جا کنید"
+                        className="touch-none select-none cursor-grab active:cursor-grabbing text-slate-300 dark:text-slate-600 hover:text-[#0B1B36] p-0.5 shrink-0"
+                      >
+                        <GripVertical className="h-3.5 w-3.5" />
+                      </span>
+                    )}
                     <span className="text-[10px] font-bold text-slate-400 tabular-nums shrink-0">
                       #{toFaDigits(fPos + 1)}
                     </span>
                     <input
                       dir="ltr"
+                      disabled={isReadOnlyRecommended}
                       value={h.custom_remark}
                       onChange={(e) => updateAt(h._idx, { custom_remark: e.target.value })}
-                      className="flex-1 min-w-0 h-7 rounded-lg border border-transparent hover:border-slate-200 dark:hover:border-slate-700 focus:border-[#0B1B36] bg-slate-50 dark:bg-slate-950 focus:bg-white dark:focus:bg-slate-900 px-2 text-[11px] font-bold text-slate-800 dark:text-slate-100 focus:outline-none transition"
+                      className="flex-1 min-w-0 h-7 rounded-lg border border-transparent hover:border-slate-200 dark:hover:border-slate-700 focus:border-[#0B1B36] bg-slate-50 dark:bg-slate-950 focus:bg-white dark:focus:bg-slate-900 px-2 text-[11px] font-bold text-slate-800 dark:text-slate-100 focus:outline-none transition disabled:opacity-80 disabled:cursor-default"
                     />
                   </div>
 
@@ -398,8 +420,9 @@ export default function MyHosts({ panels = [], panelGroups, onNotify }: Props) {
 
                   <button
                     type="button"
-                    onClick={() => updateAt(h._idx, { is_enabled: !h.is_enabled })}
-                    className="inline-flex items-center cursor-pointer shrink-0"
+                    disabled={isReadOnlyRecommended}
+                    onClick={() => !isReadOnlyRecommended && updateAt(h._idx, { is_enabled: !h.is_enabled })}
+                    className="inline-flex items-center cursor-pointer shrink-0 disabled:cursor-not-allowed disabled:opacity-70"
                     title={h.is_enabled ? 'روشن (نمایش در ساب)' : 'خاموش (مخفی)'}
                   >
                     <span
@@ -415,18 +438,21 @@ export default function MyHosts({ panels = [], panelGroups, onNotify }: Props) {
               );
             })}
           </div>
+        </>
         )}
       </div>
 
-      <button
-        type="button"
-        disabled={saving}
-        onClick={handleSaveAll}
-        className="w-full h-10 rounded-xl bg-[#0B1B36] hover:bg-[#132D58] text-white text-xs font-extrabold shadow-sm flex items-center justify-center gap-1.5 transition active:scale-[0.99] disabled:opacity-50"
-      >
-        <Save className="h-3.5 w-3.5" />
-        <span>{saving ? 'در حال ذخیره...' : 'ذخیره ترتیب و نام‌ها'}</span>
-      </button>
+      {!isReadOnlyRecommended && (
+        <button
+          type="button"
+          disabled={saving}
+          onClick={handleSaveAll}
+          className="w-full h-10 rounded-xl bg-[#0B1B36] hover:bg-[#132D58] text-white text-xs font-extrabold shadow-sm flex items-center justify-center gap-1.5 transition active:scale-[0.99] disabled:opacity-50"
+        >
+          <Save className="h-3.5 w-3.5" />
+          <span>{saving ? 'در حال ذخیره...' : 'ذخیره ترتیب و نام‌ها'}</span>
+        </button>
+      )}
     </div>
   );
 }

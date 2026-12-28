@@ -487,7 +487,8 @@ export const api = {
   resellerStats: () => req<ResellerStats>('/api/reseller/stats'),
   listResellerTopups: () => req<TopupRequest[]>('/api/reseller/topups').then((d) => d || []),
   createResellerTopup: (payload: unknown) => req<{ id: string }>('/api/reseller/topups', { method: 'POST', body: JSON.stringify(payload) }),
-  listResellerHosts: () => req<ResellerHostItem[]>('/api/reseller/hosts').then((d) => d || []),
+  listResellerHosts: (groupId?: string) =>
+    req<ResellerHostItem[]>('/api/reseller/hosts' + (groupId ? `?group_id=${encodeURIComponent(groupId)}` : '')).then((d) => d || []),
   saveResellerHosts: (hosts: ResellerHostItem[]) =>
     req<{ saved: number }>('/api/reseller/hosts', { method: 'PUT', body: JSON.stringify({ hosts }) }),
   resetResellerHosts: () => req<{ reset: boolean }>('/api/reseller/hosts/reset', { method: 'POST' }),
