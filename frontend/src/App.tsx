@@ -330,6 +330,7 @@ export default function App() {
 
   // Edit Panel & Panel Groups modals
   const [editingPanel, setEditingPanel] = useState<Panel | null>(null);
+  const [savingEditPanel, setSavingEditPanel] = useState(false);
   const [epName, setEpName] = useState('');
   const [epURL, setEpURL] = useState('');
   const [epAuthType, setEpAuthType] = useState<'password' | 'token'>('password');
@@ -808,7 +809,8 @@ export default function App() {
 
   const handleSaveEditPanel = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingPanel) return;
+    if (!editingPanel || savingEditPanel) return;
+    setSavingEditPanel(true);
     try {
       await api.updatePanel(editingPanel.id, {
         name: epName,
@@ -823,11 +825,29 @@ export default function App() {
         is_active: epActive,
         panel_options: { insecure_tls: epInsecureTLS, supplier_code: epCode.trim() },
       });
+      const editedId = editingPanel.id;
+      setPanels((prev) =>
+        prev.map((p) =>
+          p.id === editedId
+            ? {
+                ...p,
+                name: epName,
+                base_url: epURL,
+                auth_type: epAuthType,
+                price_per_gb: Number(epPrice) || 0,
+                is_active: epActive,
+                panel_options: { ...(p.panel_options || {}), insecure_tls: epInsecureTLS, supplier_code: epCode.trim() },
+              }
+            : p,
+        ),
+      );
       setEditingPanel(null);
       notify('ok', 'تنظیمات پنل به‌روزرسانی شد.');
-      loadAll();
-    } catch (e: unknown) {
-      notify('err', e instanceof Error ? e.message : 'خطا در ویرایش پنل');
+      void loadAll();
+    } catch (err: unknown) {
+      notify('err', err instanceof Error ? err.message : 'خطا در ویرایش پنل');
+    } finally {
+      setSavingEditPanel(false);
     }
   };
 
@@ -3415,8 +3435,12 @@ export default function App() {
               </label>
             </div>
 
-            <button className="mp-btn-primary w-full h-10 rounded-xl text-xs font-extrabold text-white transition active:scale-[0.99]">
-              ذخیره تغییرات پنل
+            <button
+              type="submit"
+              disabled={savingEditPanel}
+              className="mp-btn-primary w-full h-10 rounded-xl text-xs font-extrabold text-white transition active:scale-[0.99] disabled:opacity-50"
+            >
+              {savingEditPanel ? 'در حال ذخیره...' : 'ذخیره تغییرات پنل'}
             </button>
           </form>
         </div>
