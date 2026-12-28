@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
-	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -1574,18 +1573,20 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 		// Recommended groups are owned exclusively by SuperAdmin: always use SuperAdmin overrides
 		// so SuperAdmin updates propagate immediately without reseller interference.
 		adminRows, adminErr := s.pool.Query(ctx, `
-			SELECT o.panel_id::text, o.original_remark, o.custom_remark, o.is_enabled, o.sort_order
+			SELECT o.panel_id::text, o.original_remark, o.custom_remark, o.is_enabled, o.sort_order, o.updated_at
 			FROM reseller_host_overrides o
 			JOIN accounts a ON a.id = o.reseller_id
 			WHERE a.role = 'superadmin'
+			ORDER BY o.updated_at DESC
 		`)
 		if adminErr == nil {
 			for adminRows.Next() {
 				var pid, orig, cust string
 				var en bool
 				var ord int
-				if adminRows.Scan(&pid, &orig, &cust, &en, &ord) == nil {
-					overrides[pid+"|"+orig] = HostOverride{CustomRemark: cust, IsEnabled: en, SortOrder: ord}
+				var upd time.Time
+				if adminRows.Scan(&pid, &orig, &cust, &en, &ord, &upd) == nil {
+					overrides[pid+"|"+orig] = HostOverride{CustomRemark: cust, IsEnabled: en, SortOrder: ord, UpdatedAt: upd}
 				}
 			}
 			adminRows.Close()
@@ -1593,16 +1594,18 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 	} else {
 		// Personal reseller groups use only that reseller's own overrides (never SuperAdmin's).
 		ovRows, ovErr := s.pool.Query(ctx, `
-			SELECT panel_id::text, original_remark, custom_remark, is_enabled, sort_order
+			SELECT panel_id::text, original_remark, custom_remark, is_enabled, sort_order, updated_at
 			FROM reseller_host_overrides WHERE reseller_id = $1
+			ORDER BY updated_at DESC
 		`, user.ResellerID)
 		if ovErr == nil {
 			for ovRows.Next() {
 				var pid, orig, cust string
 				var en bool
 				var ord int
-				if ovRows.Scan(&pid, &orig, &cust, &en, &ord) == nil {
-					overrides[pid+"|"+orig] = HostOverride{CustomRemark: cust, IsEnabled: en, SortOrder: ord}
+				var upd time.Time
+				if ovRows.Scan(&pid, &orig, &cust, &en, &ord, &upd) == nil {
+					overrides[pid+"|"+orig] = HostOverride{CustomRemark: cust, IsEnabled: en, SortOrder: ord, UpdatedAt: upd}
 				}
 			}
 			ovRows.Close()
@@ -1670,57 +1673,6 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 	}
 
 	allLinks := ApplyHostOverrides(rawItems, overrides, user.Username, dataLeft, daysLeft)
-
-	type customInfoEntry struct {
-		Remark    string `json:"remark"`
-		IsEnabled bool   `json:"is_enabled"`
-		Position  string `json:"position"`
-	}
-	var customInfos []customInfoEntry
-	var infoRaw json.RawMessage
-	if err := s.pool.QueryRow(ctx, `SELECT COALESCE(custom_info_configs, '[]'::jsonb) FROM reseller_settings WHERE account_id = $1`, user.ResellerID).Scan(&infoRaw); err == nil && len(infoRaw) > 0 {
-		_ = json.Unmarshal(infoRaw, &customInfos)
-	}
-	if len(customInfos) == 0 {
-		var adminInfoRaw json.RawMessage
-		if err := s.pool.QueryRow(ctx, `
-			SELECT COALESCE(rs.custom_info_configs, '[]'::jsonb)
-			FROM reseller_settings rs
-			JOIN accounts a ON a.id = rs.account_id
-			WHERE a.role = 'superadmin'
-			ORDER BY rs.updated_at DESC
-			LIMIT 1
-		`).Scan(&adminInfoRaw); err == nil && len(adminInfoRaw) > 0 {
-			_ = json.Unmarshal(adminInfoRaw, &customInfos)
-		}
-	}
-	if len(customInfos) > 0 {
-		replacer := strings.NewReplacer(
-			"{USERNAME}", user.Username,
-			"{DATA_LEFT}", dataLeft,
-			"{DAYS_LEFT}", daysLeft,
-		)
-		var topLinks, bottomLinks []string
-		for _, ci := range customInfos {
-			if !ci.IsEnabled || strings.TrimSpace(ci.Remark) == "" {
-				continue
-			}
-			label := replacer.Replace(strings.TrimSpace(ci.Remark))
-			uri := "vless://00000000-0000-0000-0000-000000000000@127.0.0.1:443?encryption=none&security=none&type=tcp#" + url.PathEscape(label)
-			if ci.Position == "bottom" {
-				bottomLinks = append(bottomLinks, uri)
-			} else {
-				topLinks = append(topLinks, uri)
-			}
-		}
-		if len(topLinks) > 0 || len(bottomLinks) > 0 {
-			merged := make([]string, 0, len(topLinks)+len(allLinks)+len(bottomLinks))
-			merged = append(merged, topLinks...)
-			merged = append(merged, allLinks...)
-			merged = append(merged, bottomLinks...)
-			allLinks = merged
-		}
-	}
 
 	joined := strings.Join(allLinks, "\n")
 	encoded := base64.StdEncoding.EncodeToString([]byte(joined))

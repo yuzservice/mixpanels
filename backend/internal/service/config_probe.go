@@ -335,6 +335,7 @@ type HostOverride struct {
 	CustomRemark string
 	IsEnabled    bool
 	SortOrder    int
+	UpdatedAt    time.Time
 }
 
 type PanelLinkItem struct {
@@ -552,7 +553,8 @@ func ApplyHostOverrides(items []PanelLinkItem, overrides map[string]HostOverride
 			suffix := parts[1][dashIdx+1:]
 			if len(suffix) >= 3 && !strings.ContainsAny(suffix, " \t") {
 				prefKey := parts[0] + "|" + parts[1][:dashIdx]
-				if _, exists := prefixByKey[prefKey]; !exists {
+				prev, exists := prefixByKey[prefKey]
+				if !exists || ov.UpdatedAt.After(prev.UpdatedAt) {
 					prefixByKey[prefKey] = ov
 				}
 			}

@@ -199,6 +199,19 @@ func (h *Handler) SaveResellerHosts(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, err.Error())
 			return
 		}
+		// Also keep any older 3x-ui per-user override rows sharing the same inbound prefix (<prefix>-<username>)
+		// in sync so historical probe rows never shadow the latest custom_remark or sort_order.
+		if dashIdx := strings.LastIndex(item.OriginalRemark, "-"); dashIdx > 0 {
+			suf := item.OriginalRemark[dashIdx+1:]
+			if len(suf) >= 3 && !strings.ContainsAny(suf, " \t") {
+				pref := item.OriginalRemark[:dashIdx+1]
+				_, _ = h.pool.Exec(r.Context(), `
+					UPDATE reseller_host_overrides
+					SET custom_remark = $1, is_enabled = $2, sort_order = $3, updated_at = NOW()
+					WHERE reseller_id = $4 AND panel_id = $5 AND original_remark LIKE $6 AND original_remark <> $7
+				`, cust, item.IsEnabled, item.SortOrder, claims.AccountID, item.PanelID, pref+"%", item.OriginalRemark)
+			}
+		}
 		// Keep all historical dynamic info rows (e.g. "👤 ... · ..." / "☘️ ... GB · 🗓️ ...")
 		// in sync when toggling ON/OFF so older rows never override the latest switch state.
 		if dk := service.DynamicRemarkKey(item.OriginalRemark); dk != "" {
