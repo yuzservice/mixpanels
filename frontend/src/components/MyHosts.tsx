@@ -1,21 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Search,
-  RotateCcw,
   Save,
   GripVertical,
-  RefreshCw,
-  Zap,
-  Tag,
-  Layers,
   ChevronDown,
   X,
-  Plus,
   Trash2,
   Info,
 } from 'lucide-react';
 import { api, Panel, PanelGroup, ResellerHostItem } from '../api/client';
-import { SectionHeaderWithTutorial } from './SectionTutorialModal';
 
 interface Props {
   panels?: Panel[];
@@ -34,7 +27,6 @@ function faSlash(val: number): string {
 export default function MyHosts({ panels = [], panelGroups, onNotify }: Props) {
   const [hosts, setHosts] = useState<ResellerHostItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'on' | 'off'>('all');
@@ -81,19 +73,6 @@ export default function MyHosts({ panels = [], panelGroups, onNotify }: Props) {
       .catch(() => {});
   }, []);
 
-  const handleRefreshConfigs = async () => {
-    setRefreshing(true);
-    try {
-      const list = await api.refreshResellerHosts();
-      setHosts(list);
-      onNotify('ok', 'لیست کانفیگ‌ها و پینگ هاست‌ها بروزرسانی شد.');
-    } catch (err: unknown) {
-      onNotify('err', err instanceof Error ? err.message : 'خطا در بروزرسانی کانفیگ‌ها');
-    } finally {
-      setRefreshing(false);
-    }
-  };
-
   const activeGroup = useMemo(
     () => panelGroups.find((g) => g.id === selectedGroupId) || null,
     [panelGroups, selectedGroupId],
@@ -128,11 +107,6 @@ export default function MyHosts({ panels = [], panelGroups, onNotify }: Props) {
     for (const h of groupScopedHosts) m.set(h.panel_id, h.panel_name);
     return Array.from(m.entries());
   }, [groupScopedHosts]);
-
-  const enabledCount = useMemo(
-    () => groupScopedHosts.filter((h) => h.is_enabled).length,
-    [groupScopedHosts],
-  );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -199,9 +173,22 @@ export default function MyHosts({ panels = [], panelGroups, onNotify }: Props) {
     };
   }, [dragPos, dragOverPos, filtered]);
 
-  const handleSave = async () => {
+  const handleSaveAll = async () => {
     setSaving(true);
     try {
+      try {
+        localStorage.setItem('mixpanels_sub_title', subTitle.trim());
+        const cur = await api.getResellerSettings().catch(() => null);
+        if (cur) {
+          await api.saveResellerSettings({
+            ...cur,
+            sub_title: subTitle.trim(),
+            custom_info_configs: customInfoConfigs,
+          }).catch(() => {});
+        }
+      } catch {
+        // ignore
+      }
       const payload = hosts.map((h, i) => ({ ...h, sort_order: i }));
       await api.saveResellerHosts(payload);
       onNotify('ok', 'نام، وضعیت و ترتیب هاست‌های شما ذخیره شد و در لینک‌های ساب اعمال می‌شود.');
@@ -213,189 +200,40 @@ export default function MyHosts({ panels = [], panelGroups, onNotify }: Props) {
     }
   };
 
-  const handleReset = async () => {
-    try {
-      await api.resetResellerHosts();
-      onNotify('ok', 'تنظیمات و ترتیب کانفیگ‌ها به حالت پیش‌فرض ادمین بازگشت.');
-      loadHosts();
-    } catch (err: unknown) {
-      onNotify('err', err instanceof Error ? err.message : 'خطا در بازنشانی');
-    }
-  };
-
-  const copyVar = (v: string) => {
-    navigator.clipboard?.writeText(v).catch(() => {});
-    onNotify('ok', `متغیر ${v} کپی شد`);
-  };
-
   return (
     <div className="space-y-3 lg:space-y-4 lg:max-w-none">
-      <SectionHeaderWithTutorial
-        title="ویرایش لینک‌ها"
-        intro="تنظیم عنوان ساب، ترتیب نمایش و نام کانفیگ‌های داخل اشتراک مشتریان."
-        sectionKey="configs"
-        rightSlot={
-          <button
-            type="button"
-            disabled={saving}
-            onClick={async () => {
+      <div className="space-y-3 lg:grid lg:grid-cols-12 lg:gap-5 lg:space-y-0 lg:items-start">
+      {/* RIGHT COLUMN (4 cols, sticky): Compact Sub Title + Groups */}
+      <div className="space-y-3 lg:col-span-4 lg:sticky lg:top-20">
+      {/* Compact Sub Title + Save */}
+      <div className="soft-card mp-stagger rounded-[22px] p-3.5 space-y-2">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-extrabold text-slate-900 dark:text-white">عنوان ساب مشتریان</span>
+          <span className="text-[10px] font-bold text-slate-400">نمایش در کلاینت</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <input
+            type="text"
+            value={subTitle}
+            onChange={(e) => {
+              setSubTitle(e.target.value);
               try {
-                localStorage.setItem('mixpanels_sub_title', subTitle.trim());
-                const cur = await api.getResellerSettings().catch(() => null);
-                if (cur) {
-                  await api.saveResellerSettings({
-                    ...cur,
-                    sub_title: subTitle.trim(),
-                    custom_info_configs: customInfoConfigs,
-                  }).catch(() => {});
-                }
+                localStorage.setItem('mixpanels_sub_title', e.target.value);
               } catch {
                 // ignore
               }
-              handleSave();
             }}
-            className="mp-btn-primary flex items-center gap-1 rounded-2xl px-3.5 py-1.5 text-xs font-bold text-white disabled:opacity-50"
-          >
-            <Save className="h-3.5 w-3.5" /> {saving ? '...' : 'ذخیره'}
-          </button>
-        }
-      />
-
-      {/* TOP ROW: 3 Compact Summary KPI Cards */}
-      <div className="grid grid-cols-3 gap-2.5 lg:gap-4 mp-stagger">
-        <div className="rounded-2xl p-3 lg:p-4 bg-gradient-to-br from-emerald-50/90 to-white dark:from-emerald-950/50 dark:to-slate-900 border border-emerald-100/90 dark:border-emerald-500/30 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-2 hover:-translate-y-0.5 transition">
-          <div className="flex items-center justify-between lg:order-2">
-            <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl lg:rounded-2xl bg-emerald-100/80 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 flex items-center justify-center">
-              <Zap className="h-4 w-4 lg:h-5 lg:w-5 mp-float" />
-            </div>
-            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse lg:hidden" />
-          </div>
-          <div className="lg:order-1">
-            <div className="text-[10px] lg:text-[11px] font-semibold text-emerald-600/80 dark:text-emerald-300/80">لینک‌های روشن</div>
-            <div className="text-base lg:text-xl font-black text-emerald-700 dark:text-emerald-300 leading-none tabular-nums mt-1">
-              {toFaDigits(enabledCount)} / {toFaDigits(groupScopedHosts.length)}
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-2xl p-3 lg:p-4 bg-gradient-to-br from-indigo-50/90 to-white dark:from-indigo-950/50 dark:to-slate-900 border border-indigo-100/90 dark:border-indigo-500/30 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-2 hover:-translate-y-0.5 transition">
-          <div className="flex items-center justify-between lg:order-2 shrink-0">
-            <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl lg:rounded-2xl bg-indigo-100/80 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
-              <Tag className="h-4 w-4 lg:h-5 lg:w-5 mp-float" />
-            </div>
-            <span className="text-[9px] font-bold text-indigo-400 lg:hidden">Title</span>
-          </div>
-          <div className="min-w-0 lg:order-1">
-            <div className="text-[10px] lg:text-[11px] font-semibold text-indigo-600/80 dark:text-indigo-300/80">عنوان ساب فعلی</div>
-            <div className="text-xs lg:text-sm font-black text-indigo-700 dark:text-indigo-300 leading-tight truncate mt-1">
-              {subTitle.trim() || '—'}
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-2xl p-3 lg:p-4 bg-gradient-to-br from-slate-50 to-white dark:from-slate-800/80 dark:to-slate-900 border border-slate-200/80 dark:border-slate-700/70 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-2 hover:-translate-y-0.5 transition">
-          <div className="flex items-center justify-between lg:order-2 shrink-0">
-            <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-xl lg:rounded-2xl bg-slate-900 dark:bg-indigo-500/20 text-white dark:text-indigo-300 flex items-center justify-center">
-              <Layers className="h-4 w-4 lg:h-5 lg:w-5 mp-float" />
-            </div>
-            <span className="text-[9px] font-bold text-slate-400 tabular-nums lg:hidden">
-              {toFaDigits(panelNames.length)} پنل
-            </span>
-          </div>
-          <div className="min-w-0 lg:order-1">
-            <div className="text-[10px] lg:text-[11px] font-semibold text-slate-500 dark:text-slate-400">گروه فعال</div>
-            <div className="text-xs lg:text-sm font-black text-slate-800 dark:text-slate-100 leading-tight truncate mt-1">
-              {activeGroup ? activeGroup.name : 'همه پنل‌ها'}{' '}
-              <span className="hidden lg:inline text-xs font-bold text-slate-400 tabular-nums">
-                ({toFaDigits(panelNames.length)} پنل)
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="space-y-3 lg:grid lg:grid-cols-12 lg:gap-5 lg:space-y-0 lg:items-start">
-      {/* RIGHT COLUMN (4 cols, sticky): Sub Title + Groups + Bulk Actions */}
-      <div className="space-y-3 lg:col-span-4 lg:sticky lg:top-20">
-      {/* Compact Sub Title + Variable Chips + Refresh/Reset */}
-      <div className="soft-card mp-stagger rounded-[22px] p-3.5 space-y-2.5">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-extrabold text-slate-900 dark:text-white">عنوان ساب مشتریان</span>
-          <span className="text-[10px] font-bold text-indigo-500">نمایش در کلاینت</span>
-        </div>
-        <input
-          type="text"
-          value={subTitle}
-          onChange={(e) => {
-            setSubTitle(e.target.value);
-            try {
-              localStorage.setItem('mixpanels_sub_title', e.target.value);
-            } catch {
-              // ignore
-            }
-          }}
-          placeholder="نام نمایشی در اپلیکیشن مشتری"
-          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-white focus:border-indigo-500 focus:outline-none"
-        />
-        <div className="flex flex-wrap items-center gap-1 text-[10px]" dir="ltr">
+            placeholder="نام نمایشی در اپلیکیشن مشتری"
+            className="flex-1 h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-950 px-3 text-xs font-semibold text-slate-800 dark:text-white focus:border-[#0B1B36] focus:outline-none"
+          />
           <button
             type="button"
-            onClick={() => copyVar('{USERNAME}')}
-            className="rounded-lg bg-sky-50 dark:bg-sky-500/15 hover:bg-sky-100 border border-sky-200/70 dark:border-sky-500/30 px-2 py-0.5 font-mono font-bold text-sky-700 dark:text-sky-300 transition"
+            disabled={saving}
+            onClick={handleSaveAll}
+            className="h-9 px-3.5 rounded-xl bg-[#0B1B36] hover:bg-[#132D58] text-white text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 transition active:scale-95 disabled:opacity-50"
           >
-            {'{USERNAME}'}
-          </button>
-          <button
-            type="button"
-            onClick={() => copyVar('{DATA_LEFT}')}
-            className="rounded-lg bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 border border-emerald-200/70 dark:border-emerald-500/30 px-2 py-0.5 font-mono font-bold text-emerald-700 dark:text-emerald-300 transition"
-          >
-            {'{DATA_LEFT}'}
-          </button>
-          <button
-            type="button"
-            onClick={() => copyVar('{DAYS_LEFT}')}
-            className="rounded-lg bg-amber-50 dark:bg-amber-500/15 hover:bg-amber-100 border border-amber-200/70 dark:border-amber-500/30 px-2 py-0.5 font-mono font-bold text-amber-700 dark:text-amber-300 transition"
-          >
-            {'{DAYS_LEFT}'}
-          </button>
-        </div>
-        <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-          <button
-            type="button"
-            disabled={refreshing}
-            onClick={handleRefreshConfigs}
-            className="inline-flex items-center justify-center gap-1 rounded-xl bg-sky-50 dark:bg-sky-500/15 hover:bg-sky-100 border border-sky-200/80 dark:border-sky-500/30 py-2 px-1.5 text-[10.5px] font-bold text-sky-700 dark:text-sky-300 transition active:scale-95 disabled:opacity-50"
-          >
-            <RefreshCw className={`h-3 w-3 shrink-0 ${refreshing ? 'animate-spin' : ''}`} />
-            <span className="truncate">{refreshing ? '...' : 'بروزرسانی کانفیگ‌ها'}</span>
-          </button>
-          <button
-            type="button"
-            title="افزودن کانفیگ اطلاعات و حجم"
-            onClick={() =>
-              setCustomInfoConfigs((prev) => [
-                {
-                  id: `info_${Date.now()}`,
-                  remark: '👤 {USERNAME} • 📊 {DATA_LEFT} • ⏳ {DAYS_LEFT} روز',
-                  is_enabled: true,
-                  position: 'top',
-                },
-                ...prev,
-              ])
-            }
-            className="inline-flex items-center justify-center gap-1 rounded-xl bg-indigo-600 hover:bg-indigo-500 py-2 px-1.5 text-[10.5px] font-extrabold text-white shadow-xs transition active:scale-95"
-          >
-            <Plus className="h-3 w-3 shrink-0" />
-            <span className="truncate">اطلاعات و حجم</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleReset}
-            className="inline-flex items-center justify-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 py-2 px-1.5 text-[10.5px] font-bold text-slate-600 dark:text-slate-300 transition active:scale-95"
-          >
-            <RotateCcw className="h-3 w-3 shrink-0" />
-            <span>بازنشانی</span>
+            <Save className="h-3.5 w-3.5" />
+            <span>{saving ? '...' : 'ذخیره'}</span>
           </button>
         </div>
       </div>
@@ -510,12 +348,10 @@ export default function MyHosts({ panels = [], panelGroups, onNotify }: Props) {
           <p>کانفیگی مطابق فیلتر یا گروه انتخابی یافت نشد.</p>
           <button
             type="button"
-            disabled={refreshing}
-            onClick={handleRefreshConfigs}
-            className="mp-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-white"
+            onClick={loadHosts}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B1B36] hover:bg-[#132D58] px-4 py-2 text-xs font-semibold text-white"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-            دریافت فوری کانفیگ‌ها
+            بارگذاری مجدد
           </button>
         </div>
       ) : (
