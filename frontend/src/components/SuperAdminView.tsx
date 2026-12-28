@@ -93,6 +93,8 @@ interface Props {
   onRefreshAll: () => void;
   onNavigateTab: (tab: 'panels' | 'users' | 'wallet' | 'apikeys' | 'support') => void;
   onImpersonate?: (account: WalletAccount, token: string) => void;
+  section?: 'overview' | 'members' | 'reseller_groups' | 'domains' | 'content' | 'system' | 'logs' | 'finance';
+  onNavigateSection?: (sec: 'overview' | 'members' | 'reseller_groups' | 'domains' | 'content' | 'system' | 'logs' | 'finance') => void;
   financeSlot?: React.ReactNode;
 }
 
@@ -134,9 +136,22 @@ export default function SuperAdminView({
   onRefreshAll,
   onNavigateTab,
   onImpersonate,
+  section,
+  onNavigateSection,
   financeSlot,
 }: Props) {
   const [subTab, setSubTab] = useState<'overview' | 'resellers' | 'domains' | 'content' | 'system' | 'logs'>('overview');
+  const activeSection = section || (subTab === 'resellers' ? 'members' : subTab);
+  const goToSection = (sec: 'overview' | 'members' | 'reseller_groups' | 'domains' | 'content' | 'system' | 'logs' | 'finance') => {
+    if (onNavigateSection) {
+      onNavigateSection(sec);
+    } else if (sec === 'members' || sec === 'reseller_groups') {
+      setSubTab('resellers');
+    } else if (sec !== 'finance') {
+      setSubTab(sec);
+    }
+    if (sec === 'logs') onRefreshSyncErrors();
+  };
   const [logFilter, setLogFilter] = useState<'all' | 'pending' | 'completed' | 'errors'>('all');
   const [sdDomain, setSdDomain] = useState('');
   const [sdMaxUsers, setSdMaxUsers] = useState('100');
@@ -201,6 +216,12 @@ export default function SuperAdminView({
     api.adminListResellerGroups().then(setResellerGroups).catch(() => {});
   }, [accounts.length]);
 
+  useEffect(() => {
+    if (activeSection === 'logs') {
+      onRefreshSyncErrors();
+    }
+  }, [activeSection]);
+
   const pendingAccounts = accounts.filter((a) => !a.is_active && a.role !== 'superadmin');
   const resellers = accounts.filter((a) => a.role === 'reseller');
   const totalResellerBalance = resellers.reduce((s, a) => s + (a.wallet_balance || 0), 0);
@@ -212,74 +233,43 @@ export default function SuperAdminView({
 
   return (
     <div className="mx-auto max-w-2xl lg:max-w-none space-y-4">
-      {/* Sub-navigation Pills */}
-      <div className="grid grid-cols-6 gap-1 rounded-2xl bg-slate-200/70 dark:bg-slate-900 p-1 text-[10px] sm:text-[10.5px]">
-        {[
-          { k: 'overview', l: 'داشبورد', Icon: Activity },
-          { k: 'resellers', l: 'همکاران', Icon: Users },
-          { k: 'domains', l: 'دامنه‌ها', Icon: Globe },
-          { k: 'content', l: 'محتوا', Icon: Megaphone },
-          { k: 'system', l: 'سیستم', Icon: Settings },
-          { k: 'logs', l: 'لاگ‌ها', Icon: AlertTriangle },
-        ].map(({ k, l, Icon }) => {
-          const active = subTab === k;
-          const hasAlert = k === 'logs' && (syncErrors.length > 0 || syncQueue.some((q) => q.status === 'pending'));
-          return (
-            <button
-              key={k}
-              type="button"
-              onClick={() => {
-                setSubTab(k as typeof subTab);
-                if (k === 'logs') onRefreshSyncErrors();
-              }}
-              className={`relative flex flex-col sm:flex-row items-center justify-center gap-1 rounded-xl py-1.5 px-1 transition ${
-                active
-                  ? 'bg-white dark:bg-indigo-600 text-indigo-700 dark:text-white font-extrabold shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 font-semibold hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5 shrink-0" />
-              <span>{l}</span>
-              {hasAlert && <span className="absolute top-1 left-1 w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Quick Jump Bar to Core Admin Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-[10.5px]">
-        <button
-          type="button"
-          onClick={() => onNavigateTab('panels')}
-          className="shrink-0 inline-flex items-center gap-1 rounded-xl border border-indigo-200/80 dark:border-slate-700 bg-indigo-50/70 dark:bg-slate-900 px-2.5 py-1 font-bold text-indigo-700 dark:text-indigo-300"
-        >
-          <Server className="h-3 w-3" /> پنل‌ها و گروه‌ها ({toFaDigits(panels.length)})
-        </button>
-        <button
-          type="button"
-          onClick={() => onNavigateTab('users')}
-          className="shrink-0 inline-flex items-center gap-1 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 font-bold text-slate-700 dark:text-slate-200"
-        >
-          <Users className="h-3 w-3" /> کاربران ({toFaDigits(usersCount)})
-        </button>
-        <button
-          type="button"
-          onClick={() => onNavigateTab('wallet')}
-          className="shrink-0 inline-flex items-center gap-1 rounded-xl border border-emerald-200/80 dark:border-slate-700 bg-emerald-50/70 dark:bg-slate-900 px-2.5 py-1 font-bold text-emerald-700 dark:text-emerald-300"
-        >
-          <Wallet className="h-3 w-3" /> فیش‌ها، تسویه و تعرفه
-        </button>
-        <button
-          type="button"
-          onClick={() => onNavigateTab('support')}
-          className="shrink-0 inline-flex items-center gap-1 rounded-xl border border-sky-200/80 dark:border-slate-700 bg-sky-50/70 dark:bg-slate-900 px-2.5 py-1 font-bold text-sky-700 dark:text-sky-300"
-        >
-          تیکت‌ها
-        </button>
-      </div>
+      {!section && (
+        <div className="grid grid-cols-6 gap-1 rounded-2xl bg-slate-200/70 dark:bg-slate-900 p-1 text-[10px] sm:text-[10.5px]">
+          {[
+            { k: 'overview', l: 'داشبورد', Icon: Activity },
+            { k: 'resellers', l: 'همکاران', Icon: Users },
+            { k: 'domains', l: 'دامنه‌ها', Icon: Globe },
+            { k: 'content', l: 'محتوا', Icon: Megaphone },
+            { k: 'system', l: 'سیستم', Icon: Settings },
+            { k: 'logs', l: 'لاگ‌ها', Icon: AlertTriangle },
+          ].map(({ k, l, Icon }) => {
+            const active = subTab === k;
+            const hasAlert = k === 'logs' && (syncErrors.length > 0 || syncQueue.some((q) => q.status === 'pending'));
+            return (
+              <button
+                key={k}
+                type="button"
+                onClick={() => {
+                  setSubTab(k as typeof subTab);
+                  if (k === 'logs') onRefreshSyncErrors();
+                }}
+                className={`relative flex flex-col sm:flex-row items-center justify-center gap-1 rounded-xl py-1.5 px-1 transition ${
+                  active
+                    ? 'bg-white dark:bg-indigo-600 text-indigo-700 dark:text-white font-extrabold shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 font-semibold hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <span>{l}</span>
+                {hasAlert && <span className="absolute top-1 left-1 w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* ==================== SUBTAB 1: OVERVIEW ==================== */}
-      {subTab === 'overview' && (
+      {activeSection === 'overview' && (
         <div className="space-y-4 mp-stagger">
           {/* Desktop Split Row: Hero Wave Card + 3 Action KPI Cards */}
           <div className="grid lg:grid-cols-12 gap-4 items-stretch">
@@ -323,7 +313,7 @@ export default function SuperAdminView({
           <div className="lg:col-span-6 grid grid-cols-3 gap-2.5 lg:gap-4">
             <button
               type="button"
-              onClick={() => setSubTab('resellers')}
+              onClick={() => goToSection('members')}
               className="rounded-2xl p-3 bg-gradient-to-br from-amber-50/90 to-white dark:from-amber-950/40 dark:to-slate-900 border border-amber-100/90 dark:border-amber-500/30 shadow-xs text-right flex flex-col justify-between space-y-2 hover:-translate-y-0.5 transition"
             >
               <div className="flex items-center justify-between">
@@ -342,10 +332,7 @@ export default function SuperAdminView({
 
             <button
               type="button"
-              onClick={() => {
-                setSubTab('logs');
-                onRefreshSyncErrors();
-              }}
+              onClick={() => goToSection('logs')}
               className="rounded-2xl p-3 bg-gradient-to-br from-rose-50/90 to-white dark:from-rose-950/40 dark:to-slate-900 border border-rose-100/90 dark:border-rose-500/30 shadow-xs text-right flex flex-col justify-between space-y-2 hover:-translate-y-0.5 transition"
             >
               <div className="flex items-center justify-between">
@@ -476,7 +463,7 @@ export default function SuperAdminView({
             </div>
           )}
 
-          {financeSlot}
+          {!section && financeSlot}
 
           {/* Top Resellers Leaderboard */}
           {topResellers.length > 0 && (
@@ -635,10 +622,26 @@ export default function SuperAdminView({
         </div>
       )}
 
-      {/* ==================== SUBTAB 2: RESELLERS & GROUPS ==================== */}
-      {subTab === 'resellers' && (
+      {/* ==================== SECTION: RESELLER GROUPS ==================== */}
+      {activeSection === 'reseller_groups' && (
         <div className="space-y-3.5 mp-stagger">
           <AdminResellerGroupsCard accounts={accounts} panels={panels} onNotify={onNotify} onRefreshAccounts={onRefreshAll} />
+        </div>
+      )}
+
+      {/* ==================== SECTION: FINANCE (PENDING TOPUPS / PAYOUTS / CARDS) ==================== */}
+      {activeSection === 'finance' && (
+        <div className="space-y-3.5 mp-stagger">
+          {financeSlot}
+        </div>
+      )}
+
+      {/* ==================== SUBTAB 2: RESELLERS & MEMBERS ==================== */}
+      {activeSection === 'members' && (
+        <div className="space-y-3.5 mp-stagger">
+          {!section && (
+            <AdminResellerGroupsCard accounts={accounts} panels={panels} onNotify={onNotify} onRefreshAccounts={onRefreshAll} />
+          )}
 
           <div className="soft-card rounded-[24px] overflow-hidden">
             <div className="px-4 py-3.5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5 bg-slate-50/60 dark:bg-slate-950/40">
@@ -1377,7 +1380,7 @@ export default function SuperAdminView({
       )}
 
       {/* ==================== SUBTAB 3: DOMAINS & SSL ==================== */}
-      {subTab === 'domains' && (
+      {activeSection === 'domains' && (
         <div className="space-y-3.5 mp-stagger">
           <div className="soft-card rounded-[24px] p-4 space-y-2.5">
             <h3 className="text-xs font-extrabold">دامنه اصلی پنل (Auto-SSL)</h3>
@@ -1491,14 +1494,14 @@ export default function SuperAdminView({
       )}
 
       {/* ==================== SUBTAB 4: ANNOUNCEMENTS & TUTORIALS ==================== */}
-      {subTab === 'content' && (
+      {activeSection === 'content' && (
         <div className="space-y-3.5 mp-stagger">
           <AdminAnnouncementsCard onNotify={onNotify} />
         </div>
       )}
 
       {/* ==================== SUBTAB 5: SYSTEM & TELEGRAM ==================== */}
-      {subTab === 'system' && (
+      {activeSection === 'system' && (
         <div className="space-y-3.5 mp-stagger">
           {/* SuperAdmin Login Credentials */}
           <div className="soft-card rounded-[24px] p-4 space-y-2.5">
@@ -1637,7 +1640,7 @@ export default function SuperAdminView({
       )}
 
       {/* ==================== SUBTAB 6: SYNC QUEUE & API LOGS ==================== */}
-      {subTab === 'logs' && (
+      {activeSection === 'logs' && (
         <div className="space-y-3.5 mp-page-in">
           <div className="grid grid-cols-3 gap-2.5">
             <div className="soft-card rounded-2xl p-3">

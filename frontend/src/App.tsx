@@ -42,6 +42,9 @@ import {
   Gift,
   Wifi,
   Link2,
+  Globe,
+  Megaphone,
+  Menu,
 } from 'lucide-react';
 import { SectionHeaderWithTutorial } from './components/SectionTutorialModal';
 import { loadPresetPackages, PresetPackage } from './lib/presets';
@@ -172,21 +175,64 @@ export default function App() {
   const [tgChooserAccounts, setTgChooserAccounts] = useState<WalletAccount[] | null>(null);
   const [tgChooserMode, setTgChooserMode] = useState<'telegram' | 'password'>('telegram');
 
-  type AppTab = 'supplier_home' | 'reseller_home' | 'marketplace' | 'hosts' | 'panels' | 'users' | 'wallet' | 'apikeys' | 'support' | 'account' | 'admin' | 'quickstart';
+  type AppTab =
+    | 'supplier_home'
+    | 'reseller_home'
+    | 'marketplace'
+    | 'hosts'
+    | 'panels'
+    | 'users'
+    | 'wallet'
+    | 'apikeys'
+    | 'support'
+    | 'account'
+    | 'admin'
+    | 'admin_overview'
+    | 'admin_members'
+    | 'admin_reseller_groups'
+    | 'admin_domains'
+    | 'admin_content'
+    | 'admin_system'
+    | 'admin_logs'
+    | 'quickstart';
   const defaultTabForRole = (role: string): AppTab =>
-    role === 'supplier' ? 'supplier_home' : role === 'reseller' ? 'reseller_home' : 'admin';
+    role === 'supplier' ? 'supplier_home' : role === 'reseller' ? 'reseller_home' : 'admin_overview';
   const resolveSavedTab = (role: string): AppTab => {
-    const saved = localStorage.getItem('mixpanels_tab') as AppTab | null;
+    const rawSaved = localStorage.getItem('mixpanels_tab');
+    const saved = (rawSaved === 'admin' ? 'admin_overview' : rawSaved) as AppTab | null;
     if (!saved) return defaultTabForRole(role);
     const allowedByRole: Record<string, AppTab[]> = {
       reseller: ['reseller_home', 'marketplace', 'hosts', 'users', 'wallet', 'apikeys', 'support', 'account', 'quickstart'],
       supplier: ['supplier_home', 'panels', 'wallet', 'support', 'account'],
-      superadmin: ['panels', 'users', 'wallet', 'apikeys', 'support', 'account', 'admin', 'marketplace', 'hosts'],
+      superadmin: [
+        'panels',
+        'users',
+        'wallet',
+        'apikeys',
+        'support',
+        'account',
+        'marketplace',
+        'hosts',
+        'admin_overview',
+        'admin_members',
+        'admin_reseller_groups',
+        'admin_domains',
+        'admin_content',
+        'admin_system',
+        'admin_logs',
+      ],
     };
     const allowed = allowedByRole[role] || [];
     return allowed.includes(saved) ? saved : defaultTabForRole(role);
   };
   const [tab, setTabState] = useState<AppTab>(() => (localStorage.getItem('mixpanels_tab') as AppTab) || 'panels');
+  const [adminOpenGroups, setAdminOpenGroups] = useState<Record<string, boolean>>({
+    members: true,
+    infra: true,
+    finance: true,
+    system: false,
+  });
+  const [mobileAdminDrawerOpen, setMobileAdminDrawerOpen] = useState(false);
   const setTab = (next: AppTab) => {
     setTabState(next);
     try {
@@ -1403,44 +1449,123 @@ export default function App() {
               </>
             )}
 
-            {me.role === 'superadmin' && (
-              <>
-                {[
-                  { id: 'admin', label: 'مرکز مدیریت کل', icon: ShieldCheck },
-                  { id: 'panels', label: 'مدیریت پنل‌ها', icon: Server },
-                  { id: 'marketplace', label: 'تامین‌کننده‌ها و گروه‌ها', icon: Store },
-                  { id: 'hosts', label: 'ساب', icon: Sliders },
-                  { id: 'users', label: 'همه کاربران', icon: Users, badge: users.length },
-                  { id: 'wallet', label: 'فیش‌ها، تسویه و تعرفه', icon: Wallet },
-                  { id: 'support', label: 'تیکت‌های پشتیبانی', icon: Headphones },
-                ].map((item) => {
-                  const Icon = item.icon;
-                  const active = tab === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setTab(item.id as typeof tab)}
-                      className={`w-full flex items-center justify-between rounded-xl border px-3 py-2.5 text-right transition ${
-                        active
-                          ? 'bg-rose-500/10 border-rose-500/25 text-rose-600 dark:text-rose-300 font-extrabold'
-                          : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 font-semibold'
-                      }`}
-                    >
-                      <span className="flex items-center gap-2.5">
-                        <Icon className="h-4 w-4" />
-                        <span>{item.label}</span>
-                      </span>
-                      {typeof item.badge === 'number' && (
-                        <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-bold tabular-nums">
-                          {item.badge.toLocaleString('fa-IR')}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </>
-            )}
+            {me.role === 'superadmin' && (() => {
+              const pendingTopupsCount = adminTopups.filter((t) => t.status === 'pending').length;
+              const pendingMembersCount = adminAccounts.filter((a) => !a.is_active && a.role !== 'superadmin').length;
+              const hasSyncAlerts = adminSyncErrors.length > 0 || adminSyncQueue.some((q) => q.status === 'pending');
+              const adminGroups: Array<{
+                key: string;
+                title: string;
+                items: Array<{ id: AppTab; label: string; icon: any; badge?: number; alertDot?: boolean }>;
+              }> = [
+                {
+                  key: 'members',
+                  title: 'اعضا و اشتراک‌ها',
+                  items: [
+                    { id: 'admin_members', label: 'کاربران سایت و همکاران', icon: UserCheck, badge: pendingMembersCount > 0 ? pendingMembersCount : undefined },
+                    { id: 'admin_reseller_groups', label: 'گروه‌های همکاری', icon: Layers },
+                    { id: 'users', label: 'همه اشتراک‌ها', icon: Users, badge: users.length },
+                  ],
+                },
+                {
+                  key: 'infra',
+                  title: 'زیرساخت و ساب',
+                  items: [
+                    { id: 'panels', label: 'مدیریت پنل‌ها', icon: Server, badge: panels.length },
+                    { id: 'marketplace', label: 'گروه‌های سرور', icon: Store },
+                    { id: 'hosts', label: 'تنظیمات ساب', icon: Sliders },
+                    { id: 'admin_domains', label: 'دامنه‌ها و SSL', icon: Globe },
+                  ],
+                },
+                {
+                  key: 'finance',
+                  title: 'مالی و پشتیبانی',
+                  items: [
+                    { id: 'wallet', label: 'فیش‌ها، تسویه و تعرفه', icon: Wallet, badge: pendingTopupsCount > 0 ? pendingTopupsCount : undefined },
+                    { id: 'support', label: 'تیکت‌های پشتیبانی', icon: Headphones },
+                  ],
+                },
+                {
+                  key: 'system',
+                  title: 'سیستم و نگهداری',
+                  items: [
+                    { id: 'admin_content', label: 'اعلان‌ها و محتوا', icon: Megaphone },
+                    { id: 'admin_system', label: 'ربات تلگرام و بکاپ', icon: Settings },
+                    { id: 'apikeys', label: 'کلیدهای API', icon: KeyRound },
+                    { id: 'admin_logs', label: 'لاگ‌ها و صف همگام‌سازی', icon: AlertTriangle, alertDot: hasSyncAlerts },
+                  ],
+                },
+              ];
+
+              return (
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => setTab('admin_overview')}
+                    className={`w-full flex items-center justify-between rounded-xl border px-3 py-2.5 text-right transition ${
+                      tab === 'admin_overview' || tab === 'admin'
+                        ? 'bg-rose-500/10 border-rose-500/25 text-rose-600 dark:text-rose-300 font-extrabold'
+                        : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 font-semibold'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <LayoutDashboard className="h-4 w-4" />
+                      <span>داشبورد کل</span>
+                    </span>
+                  </button>
+
+                  {adminGroups.map((grp) => {
+                    const hasActiveChild = grp.items.some((it) => it.id === tab);
+                    const isOpen = adminOpenGroups[grp.key] ?? hasActiveChild;
+                    return (
+                      <div key={grp.key} className="space-y-1 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setAdminOpenGroups((prev) => ({ ...prev, [grp.key]: !isOpen }))}
+                          className="w-full flex items-center justify-between px-2.5 py-1 text-[10.5px] font-extrabold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition"
+                        >
+                          <span>{grp.title}</span>
+                          {isOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                        </button>
+                        {isOpen && (
+                          <div className="space-y-0.5 pr-1 border-r border-slate-200/70 dark:border-slate-800">
+                            {grp.items.map((item) => {
+                              const Icon = item.icon;
+                              const active = tab === item.id;
+                              return (
+                                <button
+                                  key={item.id}
+                                  type="button"
+                                  onClick={() => setTab(item.id)}
+                                  className={`w-full flex items-center justify-between rounded-xl border px-2.5 py-2 text-right transition ${
+                                    active
+                                      ? 'bg-rose-500/10 border-rose-500/25 text-rose-600 dark:text-rose-300 font-extrabold'
+                                      : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 font-semibold'
+                                  }`}
+                                >
+                                  <span className="flex items-center gap-2 min-w-0">
+                                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                                    <span className="truncate">{item.label}</span>
+                                  </span>
+                                  {item.alertDot && (
+                                    <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse shrink-0" />
+                                  )}
+                                  {typeof item.badge === 'number' && (
+                                    <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-bold tabular-nums shrink-0">
+                                      {item.badge.toLocaleString('fa-IR')}
+                                    </span>
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
           </nav>
         </div>
 
@@ -1531,20 +1656,36 @@ export default function App() {
                 {tab === 'reseller_home'
                   ? 'داشبورد نمایندگی'
                   : tab === 'users'
-                    ? 'مدیریت کاربران'
+                    ? me.role === 'superadmin' ? 'همه اشتراک‌ها' : 'مدیریت کاربران'
                     : tab === 'marketplace'
                       ? me.role === 'reseller'
                         ? 'انتخاب سرورها'
-                        : 'تامین‌کننده‌ها و گروه‌ها'
+                        : 'گروه‌های سرور'
                       : tab === 'hosts'
                         ? 'تنظیمات ساب'
                         : tab === 'wallet'
-                          ? 'کیف پول و تراکنش‌ها'
+                          ? me.role === 'superadmin' ? 'فیش‌ها، تسویه و تعرفه' : 'کیف پول و تراکنش‌ها'
                           : tab === 'support'
                             ? 'پشتیبانی اختصاصی'
                             : tab === 'account'
                               ? 'تنظیمات حساب'
-                              : 'مدیریت پنل'}
+                              : tab === 'admin_overview' || tab === 'admin'
+                                ? 'داشبورد کل'
+                                : tab === 'admin_members'
+                                  ? 'کاربران سایت و همکاران'
+                                  : tab === 'admin_reseller_groups'
+                                    ? 'گروه‌های همکاری'
+                                    : tab === 'admin_domains'
+                                      ? 'دامنه‌ها و SSL'
+                                      : tab === 'admin_content'
+                                        ? 'اعلان‌ها و محتوا'
+                                        : tab === 'admin_system'
+                                          ? 'ربات تلگرام و بکاپ'
+                                          : tab === 'admin_logs'
+                                            ? 'لاگ‌ها و صف همگام‌سازی'
+                                            : tab === 'apikeys'
+                                              ? 'کلیدهای API'
+                                              : 'مدیریت پنل'}
               </p>
             </div>
           </div>
@@ -1553,22 +1694,36 @@ export default function App() {
               {tab === 'reseller_home'
                 ? 'داشبورد نمایندگی'
                 : tab === 'users'
-                  ? 'مدیریت کاربران'
+                  ? me.role === 'superadmin' ? 'همه اشتراک‌ها' : 'مدیریت کاربران'
                   : tab === 'marketplace'
                     ? me.role === 'reseller'
                       ? 'سرورها'
-                      : 'تامین‌کننده‌ها و گروه‌بندی'
+                      : 'گروه‌های سرور'
                     : tab === 'hosts'
-                      ? 'ساب'
+                      ? 'تنظیمات ساب'
                       : tab === 'wallet'
-                        ? 'کیف پول و تراکنش‌ها'
+                        ? me.role === 'superadmin' ? 'فیش‌ها، تسویه و تعرفه' : 'کیف پول و تراکنش‌ها'
                         : tab === 'support'
                           ? 'مرکز پشتیبانی'
                           : tab === 'account'
                             ? 'تنظیمات حساب'
-                            : tab === 'admin'
-                              ? 'مرکز مدیریت سوپرادمین'
-                              : 'مدیریت پنل‌ها'}
+                            : tab === 'admin_overview' || tab === 'admin'
+                              ? 'داشبورد کل سوپرادمین'
+                              : tab === 'admin_members'
+                                ? 'کاربران سایت و همکاران'
+                                : tab === 'admin_reseller_groups'
+                                  ? 'گروه‌های همکاری'
+                                  : tab === 'admin_domains'
+                                    ? 'دامنه‌ها و SSL'
+                                    : tab === 'admin_content'
+                                      ? 'اعلان‌ها و محتوا'
+                                      : tab === 'admin_system'
+                                        ? 'ربات تلگرام و بکاپ'
+                                        : tab === 'admin_logs'
+                                          ? 'لاگ‌ها و صف همگام‌سازی'
+                                          : tab === 'apikeys'
+                                            ? 'کلیدهای API'
+                                            : 'مدیریت پنل‌ها'}
             </span>
           </div>
 
@@ -1658,12 +1813,12 @@ export default function App() {
             </button>
             {me.role === 'superadmin' && (
               <button
-                onClick={() => setTab('admin')}
+                onClick={() => setTab('admin_overview')}
                 className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${
-                  tab === 'admin' ? 'bg-amber-600 text-white' : 'text-amber-300 hover:bg-slate-800'
+                  tab.startsWith('admin') ? 'bg-amber-600 text-white' : 'text-amber-300 hover:bg-slate-800'
                 }`}
               >
-                <ShieldCheck className="h-4 w-4" /> قوانین و مدیریت
+                <ShieldCheck className="h-4 w-4" /> داشبورد کل
               </button>
             )}
             <button
@@ -3127,14 +3282,112 @@ export default function App() {
         )}
 
         {tab === 'wallet' && wallet && (
-          <WalletView
-            me={me}
-            wallet={wallet}
-            adminAccounts={adminAccounts}
-            onSwitchAccount={(accountId) => api.getWallet(accountId).then(setWallet)}
-            onNotify={notify}
-            onRefreshAll={loadAll}
-          />
+          <div className="space-y-4">
+            {me.role === 'superadmin' && (
+              <div className="grid gap-4 lg:grid-cols-12">
+                <div className="lg:col-span-5 soft-card rounded-[24px] overflow-hidden">
+                  <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                    <h3 className="text-xs font-extrabold">درخواست‌های شارژ کیف پول ({toFaDigits(adminTopups.length)})</h3>
+                  </div>
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-96 overflow-y-auto">
+                    {adminTopups.length === 0 ? (
+                      <p className="p-4 text-xs text-slate-400">درخواست شارژی وجود ندارد.</p>
+                    ) : (
+                      adminTopups.map((tp) => (
+                        <div key={tp.id} className="px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
+                          <div className="min-w-0">
+                            <div className="font-bold truncate">
+                              {tp.reseller_name} • <span className="text-emerald-600 dark:text-emerald-400 tabular-nums">{tp.amount.toLocaleString()} ت</span>
+                            </div>
+                            <div dir="ltr" className="text-[10px] text-slate-400 truncate text-right">
+                              {tp.method} • {tp.reference_code || 'رسید تصویری'}
+                            </div>
+                            {tp.receipt_url && (
+                              <a href={tp.receipt_url} target="_blank" rel="noreferrer" className="inline-block mt-0.5 text-[10px] font-bold text-indigo-400 hover:underline">
+                                📷 مشاهده تصویر رسید
+                              </a>
+                            )}
+                          </div>
+                          {tp.status === 'pending' ? (
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                onClick={() => api.adminResolveTopup(tp.id, { status: 'approved', admin_note: 'تایید و شارژ شد' }).then(() => { notify('ok', 'کیف پول خرده‌فروش شارژ شد.'); loadAll(); })}
+                                className="rounded-xl bg-emerald-600 px-2.5 py-1 text-[10.5px] font-bold text-white"
+                              >
+                                تایید
+                              </button>
+                              <button
+                                onClick={() => api.adminResolveTopup(tp.id, { status: 'rejected', admin_note: 'نامعتبر' }).then(() => { notify('ok', 'درخواست رد شد.'); loadAll(); })}
+                                className="rounded-xl bg-rose-50 dark:bg-rose-500/15 px-2.5 py-1 text-[10.5px] font-bold text-rose-600 dark:text-rose-300"
+                              >
+                                رد
+                              </button>
+                            </div>
+                          ) : (
+                            <span className={`text-[10.5px] font-bold ${tp.status === 'approved' ? 'text-emerald-500' : 'text-rose-500'}`}>
+                              {tp.status === 'approved' ? 'تاییدشده' : 'ردشده'}
+                            </span>
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                <div className="lg:col-span-7 space-y-4">
+                  <div className="soft-card rounded-[24px] overflow-hidden">
+                    <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800">
+                      <h3 className="text-xs font-extrabold">درخواست‌های تسویه تامین‌کننده‌ها ({toFaDigits(adminPayouts.length)})</h3>
+                    </div>
+                    <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-60 overflow-y-auto">
+                      {adminPayouts.length === 0 ? (
+                        <p className="p-4 text-xs text-slate-400">درخواست تسویه‌ای وجود ندارد.</p>
+                      ) : (
+                        adminPayouts.map((po) => (
+                          <div key={po.id} className="px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
+                            <div className="min-w-0">
+                              <div className="font-bold truncate">
+                                {po.supplier_name} • <span className="text-emerald-600 dark:text-emerald-400 tabular-nums">{po.amount.toLocaleString()} ت</span>
+                              </div>
+                              <div dir="ltr" className="text-[10px] text-slate-400 truncate text-right">{po.destination}</div>
+                            </div>
+                            {po.status === 'pending' ? (
+                              <div className="flex items-center gap-1 shrink-0">
+                                <button
+                                  onClick={() => api.adminResolvePayout(po.id, { status: 'approved', admin_note: 'پرداخت شد' }).then(() => { notify('ok', 'تسویه تایید شد.'); loadAll(); })}
+                                  className="rounded-xl bg-emerald-600 px-2.5 py-1 text-[10.5px] font-bold text-white"
+                                >
+                                  پرداخت
+                                </button>
+                                <button
+                                  onClick={() => api.adminResolvePayout(po.id, { status: 'rejected', admin_note: 'رد توسط ادمین' }).then(() => { notify('ok', 'درخواست رد و مبلغ برگردانده شد.'); loadAll(); })}
+                                  className="rounded-xl bg-rose-50 dark:bg-rose-500/15 px-2.5 py-1 text-[10.5px] font-bold text-rose-600 dark:text-rose-300"
+                                >
+                                  رد
+                                </button>
+                              </div>
+                            ) : (
+                              <span className={`text-[10.5px] font-bold ${po.status === 'approved' ? 'text-emerald-500' : 'text-rose-500'}`}>
+                                {po.status === 'approved' ? 'پرداخت‌شده' : 'ردشده'}
+                              </span>
+                            )}
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+            <WalletView
+              me={me}
+              wallet={wallet}
+              adminAccounts={adminAccounts}
+              onSwitchAccount={(accountId) => api.getWallet(accountId).then(setWallet)}
+              onNotify={notify}
+              onRefreshAll={loadAll}
+            />
+          </div>
         )}
 
         {tab === 'apikeys' && (
@@ -3195,8 +3448,44 @@ export default function App() {
           </div>
         )}
 
-        {tab === 'admin' && me.role === 'superadmin' && (
+        {(tab === 'admin' ||
+          tab === 'admin_overview' ||
+          tab === 'admin_members' ||
+          tab === 'admin_reseller_groups' ||
+          tab === 'admin_domains' ||
+          tab === 'admin_content' ||
+          tab === 'admin_system' ||
+          tab === 'admin_logs') &&
+          me.role === 'superadmin' && (
           <SuperAdminView
+            section={
+              tab === 'admin_members'
+                ? 'members'
+                : tab === 'admin_reseller_groups'
+                  ? 'reseller_groups'
+                  : tab === 'admin_domains'
+                    ? 'domains'
+                    : tab === 'admin_content'
+                      ? 'content'
+                      : tab === 'admin_system'
+                        ? 'system'
+                        : tab === 'admin_logs'
+                          ? 'logs'
+                          : 'overview'
+            }
+            onNavigateSection={(sec) => {
+              const map: Record<string, AppTab> = {
+                overview: 'admin_overview',
+                members: 'admin_members',
+                reseller_groups: 'admin_reseller_groups',
+                domains: 'admin_domains',
+                content: 'admin_content',
+                system: 'admin_system',
+                logs: 'admin_logs',
+                finance: 'wallet',
+              };
+              setTab(map[sec] || 'admin_overview');
+            }}
             accounts={adminAccounts}
             panels={panels}
             usersCount={users.length}
@@ -4322,58 +4611,144 @@ export default function App() {
 
       {/* Mobile & Telegram Mini-App Bottom Navigation (SuperAdmin) */}
       {me.role === 'superadmin' && (
-        <nav className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 gap-1 border-t border-slate-800 bg-slate-900/95 px-1.5 py-2 backdrop-blur md:hidden">
-          <button
-            onClick={() => setTab('admin')}
-            className={`relative flex flex-col items-center gap-1 py-1 ${
-              tab === 'admin' ? 'text-indigo-400' : 'text-slate-400'
-            }`}
-          >
-            {tab === 'admin' && <span className="absolute -top-2 h-1 w-6 rounded-full bg-indigo-500" />}
-            <LayoutDashboard className="h-5 w-5" />
-            <span className="text-[10.5px] font-bold">داشبورد</span>
-          </button>
-          <button
-            onClick={() => setTab('panels')}
-            className={`relative flex flex-col items-center gap-1 py-1 ${
-              tab === 'panels' ? 'text-indigo-400' : 'text-slate-400'
-            }`}
-          >
-            {tab === 'panels' && <span className="absolute -top-2 h-1 w-6 rounded-full bg-indigo-500" />}
-            <Server className="h-5 w-5" />
-            <span className="text-[10.5px] font-semibold">پنل‌ها</span>
-          </button>
-          <button
-            onClick={() => setTab('users')}
-            className={`relative flex flex-col items-center gap-1 py-1 ${
-              tab === 'users' ? 'text-indigo-400' : 'text-slate-400'
-            }`}
-          >
-            {tab === 'users' && <span className="absolute -top-2 h-1 w-6 rounded-full bg-indigo-500" />}
-            <Users className="h-5 w-5" />
-            <span className="text-[10.5px] font-semibold">کاربران</span>
-          </button>
-          <button
-            onClick={() => setTab('wallet')}
-            className={`relative flex flex-col items-center gap-1 py-1 ${
-              tab === 'wallet' ? 'text-indigo-400' : 'text-slate-400'
-            }`}
-          >
-            {tab === 'wallet' && <span className="absolute -top-2 h-1 w-6 rounded-full bg-indigo-500" />}
-            <Wallet className="h-5 w-5" />
-            <span className="text-[10.5px] font-semibold">مالی</span>
-          </button>
-          <button
-            onClick={() => setTab('support')}
-            className={`relative flex flex-col items-center gap-1 py-1 ${
-              tab === 'support' ? 'text-indigo-400' : 'text-slate-400'
-            }`}
-          >
-            {tab === 'support' && <span className="absolute -top-2 h-1 w-6 rounded-full bg-indigo-500" />}
-            <Headphones className="h-5 w-5" />
-            <span className="text-[10.5px] font-semibold">پشتیبانی</span>
-          </button>
-        </nav>
+        <>
+          {mobileAdminDrawerOpen && (
+            <div className="fixed inset-0 z-50 md:hidden flex">
+              <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs" onClick={() => setMobileAdminDrawerOpen(false)} />
+              <div className="relative z-10 w-72 max-w-[85vw] h-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 p-4 overflow-y-auto space-y-3 shadow-2xl">
+                <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+                  <span className="text-xs font-extrabold text-slate-900 dark:text-white">منوی مدیریت سوپرادمین</span>
+                  <button
+                    type="button"
+                    onClick={() => setMobileAdminDrawerOpen(false)}
+                    className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                {[
+                  {
+                    title: 'اصلی',
+                    items: [{ id: 'admin_overview' as AppTab, label: 'داشبورد کل', icon: LayoutDashboard }],
+                  },
+                  {
+                    title: 'اعضا و اشتراک‌ها',
+                    items: [
+                      { id: 'admin_members' as AppTab, label: 'کاربران سایت و همکاران', icon: UserCheck },
+                      { id: 'admin_reseller_groups' as AppTab, label: 'گروه‌های همکاری', icon: Layers },
+                      { id: 'users' as AppTab, label: 'همه اشتراک‌ها', icon: Users },
+                    ],
+                  },
+                  {
+                    title: 'زیرساخت و ساب',
+                    items: [
+                      { id: 'panels' as AppTab, label: 'مدیریت پنل‌ها', icon: Server },
+                      { id: 'marketplace' as AppTab, label: 'گروه‌های سرور', icon: Store },
+                      { id: 'hosts' as AppTab, label: 'تنظیمات ساب', icon: Sliders },
+                      { id: 'admin_domains' as AppTab, label: 'دامنه‌ها و SSL', icon: Globe },
+                    ],
+                  },
+                  {
+                    title: 'مالی و پشتیبانی',
+                    items: [
+                      { id: 'wallet' as AppTab, label: 'فیش‌ها، تسویه و تعرفه', icon: Wallet },
+                      { id: 'support' as AppTab, label: 'تیکت‌های پشتیبانی', icon: Headphones },
+                    ],
+                  },
+                  {
+                    title: 'سیستم و نگهداری',
+                    items: [
+                      { id: 'admin_content' as AppTab, label: 'اعلان‌ها و محتوا', icon: Megaphone },
+                      { id: 'admin_system' as AppTab, label: 'ربات تلگرام و بکاپ', icon: Settings },
+                      { id: 'apikeys' as AppTab, label: 'کلیدهای API', icon: KeyRound },
+                      { id: 'admin_logs' as AppTab, label: 'لاگ‌ها و صف همگام‌سازی', icon: AlertTriangle },
+                    ],
+                  },
+                ].map((grp) => (
+                  <div key={grp.title} className="space-y-1">
+                    <div className="px-2 text-[10px] font-extrabold text-slate-400">{grp.title}</div>
+                    <div className="space-y-0.5">
+                      {grp.items.map((it) => {
+                        const Icon = it.icon;
+                        const active = tab === it.id;
+                        return (
+                          <button
+                            key={it.id}
+                            type="button"
+                            onClick={() => {
+                              setTab(it.id);
+                              setMobileAdminDrawerOpen(false);
+                            }}
+                            className={`w-full flex items-center gap-2 rounded-xl px-2.5 py-2 text-xs text-right transition ${
+                              active
+                                ? 'bg-rose-500/10 text-rose-600 dark:text-rose-300 font-extrabold'
+                                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold'
+                            }`}
+                          >
+                            <Icon className="w-4 h-4 shrink-0" />
+                            <span>{it.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <nav className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 gap-1 border-t border-slate-800 bg-slate-900/95 px-1.5 py-2 backdrop-blur md:hidden">
+            <button
+              onClick={() => setTab('admin_overview')}
+              className={`relative flex flex-col items-center gap-1 py-1 ${
+                tab === 'admin_overview' || tab === 'admin' ? 'text-indigo-400' : 'text-slate-400'
+              }`}
+            >
+              {(tab === 'admin_overview' || tab === 'admin') && <span className="absolute -top-2 h-1 w-6 rounded-full bg-indigo-500" />}
+              <LayoutDashboard className="h-5 w-5" />
+              <span className="text-[10.5px] font-bold">داشبورد</span>
+            </button>
+            <button
+              onClick={() => setTab('panels')}
+              className={`relative flex flex-col items-center gap-1 py-1 ${
+                tab === 'panels' ? 'text-indigo-400' : 'text-slate-400'
+              }`}
+            >
+              {tab === 'panels' && <span className="absolute -top-2 h-1 w-6 rounded-full bg-indigo-500" />}
+              <Server className="h-5 w-5" />
+              <span className="text-[10.5px] font-semibold">پنل‌ها</span>
+            </button>
+            <button
+              onClick={() => setTab('admin_members')}
+              className={`relative flex flex-col items-center gap-1 py-1 ${
+                tab === 'admin_members' ? 'text-indigo-400' : 'text-slate-400'
+              }`}
+            >
+              {tab === 'admin_members' && <span className="absolute -top-2 h-1 w-6 rounded-full bg-indigo-500" />}
+              <UserCheck className="h-5 w-5" />
+              <span className="text-[10.5px] font-semibold">اعضا</span>
+            </button>
+            <button
+              onClick={() => setTab('wallet')}
+              className={`relative flex flex-col items-center gap-1 py-1 ${
+                tab === 'wallet' ? 'text-indigo-400' : 'text-slate-400'
+              }`}
+            >
+              {tab === 'wallet' && <span className="absolute -top-2 h-1 w-6 rounded-full bg-indigo-500" />}
+              <Wallet className="h-5 w-5" />
+              <span className="text-[10.5px] font-semibold">مالی</span>
+            </button>
+            <button
+              onClick={() => setMobileAdminDrawerOpen(true)}
+              className={`relative flex flex-col items-center gap-1 py-1 ${
+                mobileAdminDrawerOpen ? 'text-indigo-400' : 'text-slate-400'
+              }`}
+            >
+              <Menu className="h-5 w-5" />
+              <span className="text-[10.5px] font-semibold">منو</span>
+            </button>
+          </nav>
+        </>
       )}
       </div>
       <PwaInstallPrompt />
