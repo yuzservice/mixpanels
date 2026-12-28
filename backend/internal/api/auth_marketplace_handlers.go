@@ -634,6 +634,111 @@ func (h *Handler) AdminCreateAccount(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, map[string]string{"id": newID})
 }
 
+func (h *Handler) AdminGrantRole(w http.ResponseWriter, r *http.Request) {
+	if !auth.HasRole(r.Context(), "superadmin") {
+		writeError(w, http.StatusForbidden, "superadmin only")
+		return
+	}
+	id := chi.URLParam(r, "id")
+	var req struct {
+		Role string `json:"role"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	targetRole := strings.TrimSpace(req.Role)
+	if targetRole != "reseller" && targetRole != "supplier" {
+		writeError(w, http.StatusBadRequest, "نقش هدف باید reseller یا supplier باشد")
+		return
+	}
+
+	var srcName, srcMobile, srcTg, srcEmail, srcHash, srcRole string
+	var srcTgID int64
+	err := h.pool.QueryRow(r.Context(), `
+		SELECT name, COALESCE(mobile, ''), COALESCE(telegram_username, ''), COALESCE(telegram_id, 0), COALESCE(email, ''), password_hash, role
+		FROM accounts WHERE id = $1
+	`, id).Scan(&srcName, &srcMobile, &srcTg, &srcTgID, &srcEmail, &srcHash, &srcRole)
+	if err != nil {
+		writeError(w, http.StatusNotFound, "حساب کاربری یافت نشد")
+		return
+	}
+	if srcRole == targetRole {
+		writeError(w, http.StatusBadRequest, "کاربر هم‌اکنون این نقش را دارد")
+		return
+	}
+
+	// Check if matching sibling account already exists
+	var existingID string
+	if srcMobile != "" {
+		_ = h.pool.QueryRow(r.Context(), `SELECT id::text FROM accounts WHERE mobile = $1 AND role = $2 LIMIT 1`, srcMobile, targetRole).Scan(&existingID)
+	}
+	if existingID == "" && srcTg != "" {
+		_ = h.pool.QueryRow(r.Context(), `SELECT id::text FROM accounts WHERE LOWER(telegram_username) = LOWER($1) AND role = $2 LIMIT 1`, srcTg, targetRole).Scan(&existingID)
+	}
+	if existingID == "" && srcTgID != 0 {
+		_ = h.pool.QueryRow(r.Context(), `SELECT id::text FROM accounts WHERE telegram_id = $1 AND role = $2 LIMIT 1`, srcTgID, targetRole).Scan(&existingID)
+	}
+	if existingID != "" {
+		_, _ = h.pool.Exec(r.Context(), `UPDATE accounts SET is_active = TRUE WHERE id = $1`, existingID)
+		writeJSON(w, http.StatusOK, map[string]string{"id": existingID, "role": targetRole})
+		return
+	}
+
+	tx, err := h.pool.Begin(r.Context())
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	defer tx.Rollback(r.Context())
+
+	var mobileArg any
+	if srcMobile != "" {
+		mobileArg = srcMobile
+	}
+	var tgIDArg any
+	if srcTgID != 0 {
+		tgIDArg = srcTgID
+	}
+
+	newName := srcName
+	var newID string
+	err = tx.QueryRow(r.Context(), `
+		INSERT INTO accounts (name, mobile, telegram_username, telegram_id, password_hash, role, is_active)
+		VALUES ($1, $2, $3, $4, $5, $6, TRUE)
+		RETURNING id::text
+	`, newName, mobileArg, srcTg, tgIDArg, srcHash, targetRole).Scan(&newID)
+	if err != nil {
+		// Retry with role suffix if name collided
+		_ = tx.Rollback(r.Context())
+		tx, err = h.pool.Begin(r.Context())
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		defer tx.Rollback(r.Context())
+		newName = srcName + "_" + targetRole
+		err = tx.QueryRow(r.Context(), `
+			INSERT INTO accounts (name, mobile, telegram_username, telegram_id, password_hash, role, is_active)
+			VALUES ($1, $2, $3, $4, $5, $6, TRUE)
+			RETURNING id::text
+		`, newName, mobileArg, srcTg, tgIDArg, srcHash, targetRole).Scan(&newID)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "خطا در اعطای نقش دوم: "+err.Error())
+			return
+		}
+	}
+
+	if targetRole == "reseller" {
+		_, _ = grantWelcomeCreditIfEligible(r.Context(), tx, newID)
+	}
+	if err := tx.Commit(r.Context()); err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]string{"id": newID, "role": targetRole})
+}
+
 func (h *Handler) AdminImpersonateAccount(w http.ResponseWriter, r *http.Request) {
 	if !auth.HasRole(r.Context(), "superadmin") {
 		writeError(w, http.StatusForbidden, "superadmin only")

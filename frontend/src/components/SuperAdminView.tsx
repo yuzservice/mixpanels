@@ -176,6 +176,7 @@ export default function SuperAdminView({
   const [walletDesc, setWalletDesc] = useState('');
   const [walletSaving, setWalletSaving] = useState(false);
   const [impersonatingId, setImpersonatingId] = useState<string | null>(null);
+  const [grantingRole, setGrantingRole] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [createForm, setCreateForm] = useState({
     name: '',
@@ -1036,10 +1037,14 @@ export default function SuperAdminView({
                               .catch((err) => onNotify('err', err instanceof Error ? err.message : 'خطا در ورود با اکانت'))
                               .finally(() => setImpersonatingId(null));
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg bg-slate-900 dark:bg-indigo-600 text-white px-2.5 py-0.5 text-[10px] font-bold hover:opacity-90 disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#0B1B36] hover:bg-[#132D58] dark:bg-indigo-600 text-white px-2.5 py-1 text-[10.5px] font-bold shadow-xs transition disabled:opacity-50"
                         >
                           <LogIn className="w-3 h-3" />
-                          {impersonatingId === editingAcc.id ? 'در حال ورود...' : 'ورود با اکانت همکار'}
+                          {impersonatingId === editingAcc.id
+                            ? 'در حال ورود...'
+                            : editingAcc.role === 'supplier'
+                              ? 'ورود با اکانت تامین‌کننده'
+                              : 'ورود با اکانت همکار'}
                         </button>
                       )}
                     </div>
@@ -1204,6 +1209,64 @@ export default function SuperAdminView({
                         </div>
                       )}
 
+                      {(editingAcc.role === 'reseller' || editingAcc.role === 'supplier') && (() => {
+                        const targetRole = editingAcc.role === 'reseller' ? 'supplier' : 'reseller';
+                        const targetLabel = targetRole === 'supplier' ? 'تامین‌کننده' : 'همکار فروش';
+                        const siblingAcc = accounts.find(
+                          (x) =>
+                            x.id !== editingAcc.id &&
+                            x.role === targetRole &&
+                            ((editingAcc.mobile && x.mobile === editingAcc.mobile) ||
+                              (editingAcc.telegram_username &&
+                                x.telegram_username &&
+                                x.telegram_username.toLowerCase() === editingAcc.telegram_username.toLowerCase()) ||
+                              x.name === editingAcc.name ||
+                              x.name === `${editingAcc.name}_${targetRole}`),
+                        );
+                        return (
+                          <div className="rounded-2xl border border-indigo-200/80 dark:border-indigo-500/30 bg-indigo-50/50 dark:bg-indigo-950/20 p-3.5 flex flex-wrap items-center justify-between gap-2">
+                            <div className="space-y-0.5">
+                              <div className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
+                                دسترسی دوم ({targetLabel})
+                              </div>
+                              <div className="text-[10.5px] text-slate-500 dark:text-slate-400">
+                                {siblingAcc
+                                  ? `این کاربر هم‌اکنون دسترسی ${targetLabel} (${siblingAcc.name}) را نیز دارد و در پنل می‌تواند بین نقش‌ها جابه‌جا شود.`
+                                  : `با یک کلیک اکانت ${targetLabel} با همین مشخصات و رمز برای این کاربر ساخته و فعال می‌شود.`}
+                              </div>
+                            </div>
+                            {siblingAcc ? (
+                              <button
+                                type="button"
+                                onClick={() => openEditMember(siblingAcc, 'info')}
+                                className="rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white px-3 h-8 text-[11px] font-bold transition shrink-0"
+                              >
+                                مدیریت اکانت {targetLabel}
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={grantingRole}
+                                onClick={() => {
+                                  setGrantingRole(true);
+                                  api
+                                    .adminGrantRole(editingAcc.id, targetRole)
+                                    .then(() => {
+                                      onNotify('ok', `دسترسی ${targetLabel} برای ${editingAcc.name} فعال شد.`);
+                                      onRefreshAll();
+                                    })
+                                    .catch((err) => onNotify('err', err instanceof Error ? err.message : 'خطا در اعطای دسترسی'))
+                                    .finally(() => setGrantingRole(false));
+                                }}
+                                className="rounded-xl bg-[#0B1B36] hover:bg-[#132D58] dark:bg-indigo-600 text-white px-3 h-8 text-[11px] font-bold transition shrink-0 disabled:opacity-50"
+                              >
+                                {grantingRole ? 'در حال فعال‌سازی...' : `+ اعطای دسترسی ${targetLabel}`}
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })()}
+
                       <div className="pt-2 flex items-center justify-end gap-2">
                         <button
                           type="button"
@@ -1320,6 +1383,64 @@ export default function SuperAdminView({
                           className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 text-xs"
                         />
                       </div>
+
+                      {(editingAcc.role === 'reseller' || editingAcc.role === 'supplier') && (() => {
+                        const targetRole = editingAcc.role === 'reseller' ? 'supplier' : 'reseller';
+                        const targetLabel = targetRole === 'supplier' ? 'تامین‌کننده' : 'همکار فروش';
+                        const siblingAcc = accounts.find(
+                          (x) =>
+                            x.id !== editingAcc.id &&
+                            x.role === targetRole &&
+                            ((editingAcc.mobile && x.mobile === editingAcc.mobile) ||
+                              (editingAcc.telegram_username &&
+                                x.telegram_username &&
+                                x.telegram_username.toLowerCase() === editingAcc.telegram_username.toLowerCase()) ||
+                              x.name === editingAcc.name ||
+                              x.name === `${editingAcc.name}_${targetRole}`),
+                        );
+                        return (
+                          <div className="rounded-2xl border border-indigo-200/80 dark:border-indigo-500/30 bg-indigo-50/50 dark:bg-indigo-950/20 p-3.5 flex flex-wrap items-center justify-between gap-2">
+                            <div className="space-y-0.5">
+                              <div className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
+                                دسترسی دوم ({targetLabel})
+                              </div>
+                              <div className="text-[10.5px] text-slate-500 dark:text-slate-400">
+                                {siblingAcc
+                                  ? `این کاربر هم‌اکنون دسترسی ${targetLabel} (${siblingAcc.name}) را نیز دارد و در پنل می‌تواند بین نقش‌ها جابه‌جا شود.`
+                                  : `با یک کلیک اکانت ${targetLabel} با همین مشخصات و رمز برای این کاربر ساخته و فعال می‌شود.`}
+                              </div>
+                            </div>
+                            {siblingAcc ? (
+                              <button
+                                type="button"
+                                onClick={() => openEditMember(siblingAcc, 'info')}
+                                className="rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white px-3 h-8 text-[11px] font-bold transition shrink-0"
+                              >
+                                مدیریت اکانت {targetLabel}
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={grantingRole}
+                                onClick={() => {
+                                  setGrantingRole(true);
+                                  api
+                                    .adminGrantRole(editingAcc.id, targetRole)
+                                    .then(() => {
+                                      onNotify('ok', `دسترسی ${targetLabel} برای ${editingAcc.name} فعال شد.`);
+                                      onRefreshAll();
+                                    })
+                                    .catch((err) => onNotify('err', err instanceof Error ? err.message : 'خطا در اعطای دسترسی'))
+                                    .finally(() => setGrantingRole(false));
+                                }}
+                                className="rounded-xl bg-[#0B1B36] hover:bg-[#132D58] dark:bg-indigo-600 text-white px-3 h-8 text-[11px] font-bold transition shrink-0 disabled:opacity-50"
+                              >
+                                {grantingRole ? 'در حال فعال‌سازی...' : `+ اعطای دسترسی ${targetLabel}`}
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })()}
 
                       <div className="pt-2 flex items-center justify-end gap-2">
                         <button

@@ -457,6 +457,11 @@ export const api = {
   ) => req('/api/admin/accounts/' + id, { method: 'PUT', body: JSON.stringify(payload) }),
   adminImpersonateAccount: (id: string) =>
     req<{ token: string; account: WalletAccount }>('/api/admin/accounts/' + id + '/impersonate', { method: 'POST' }),
+  adminGrantRole: (id: string, role: 'reseller' | 'supplier') =>
+    req<{ id: string; role: string }>('/api/admin/accounts/' + id + '/grant-role', {
+      method: 'POST',
+      body: JSON.stringify({ role }),
+    }),
   adminListSyncErrors: () =>
     req<{
       sync_errors: Array<{ id: string; sub_user_id: string; username: string; panel_name: string; panel_type: string; sync_error: string; updated_at: string }>;

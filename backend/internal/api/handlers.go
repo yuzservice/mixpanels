@@ -176,6 +176,7 @@ func NewRouter(
 			r.Post("/admin/accounts", h.AdminCreateAccount)
 			r.Put("/admin/accounts/{id}", h.AdminUpdateAccount)
 			r.Post("/admin/accounts/{id}/impersonate", h.AdminImpersonateAccount)
+			r.Post("/admin/accounts/{id}/grant-role", h.AdminGrantRole)
 			r.Get("/admin/sync-errors", h.AdminListSyncErrors)
 			r.Post("/admin/sync-errors/{id}/retry", h.AdminRetryUserSync)
 			r.Post("/admin/sync-queue/{id}/retry", h.AdminRetrySyncQueueItem)
