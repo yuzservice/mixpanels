@@ -4,16 +4,25 @@ import {
   AlertTriangle,
   CheckCircle2,
   Globe,
+  LogIn,
   Megaphone,
+  Minus,
+  Phone,
+  Plus,
   RefreshCw,
+  Search,
+  Send,
   Server,
   Settings,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   UserCheck,
+  UserPlus,
   Users,
   Wallet,
+  X,
 } from 'lucide-react';
 import { api, Panel, ResellerGroup, SubDomain, WalletAccount } from '../api/client';
 import AdminResellerGroupsCard from './AdminResellerGroupsCard';
@@ -83,6 +92,7 @@ interface Props {
   onNotify: (type: 'ok' | 'err' | 'warn', msg: string) => void;
   onRefreshAll: () => void;
   onNavigateTab: (tab: 'panels' | 'users' | 'wallet' | 'apikeys' | 'support') => void;
+  onImpersonate?: (account: WalletAccount, token: string) => void;
   financeSlot?: React.ReactNode;
 }
 
@@ -123,24 +133,69 @@ export default function SuperAdminView({
   onNotify,
   onRefreshAll,
   onNavigateTab,
+  onImpersonate,
   financeSlot,
 }: Props) {
   const [subTab, setSubTab] = useState<'overview' | 'resellers' | 'domains' | 'content' | 'system' | 'logs'>('overview');
   const [logFilter, setLogFilter] = useState<'all' | 'pending' | 'completed' | 'errors'>('all');
   const [sdDomain, setSdDomain] = useState('');
   const [sdMaxUsers, setSdMaxUsers] = useState('100');
-  const [graceEdits, setGraceEdits] = useState<Record<string, string>>({});
-  const [nameEdits, setNameEdits] = useState<Record<string, string>>({});
-  const [passEdits, setPassEdits] = useState<Record<string, string>>({});
-  const [tgEdits, setTgEdits] = useState<Record<string, string>>({});
-  const [mobileEdits, setMobileEdits] = useState<Record<string, string>>({});
   const [accSearch, setAccSearch] = useState('');
-  const [accRoleFilter, setAccRoleFilter] = useState<'all' | 'reseller' | 'supplier' | 'superadmin'>('all');
+  const [accRoleFilter, setAccRoleFilter] = useState<'all' | 'reseller' | 'supplier' | 'superadmin' | 'pending'>('all');
+  const [editingAcc, setEditingAcc] = useState<WalletAccount | null>(null);
+  const [editTab, setEditTab] = useState<'info' | 'wallet'>('info');
+  const [editForm, setEditForm] = useState({
+    name: '',
+    mobile: '',
+    telegram_username: '',
+    password: '',
+    negative_grace_limit: '0',
+    reseller_group_id: '',
+    is_active: true,
+    suspend_users: false,
+    resume_users: false,
+  });
+  const [editSaving, setEditSaving] = useState(false);
+  const [walletMode, setWalletMode] = useState<'add' | 'deduct'>('add');
+  const [walletAmount, setWalletAmount] = useState('');
+  const [walletDesc, setWalletDesc] = useState('');
+  const [walletSaving, setWalletSaving] = useState(false);
+  const [impersonatingId, setImpersonatingId] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createForm, setCreateForm] = useState({
+    name: '',
+    mobile: '',
+    telegram_username: '',
+    password: '',
+    role: 'reseller' as 'reseller' | 'supplier' | 'superadmin',
+    negative_grace_limit: '0',
+    reseller_group_id: '',
+  });
+  const [createSaving, setCreateSaving] = useState(false);
   const superAdminAcc = accounts.find((a) => a.role === 'superadmin');
   const [myNewName, setMyNewName] = useState('');
   const [myNewPass, setMyNewPass] = useState('');
   const [resellerGroups, setResellerGroups] = useState<ResellerGroup[]>([]);
   const [pendingGroupMap, setPendingGroupMap] = useState<Record<string, string>>({});
+
+  const openEditMember = (a: WalletAccount, initialTab: 'info' | 'wallet' = 'info') => {
+    setEditingAcc(a);
+    setEditTab(initialTab);
+    setEditForm({
+      name: a.name || '',
+      mobile: a.mobile || '',
+      telegram_username: a.telegram_username || '',
+      password: '',
+      negative_grace_limit: String(a.negative_grace_limit || 0),
+      reseller_group_id: a.reseller_group_id || '',
+      is_active: a.is_active,
+      suspend_users: false,
+      resume_users: false,
+    });
+    setWalletMode('add');
+    setWalletAmount('');
+    setWalletDesc('');
+  };
 
   useEffect(() => {
     api.adminListResellerGroups().then(setResellerGroups).catch(() => {});
@@ -587,26 +642,32 @@ export default function SuperAdminView({
 
           <div className="soft-card rounded-[24px] overflow-hidden">
             <div className="px-4 py-3.5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5 bg-slate-50/60 dark:bg-slate-950/40">
-              <div>
-                <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">
-                  مدیریت کاربران عضو در سایت ({toFaDigits(accounts.length)})
-                </h3>
-                <p className="text-[10.5px] text-slate-400 mt-0.5">
-                  ویرایش نام کاربری، یوزرنیم تلگرام، موبایل، رمز عبور، گروه همکاری و حد اعتبار منفی
-                </p>
+              <div className="flex items-center gap-2.5">
+                <div>
+                  <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">
+                    مدیریت کاربران و همکاران ({toFaDigits(accounts.length)})
+                  </h3>
+                  <p className="text-[10.5px] text-slate-400 mt-0.5">
+                    لیست فشرده اعضا • مدیریت دسترسی، کیف پول، ورود سریع و تعلیق هوشمند
+                  </p>
+                </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <input
-                  value={accSearch}
-                  onChange={(e) => setAccSearch(e.target.value)}
-                  placeholder="جستجوی نام، تلگرام یا موبایل..."
-                  className="h-8 w-52 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-[11px] focus:border-indigo-500 focus:outline-none"
-                />
-                <div className="inline-flex rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-0.5 text-[10.5px] font-bold">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    value={accSearch}
+                    onChange={(e) => setAccSearch(e.target.value)}
+                    placeholder="جستجوی نام، تلگرام یا موبایل..."
+                    className="h-8 w-48 sm:w-56 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pr-8 pl-3 text-[11px] focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div className="inline-flex flex-wrap rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-0.5 text-[10.5px] font-bold">
                   {[
                     { k: 'all', l: 'همه' },
                     { k: 'reseller', l: 'همکاران' },
                     { k: 'supplier', l: 'تامین‌کننده‌ها' },
+                    { k: 'pending', l: `در انتظار (${toFaDigits(pendingAccounts.length)})` },
                     { k: 'superadmin', l: 'سوپرادمین' },
                   ].map((f) => (
                     <button
@@ -623,13 +684,36 @@ export default function SuperAdminView({
                     </button>
                   ))}
                 </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCreateForm({
+                      name: '',
+                      mobile: '',
+                      telegram_username: '',
+                      password: '',
+                      role: 'reseller',
+                      negative_grace_limit: '0',
+                      reseller_group_id: '',
+                    });
+                    setCreateOpen(true);
+                  }}
+                  className="mp-btn-primary inline-flex items-center gap-1.5 rounded-xl px-3 h-8 text-[11px] font-extrabold text-white shadow-sm"
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  عضو جدید
+                </button>
               </div>
             </div>
 
-            <div className="p-4 grid grid-cols-1 xl:grid-cols-2 gap-3.5">
+            <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
               {accounts
                 .filter((a) => {
-                  if (accRoleFilter !== 'all' && a.role !== accRoleFilter) return false;
+                  if (accRoleFilter === 'pending') {
+                    if (a.is_active || a.role === 'superadmin') return false;
+                  } else if (accRoleFilter !== 'all' && a.role !== accRoleFilter) {
+                    return false;
+                  }
                   const q = accSearch.trim().toLowerCase();
                   if (!q) return true;
                   return (
@@ -639,118 +723,421 @@ export default function SuperAdminView({
                     (a.email || '').toLowerCase().includes(q)
                   );
                 })
-                .map((a) => {
-                  const draftGrace = graceEdits[a.id] ?? String(a.negative_grace_limit);
-                  const draftName = nameEdits[a.id] ?? a.name;
-                  const draftPass = passEdits[a.id] ?? '';
-                  const draftTg = tgEdits[a.id] ?? (a.telegram_username || '');
-                  const draftMobile = mobileEdits[a.id] ?? (a.mobile || '');
-                  return (
-                    <div
-                      key={a.id}
-                      className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC]/70 dark:bg-slate-950/60 p-4 space-y-3"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="space-y-1 min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className={`w-2 h-2 rounded-full shrink-0 ${a.is_active ? 'bg-emerald-500' : 'bg-amber-400 animate-pulse'}`} />
-                            <span className="text-xs font-extrabold text-slate-900 dark:text-white truncate">{a.name}</span>
-                            <span
-                              className={`rounded-md px-2 py-0.5 text-[9.5px] font-bold ${
-                                a.role === 'superadmin'
-                                  ? 'bg-rose-50 dark:bg-rose-500/20 text-rose-600 dark:text-rose-300'
-                                  : a.role === 'supplier'
-                                    ? 'bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300'
-                                    : 'bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300'
-                              }`}
-                            >
-                              {a.role === 'superadmin' ? 'سوپرادمین' : a.role === 'supplier' ? 'تامین‌کننده' : 'همکار فروش'}
+                .map((a) => (
+                  <div
+                    key={a.id}
+                    className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-slate-50/70 dark:hover:bg-slate-900/50 transition"
+                  >
+                    <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+                      <span
+                        className={`mt-1 sm:mt-0 w-2.5 h-2.5 rounded-full shrink-0 ${
+                          a.is_active ? 'bg-emerald-500' : 'bg-amber-400 animate-pulse'
+                        }`}
+                      />
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-xs font-extrabold text-slate-900 dark:text-white truncate">{a.name}</span>
+                          <span
+                            className={`rounded-md px-2 py-0.5 text-[9.5px] font-bold ${
+                              a.role === 'superadmin'
+                                ? 'bg-rose-50 dark:bg-rose-500/20 text-rose-600 dark:text-rose-300'
+                                : a.role === 'supplier'
+                                  ? 'bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300'
+                                  : 'bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300'
+                            }`}
+                          >
+                            {a.role === 'superadmin' ? 'سوپرادمین' : a.role === 'supplier' ? 'تامین‌کننده' : 'همکار فروش'}
+                          </span>
+                          {!a.is_active && (
+                            <span className="rounded-md bg-amber-100 dark:bg-amber-500/20 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-700 dark:text-amber-300">
+                              غیرفعال / در انتظار
                             </span>
-                            {a.reseller_group_name && (
-                              <span className="rounded-md bg-emerald-50 dark:bg-emerald-500/15 px-1.5 py-0.5 text-[9.5px] font-bold text-emerald-700 dark:text-emerald-300">
-                                {a.reseller_group_name}
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-[10px] text-slate-400 tabular-nums">
-                            مصرف کل: {formatBytes(a.total_consumed_bytes || 0)}
-                            {a.active_market_users ? ` • کاربران بازار: ${toFaDigits(a.active_market_users)}` : ''}
-                          </div>
+                          )}
+                          {a.reseller_group_name && (
+                            <span className="rounded-md bg-emerald-50 dark:bg-emerald-500/15 px-1.5 py-0.5 text-[9.5px] font-bold text-emerald-700 dark:text-emerald-300">
+                              {a.reseller_group_name}
+                            </span>
+                          )}
                         </div>
-                        <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 tabular-nums shrink-0">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10.5px] text-slate-400">
+                          {a.mobile && (
+                            <span dir="ltr" className="tabular-nums font-medium text-slate-500 dark:text-slate-400">
+                              {a.mobile}
+                            </span>
+                          )}
+                          {a.telegram_username && (
+                            <span dir="ltr" className="font-mono text-sky-600 dark:text-sky-400">
+                              @{a.telegram_username.replace(/^@/, '')}
+                            </span>
+                          )}
+                          <span className="tabular-nums">مصرف: {formatBytes(a.total_consumed_bytes || 0)}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0">
+                      <div className="text-left sm:text-right pl-1">
+                        <div className="text-xs font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
                           {faSlash(a.wallet_balance)} ت
-                        </span>
+                        </div>
+                        {a.negative_grace_limit > 0 && (
+                          <div className="text-[9.5px] text-slate-400 tabular-nums">
+                            اعتبار منفی: {faSlash(a.negative_grace_limit)} ت
+                          </div>
+                        )}
                       </div>
 
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      <div className="flex items-center gap-1.5">
+                        {!a.is_active && a.role !== 'superadmin' && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              api
+                                .adminUpdateAccount(a.id, {
+                                  negative_grace_limit: a.negative_grace_limit || 0,
+                                  is_active: true,
+                                })
+                                .then(() => {
+                                  onNotify('ok', `اکانت ${a.name} تایید و فعال شد.`);
+                                  onRefreshAll();
+                                })
+                                .catch((err) => onNotify('err', err instanceof Error ? err.message : 'خطا'))
+                            }
+                            className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 h-8 text-[10.5px] font-bold transition"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            تایید فوری
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => openEditMember(a, 'wallet')}
+                          title="شارژ / کسر کیف پول"
+                          className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 dark:border-emerald-700/60 bg-emerald-50/70 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 px-2.5 h-8 text-[10.5px] font-bold transition"
+                        >
+                          <Wallet className="w-3.5 h-3.5" />
+                          کیف پول
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openEditMember(a, 'info')}
+                          className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 px-3 h-8 text-[10.5px] font-bold transition"
+                        >
+                          <SlidersHorizontal className="w-3.5 h-3.5" />
+                          مدیریت
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          </div>
+
+          {/* ==================== MODAL: CREATE NEW MEMBER ==================== */}
+          {createOpen && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+              <div className="w-full max-w-md rounded-[24px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+                <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <UserPlus className="w-4 h-4 text-indigo-600" />
+                    <h4 className="text-sm font-extrabold text-slate-900 dark:text-white">افزودن عضو جدید</h4>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setCreateOpen(false)}
+                    className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!createForm.mobile.trim() || createForm.password.length < 6) {
+                      onNotify('err', 'شماره موبایل و رمز عبور (حداقل ۶ کاراکتر) الزامی است.');
+                      return;
+                    }
+                    setCreateSaving(true);
+                    api
+                      .adminCreateAccount({
+                        name: createForm.name.trim(),
+                        mobile: createForm.mobile.trim(),
+                        telegram_username: createForm.telegram_username.trim() || undefined,
+                        password: createForm.password,
+                        role: createForm.role,
+                        negative_grace_limit: Number(createForm.negative_grace_limit) || 0,
+                        reseller_group_id: createForm.role === 'reseller' ? createForm.reseller_group_id || undefined : undefined,
+                      })
+                      .then(() => {
+                        onNotify('ok', 'عضو جدید با موفقیت ساخته و فعال شد.');
+                        setCreateOpen(false);
+                        onRefreshAll();
+                      })
+                      .catch((err) => onNotify('err', err instanceof Error ? err.message : 'خطا در ساخت عضو'))
+                      .finally(() => setCreateSaving(false));
+                  }}
+                  className="p-5 space-y-3"
+                >
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[10.5px] font-bold text-slate-500 mb-1">نام نمایشی</label>
+                      <input
+                        value={createForm.name}
+                        onChange={(e) => setCreateForm((p) => ({ ...p, name: e.target.value }))}
+                        placeholder="مثلاً: علی رضایی"
+                        className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 text-xs font-semibold"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10.5px] font-bold text-slate-500 mb-1">نقش کاربری</label>
+                      <select
+                        value={createForm.role}
+                        onChange={(e) => setCreateForm((p) => ({ ...p, role: e.target.value as 'reseller' | 'supplier' | 'superadmin' }))}
+                        className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 text-xs font-bold"
+                      >
+                        <option value="reseller">همکار فروش</option>
+                        <option value="supplier">تامین‌کننده</option>
+                        <option value="superadmin">سوپرادمین</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[10.5px] font-bold text-slate-500 mb-1">شماره موبایل *</label>
+                      <input
+                        dir="ltr"
+                        required
+                        value={createForm.mobile}
+                        onChange={(e) => setCreateForm((p) => ({ ...p, mobile: e.target.value }))}
+                        placeholder="0912..."
+                        className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 text-xs text-left tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10.5px] font-bold text-slate-500 mb-1">آیدی تلگرام</label>
+                      <input
+                        dir="ltr"
+                        value={createForm.telegram_username}
+                        onChange={(e) => setCreateForm((p) => ({ ...p, telegram_username: e.target.value }))}
+                        placeholder="@username"
+                        className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 text-xs text-left font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10.5px] font-bold text-slate-500 mb-1">رمز عبور *</label>
+                      <input
+                        dir="ltr"
+                        type="password"
+                        required
+                        minLength={6}
+                        value={createForm.password}
+                        onChange={(e) => setCreateForm((p) => ({ ...p, password: e.target.value }))}
+                        placeholder="حداقل ۶ کاراکتر"
+                        className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 text-xs text-left"
+                      />
+                    </div>
+                    {createForm.role !== 'superadmin' && (
+                      <div>
+                        <label className="block text-[10.5px] font-bold text-slate-500 mb-1">سقف اعتبار منفی (تومان)</label>
+                        <input
+                          dir="ltr"
+                          type="number"
+                          value={createForm.negative_grace_limit}
+                          onChange={(e) => setCreateForm((p) => ({ ...p, negative_grace_limit: e.target.value }))}
+                          className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 text-xs text-left tabular-nums"
+                        />
+                      </div>
+                    )}
+                  </div>
+                  {createForm.role === 'reseller' && resellerGroups.length > 0 && (
+                    <div>
+                      <label className="block text-[10.5px] font-bold text-slate-500 mb-1">گروه همکاری</label>
+                      <select
+                        value={createForm.reseller_group_id}
+                        onChange={(e) => setCreateForm((p) => ({ ...p, reseller_group_id: e.target.value }))}
+                        className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 text-xs font-bold"
+                      >
+                        <option value="">پیش‌فرض</option>
+                        {resellerGroups.map((rg) => (
+                          <option key={rg.id} value={rg.id}>
+                            {rg.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                  <div className="pt-2 flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setCreateOpen(false)}
+                      className="h-9 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300"
+                    >
+                      انصراف
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={createSaving}
+                      className="mp-btn-primary h-9 px-5 rounded-xl text-xs font-extrabold text-white disabled:opacity-50"
+                    >
+                      {createSaving ? 'در حال ثبت...' : 'ساخت و فعال‌سازی'}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* ==================== MODAL: EDIT MEMBER & WALLET (2 TABS) ==================== */}
+          {editingAcc && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+              <div className="w-full max-w-lg rounded-[24px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+                <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/60 dark:bg-slate-950/40">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <h4 className="text-sm font-extrabold text-slate-900 dark:text-white truncate">{editingAcc.name}</h4>
+                      <span className="rounded-md bg-indigo-50 dark:bg-indigo-500/20 px-2 py-0.5 text-[10px] font-bold text-indigo-600 dark:text-indigo-300">
+                        {editingAcc.role === 'superadmin' ? 'سوپرادمین' : editingAcc.role === 'supplier' ? 'تامین‌کننده' : 'همکار فروش'}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                      {editingAcc.telegram_username && (
+                        <a
+                          href={`https://t.me/${editingAcc.telegram_username.replace(/^@/, '')}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 rounded-lg bg-sky-50 dark:bg-sky-500/15 text-sky-600 dark:text-sky-300 px-2 py-0.5 text-[10px] font-bold hover:bg-sky-100"
+                        >
+                          <Send className="w-3 h-3" />
+                          تلگرام
+                        </a>
+                      )}
+                      {editingAcc.mobile && (
+                        <a
+                          href={`tel:${editingAcc.mobile}`}
+                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 text-[10px] font-bold hover:bg-emerald-100"
+                        >
+                          <Phone className="w-3 h-3" />
+                          تماس
+                        </a>
+                      )}
+                      {editingAcc.role !== 'superadmin' && onImpersonate && (
+                        <button
+                          type="button"
+                          disabled={impersonatingId === editingAcc.id}
+                          onClick={() => {
+                            setImpersonatingId(editingAcc.id);
+                            api
+                              .adminImpersonateAccount(editingAcc.id)
+                              .then((res) => {
+                                setEditingAcc(null);
+                                onImpersonate(res.account, res.token);
+                              })
+                              .catch((err) => onNotify('err', err instanceof Error ? err.message : 'خطا در ورود با اکانت'))
+                              .finally(() => setImpersonatingId(null));
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg bg-slate-900 dark:bg-indigo-600 text-white px-2.5 py-0.5 text-[10px] font-bold hover:opacity-90 disabled:opacity-50"
+                        >
+                          <LogIn className="w-3 h-3" />
+                          {impersonatingId === editingAcc.id ? 'در حال ورود...' : 'ورود با اکانت همکار'}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setEditingAcc(null)}
+                    className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 self-start"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="px-5 pt-3 pb-0 border-b border-slate-100 dark:border-slate-800 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditTab('info')}
+                    className={`pb-2.5 px-2 text-xs font-extrabold border-b-2 transition ${
+                      editTab === 'info'
+                        ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+                        : 'border-transparent text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    اطلاعات و دسترسی
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditTab('wallet')}
+                    className={`pb-2.5 px-2 text-xs font-extrabold border-b-2 transition ${
+                      editTab === 'wallet'
+                        ? 'border-emerald-600 text-emerald-600 dark:text-emerald-400'
+                        : 'border-transparent text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    شارژ / کسر کیف پول
+                  </button>
+                </div>
+
+                <div className="p-5 overflow-y-auto">
+                  {editTab === 'info' ? (
+                    <div className="space-y-3.5">
+                      <div className="grid grid-cols-2 gap-2.5">
                         <div>
-                          <label className="block text-[9.5px] font-bold text-slate-400 mb-0.5">نام کاربری</label>
+                          <label className="block text-[10.5px] font-bold text-slate-500 mb-1">نام کاربری</label>
                           <input
-                            placeholder="نام کاربری"
-                            value={draftName}
-                            onChange={(e) => setNameEdits((prev) => ({ ...prev, [a.id]: e.target.value }))}
-                            className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-[11px] font-semibold"
+                            value={editForm.name}
+                            onChange={(e) => setEditForm((p) => ({ ...p, name: e.target.value }))}
+                            className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 text-xs font-semibold"
                           />
                         </div>
                         <div>
-                          <label className="block text-[9.5px] font-bold text-slate-400 mb-0.5">یوزرنیم تلگرام (خالی = جدا)</label>
+                          <label className="block text-[10.5px] font-bold text-slate-500 mb-1">یوزرنیم تلگرام</label>
                           <input
                             dir="ltr"
+                            value={editForm.telegram_username}
+                            onChange={(e) => setEditForm((p) => ({ ...p, telegram_username: e.target.value }))}
                             placeholder="@username"
-                            value={draftTg}
-                            onChange={(e) => setTgEdits((prev) => ({ ...prev, [a.id]: e.target.value }))}
-                            className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-[11px] text-left font-mono"
+                            className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 text-xs text-left font-mono"
                           />
                         </div>
                         <div>
-                          <label className="block text-[9.5px] font-bold text-slate-400 mb-0.5">شماره موبایل</label>
+                          <label className="block text-[10.5px] font-bold text-slate-500 mb-1">شماره موبایل</label>
                           <input
                             dir="ltr"
+                            value={editForm.mobile}
+                            onChange={(e) => setEditForm((p) => ({ ...p, mobile: e.target.value }))}
                             placeholder="0912..."
-                            value={draftMobile}
-                            onChange={(e) => setMobileEdits((prev) => ({ ...prev, [a.id]: e.target.value }))}
-                            className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-[11px] text-left tabular-nums"
+                            className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 text-xs text-left tabular-nums"
                           />
                         </div>
                         <div>
-                          <label className="block text-[9.5px] font-bold text-slate-400 mb-0.5">رمز جدید (اختیاری)</label>
+                          <label className="block text-[10.5px] font-bold text-slate-500 mb-1">رمز جدید (اختیاری)</label>
                           <input
                             dir="ltr"
                             type="password"
                             autoComplete="new-password"
                             placeholder="••••••"
-                            value={draftPass}
-                            onChange={(e) => setPassEdits((prev) => ({ ...prev, [a.id]: e.target.value }))}
-                            className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-[11px] text-left"
+                            value={editForm.password}
+                            onChange={(e) => setEditForm((p) => ({ ...p, password: e.target.value }))}
+                            className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 text-xs text-left"
                           />
                         </div>
-                        {a.role !== 'superadmin' && (
+                        {editingAcc.role !== 'superadmin' && (
                           <div>
-                            <label className="block text-[9.5px] font-bold text-slate-400 mb-0.5">سقف اعتبار منفی</label>
+                            <label className="block text-[10.5px] font-bold text-slate-500 mb-1">سقف اعتبار منفی</label>
                             <input
                               dir="ltr"
                               type="number"
-                              value={draftGrace}
-                              onChange={(e) => setGraceEdits((prev) => ({ ...prev, [a.id]: e.target.value }))}
-                              className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-[11px] text-left tabular-nums"
+                              value={editForm.negative_grace_limit}
+                              onChange={(e) => setEditForm((p) => ({ ...p, negative_grace_limit: e.target.value }))}
+                              className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 text-xs text-left tabular-nums"
                             />
                           </div>
                         )}
-                        {a.role === 'reseller' && resellerGroups.length > 0 && (
+                        {editingAcc.role === 'reseller' && resellerGroups.length > 0 && (
                           <div>
-                            <label className="block text-[9.5px] font-bold text-slate-400 mb-0.5">گروه همکاری</label>
+                            <label className="block text-[10.5px] font-bold text-slate-500 mb-1">گروه همکاری</label>
                             <select
-                              value={a.reseller_group_id || ''}
-                              onChange={(e) =>
-                                api
-                                  .adminAssignResellerGroup(a.id, e.target.value)
-                                  .then(() => {
-                                    onNotify('ok', `گروه همکاری ${a.name} تغییر کرد.`);
-                                    onRefreshAll();
-                                  })
-                                  .catch((err) => onNotify('err', err instanceof Error ? err.message : 'خطا'))
-                              }
-                              className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-[11px] font-bold"
+                              value={editForm.reseller_group_id}
+                              onChange={(e) => setEditForm((p) => ({ ...p, reseller_group_id: e.target.value }))}
+                              className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 text-xs font-bold"
                             >
                               <option value="">پیش‌فرض</option>
                               {resellerGroups.map((rg) => (
@@ -763,60 +1150,229 @@ export default function SuperAdminView({
                         )}
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-end gap-2 pt-1 border-t border-slate-200/70 dark:border-slate-800">
-                        {a.role !== 'superadmin' && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              api
-                                .adminUpdateAccount(a.id, {
-                                  negative_grace_limit: Number(draftGrace) || 0,
-                                  is_active: !a.is_active,
-                                })
-                                .then(() => {
-                                  onNotify('ok', !a.is_active ? `اکانت ${a.name} تایید و فعال شد.` : `اکانت ${a.name} غیرفعال شد.`);
-                                  onRefreshAll();
-                                })
-                                .catch((err) => onNotify('err', err instanceof Error ? err.message : 'خطا'))
-                            }
-                            className={`rounded-xl px-3 h-8 text-[11px] font-bold transition ${
-                              a.is_active
-                                ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300 hover:bg-rose-100'
-                                : 'bg-emerald-600 text-white hover:bg-emerald-500'
-                            }`}
-                          >
-                            {a.is_active ? 'غیرفعال‌سازی' : 'تایید و فعال'}
-                          </button>
-                        )}
+                      {editingAcc.role !== 'superadmin' && (
+                        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 p-3.5 space-y-2.5">
+                          <label className="flex items-center justify-between cursor-pointer">
+                            <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                              وضعیت اکانت ({editForm.is_active ? 'فعال' : 'غیرفعال / مسدود'})
+                            </span>
+                            <input
+                              type="checkbox"
+                              checked={editForm.is_active}
+                              onChange={(e) =>
+                                setEditForm((p) => ({
+                                  ...p,
+                                  is_active: e.target.checked,
+                                  suspend_users: e.target.checked ? false : p.suspend_users,
+                                  resume_users: !e.target.checked ? false : p.resume_users,
+                                }))
+                              }
+                              className="h-4 w-4 rounded accent-emerald-600"
+                            />
+                          </label>
+
+                          {editingAcc.role === 'reseller' && !editForm.is_active && (
+                            <label className="flex items-start gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-800 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={editForm.suspend_users}
+                                onChange={(e) => setEditForm((p) => ({ ...p, suspend_users: e.target.checked }))}
+                                className="mt-0.5 h-4 w-4 rounded accent-rose-600"
+                              />
+                              <span className="text-[11px] text-rose-600 dark:text-rose-400 font-semibold leading-relaxed">
+                                تعلیق / قطع اشتراک تمام کاربران این همکار روی تمام پنل‌ها (اجرای آنی در صف پس‌زمینه)
+                              </span>
+                            </label>
+                          )}
+
+                          {editingAcc.role === 'reseller' && !editingAcc.is_active && editForm.is_active && (
+                            <label className="flex items-start gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-800 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={editForm.resume_users}
+                                onChange={(e) => setEditForm((p) => ({ ...p, resume_users: e.target.checked }))}
+                                className="mt-0.5 h-4 w-4 rounded accent-emerald-600"
+                              />
+                              <span className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold leading-relaxed">
+                                فعال‌سازی مجدد کاربران این همکار روی تمام پنل‌ها
+                              </span>
+                            </label>
+                          )}
+                        </div>
+                      )}
+
+                      <div className="pt-2 flex items-center justify-end gap-2">
                         <button
                           type="button"
-                          onClick={() =>
-                            api
-                              .adminUpdateAccount(a.id, {
-                                name: draftName.trim(),
-                                telegram_username: draftTg.trim(),
-                                mobile: draftMobile.trim(),
-                                password: draftPass || undefined,
-                                negative_grace_limit: Number(draftGrace) || 0,
-                                is_active: a.is_active,
-                              })
-                              .then(() => {
-                                setPassEdits((prev) => ({ ...prev, [a.id]: '' }));
-                                onNotify('ok', `اطلاعات ${draftName.trim() || a.name} ذخیره شد.`);
-                                onRefreshAll();
-                              })
-                              .catch((err) => onNotify('err', err instanceof Error ? err.message : 'خطا'))
-                          }
-                          className="mp-btn-primary rounded-xl px-4 h-8 text-[11px] font-extrabold text-white transition"
+                          onClick={() => setEditingAcc(null)}
+                          className="h-9 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300"
                         >
-                          ذخیره تغییرات
+                          بستن
+                        </button>
+                        <button
+                          type="button"
+                          disabled={editSaving}
+                          onClick={async () => {
+                            setEditSaving(true);
+                            try {
+                              await api.adminUpdateAccount(editingAcc.id, {
+                                name: editForm.name.trim(),
+                                telegram_username: editForm.telegram_username.trim(),
+                                mobile: editForm.mobile.trim(),
+                                password: editForm.password || undefined,
+                                negative_grace_limit: Number(editForm.negative_grace_limit) || 0,
+                                is_active: editForm.is_active,
+                                suspend_users: editForm.suspend_users,
+                                resume_users: editForm.resume_users,
+                              });
+                              if (
+                                editingAcc.role === 'reseller' &&
+                                editForm.reseller_group_id !== (editingAcc.reseller_group_id || '')
+                              ) {
+                                await api.adminAssignResellerGroup(editingAcc.id, editForm.reseller_group_id);
+                              }
+                              onNotify('ok', `تغییرات ${editForm.name.trim() || editingAcc.name} ذخیره شد.`);
+                              setEditingAcc(null);
+                              onRefreshAll();
+                            } catch (err) {
+                              onNotify('err', err instanceof Error ? err.message : 'خطا در ذخیره');
+                            } finally {
+                              setEditSaving(false);
+                            }
+                          }}
+                          className="mp-btn-primary h-9 px-5 rounded-xl text-xs font-extrabold text-white disabled:opacity-50"
+                        >
+                          {editSaving ? 'در حال ذخیره...' : 'ذخیره تغییرات'}
                         </button>
                       </div>
                     </div>
-                  );
-                })}
+                  ) : (
+                    <div className="space-y-3.5">
+                      <div className="rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-3.5 flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-500">موجودی فعلی کیف پول</span>
+                        <span className="text-base font-black text-emerald-600 dark:text-emerald-400 tabular-nums">
+                          {faSlash(editingAcc.wallet_balance)} تومان
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setWalletMode('add')}
+                          className={`h-9 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 border transition ${
+                            walletMode === 'add'
+                              ? 'bg-emerald-600 text-white border-emerald-600'
+                              : 'bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                          }`}
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          افزایش موجودی
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setWalletMode('deduct')}
+                          className={`h-9 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 border transition ${
+                            walletMode === 'deduct'
+                              ? 'bg-rose-600 text-white border-rose-600'
+                              : 'bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                          }`}
+                        >
+                          <Minus className="w-3.5 h-3.5" />
+                          کسر موجودی
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {[100000, 500000, 1000000, 5000000].map((amt) => (
+                          <button
+                            key={amt}
+                            type="button"
+                            onClick={() => setWalletAmount(String(amt))}
+                            className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 hover:border-indigo-400 px-2.5 py-1 text-[11px] font-bold tabular-nums"
+                          >
+                            {faSlash(amt)} ت
+                          </button>
+                        ))}
+                      </div>
+
+                      <div>
+                        <label className="block text-[10.5px] font-bold text-slate-500 mb-1">مبلغ (تومان)</label>
+                        <input
+                          dir="ltr"
+                          type="number"
+                          min={1}
+                          value={walletAmount}
+                          onChange={(e) => setWalletAmount(e.target.value)}
+                          placeholder="مثلاً 500000"
+                          className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 text-xs text-left font-bold tabular-nums"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[10.5px] font-bold text-slate-500 mb-1">توضیحات / بابت</label>
+                        <input
+                          value={walletDesc}
+                          onChange={(e) => setWalletDesc(e.target.value)}
+                          placeholder={walletMode === 'add' ? 'شارژ دستی توسط مدیریت' : 'کسر دستی توسط مدیریت'}
+                          className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 text-xs"
+                        />
+                      </div>
+
+                      <div className="pt-2 flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditingAcc(null)}
+                          className="h-9 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300"
+                        >
+                          بستن
+                        </button>
+                        <button
+                          type="button"
+                          disabled={walletSaving}
+                          onClick={async () => {
+                            const raw = Number(walletAmount);
+                            if (!raw || raw <= 0) {
+                              onNotify('err', 'مبلغ معتبر وارد کنید.');
+                              return;
+                            }
+                            const signed = walletMode === 'add' ? raw : -raw;
+                            const desc =
+                              walletDesc.trim() ||
+                              (walletMode === 'add' ? 'شارژ دستی کیف پول توسط سوپرادمین' : 'کسر دستی کیف پول توسط سوپرادمین');
+                            setWalletSaving(true);
+                            try {
+                              const res = await api.topupWallet(editingAcc.id, signed, desc);
+                              setEditingAcc((prev) => (prev ? { ...prev, wallet_balance: res.wallet_balance } : null));
+                              setWalletAmount('');
+                              setWalletDesc('');
+                              onNotify(
+                                'ok',
+                                `کیف پول ${editingAcc.name} ${walletMode === 'add' ? 'شارژ' : 'کسر'} شد. موجودی جدید: ${faSlash(res.wallet_balance)} ت`,
+                              );
+                              onRefreshAll();
+                            } catch (err) {
+                              onNotify('err', err instanceof Error ? err.message : 'خطا در بروزرسانی کیف پول');
+                            } finally {
+                              setWalletSaving(false);
+                            }
+                          }}
+                          className={`h-9 px-5 rounded-xl text-xs font-extrabold text-white disabled:opacity-50 ${
+                            walletMode === 'add' ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-rose-600 hover:bg-rose-500'
+                          }`}
+                        >
+                          {walletSaving
+                            ? 'در حال ثبت...'
+                            : walletMode === 'add'
+                              ? 'ثبت افزایش موجودی'
+                              : 'ثبت کسر موجودی'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       )}
 

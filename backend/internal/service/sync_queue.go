@@ -244,101 +244,216 @@ func (s *SyncService) ExecuteOrEnqueueDeleteUser(ctx context.Context, panelID, r
 	}
 }
 
-// ProcessPanelSyncQueue retries all due pending panel operations in durable FIFO order.
-func (s *SyncService) ProcessPanelSyncQueue(ctx context.Context) {
-	rows, err := s.pool.Query(ctx, `
-		SELECT q.id::text, COALESCE(q.sub_user_id::text, ''), q.panel_id::text, COALESCE(p.name, ''),
-		       q.remote_user_id, q.inbound_id, q.username, q.action, q.payload, q.attempts
-		FROM panel_sync_queue q
-		JOIN panels p ON p.id = q.panel_id
-		WHERE q.status = 'pending' AND q.next_retry_at <= NOW() AND p.is_active = TRUE
-		ORDER BY q.created_at ASC
-		LIMIT 100
-	`)
+// BulkQueueResellerUsersStatus atomically suspends or resumes all eligible subscribers of a reseller
+// in PostgreSQL, clears their Redis sub cache, and bulk-enqueues panel_sync_queue operations
+// so even thousands of users are handled in <20ms HTTP time with throttled background execution.
+func (s *SyncService) BulkQueueResellerUsersStatus(ctx context.Context, resellerID string, resume bool) (int, error) {
+	tx, err := s.pool.Begin(ctx)
 	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback(ctx)
+
+	var affected int64
+	if !resume {
+		tag, err := tx.Exec(ctx, `
+			UPDATE sub_users
+			SET status = 'disabled', updated_at = NOW()
+			WHERE reseller_id = $1 AND status = 'active'
+		`, resellerID)
+		if err != nil {
+			return 0, err
+		}
+		affected = tag.RowsAffected()
+
+		_, _ = tx.Exec(ctx, `
+			DELETE FROM panel_sync_queue q
+			USING sub_users su
+			WHERE q.sub_user_id = su.id AND su.reseller_id = $1 AND q.status = 'pending' AND q.action IN ('enable', 'disable')
+		`, resellerID)
+
+		_, err = tx.Exec(ctx, `
+			INSERT INTO panel_sync_queue (sub_user_id, panel_id, remote_user_id, inbound_id, username, action, payload, status, attempts, next_retry_at)
+			SELECT su.id, upa.panel_id, upa.remote_user_id, upa.inbound_id, su.username, 'disable', '{}'::jsonb, 'pending', 0, NOW()
+			FROM user_panel_accounts upa
+			JOIN sub_users su ON su.id = upa.sub_user_id
+			WHERE su.reseller_id = $1 AND su.status = 'disabled' AND upa.is_active = TRUE AND upa.remote_user_id <> ''
+		`, resellerID)
+		if err != nil {
+			return 0, err
+		}
+	} else {
+		tag, err := tx.Exec(ctx, `
+			UPDATE sub_users
+			SET status = 'active', updated_at = NOW()
+			WHERE reseller_id = $1
+			  AND status = 'disabled'
+			  AND (data_limit_bytes = 0 OR used_bytes < data_limit_bytes)
+			  AND (expire_at IS NULL OR expire_at > NOW())
+		`, resellerID)
+		if err != nil {
+			return 0, err
+		}
+		affected = tag.RowsAffected()
+
+		_, _ = tx.Exec(ctx, `
+			DELETE FROM panel_sync_queue q
+			USING sub_users su
+			WHERE q.sub_user_id = su.id AND su.reseller_id = $1 AND q.status = 'pending' AND q.action IN ('enable', 'disable')
+		`, resellerID)
+
+		_, err = tx.Exec(ctx, `
+			INSERT INTO panel_sync_queue (sub_user_id, panel_id, remote_user_id, inbound_id, username, action, payload, status, attempts, next_retry_at)
+			SELECT su.id, upa.panel_id, upa.remote_user_id, upa.inbound_id, su.username, 'enable', '{}'::jsonb, 'pending', 0, NOW()
+			FROM user_panel_accounts upa
+			JOIN sub_users su ON su.id = upa.sub_user_id
+			WHERE su.reseller_id = $1 AND su.status = 'active' AND upa.is_active = TRUE AND upa.remote_user_id <> ''
+		`, resellerID)
+		if err != nil {
+			return 0, err
+		}
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return 0, err
+	}
+	s.InvalidateResellerSubCache(ctx, resellerID)
+	go s.ProcessPanelSyncQueue(context.Background())
+	return int(affected), nil
+}
+
+var processSyncQueueMu sync.Mutex
+
+// ProcessPanelSyncQueue retries all due pending panel operations in durable FIFO order.
+// Drains up to 10 batches of 100 items using a 6-worker concurrent pool with gentle pacing.
+func (s *SyncService) ProcessPanelSyncQueue(ctx context.Context) {
+	if !processSyncQueueMu.TryLock() {
 		return
 	}
+	defer processSyncQueueMu.Unlock()
+
 	type qRow struct {
 		id, subUserID, panelID, panelName, remoteUserID, username, action string
 		inboundID, attempts                                               int
 		payload                                                           []byte
 	}
-	var due []qRow
-	for rows.Next() {
-		var r qRow
-		if rows.Scan(&r.id, &r.subUserID, &r.panelID, &r.panelName, &r.remoteUserID, &r.inboundID, &r.username, &r.action, &r.payload, &r.attempts) == nil {
-			due = append(due, r)
-		}
-	}
-	rows.Close()
 
-	for _, item := range due {
+	for batch := 0; batch < 10; batch++ {
 		if ctx.Err() != nil {
 			return
 		}
-		// Verify Source of Truth before applying enable/disable so stale ops are discarded
-		if item.subUserID != "" && (item.action == "enable" || item.action == "disable") {
-			var currentStatus string
-			if err := s.pool.QueryRow(ctx, `SELECT status FROM sub_users WHERE id = $1`, item.subUserID).Scan(&currentStatus); err == nil {
-				if item.action == "disable" && currentStatus == "active" {
-					_, _ = s.pool.Exec(ctx, `DELETE FROM panel_sync_queue WHERE id = $1`, item.id)
-					continue
-				}
-				if item.action == "enable" && currentStatus != "active" {
-					_, _ = s.pool.Exec(ctx, `DELETE FROM panel_sync_queue WHERE id = $1`, item.id)
-					continue
-				}
+		rows, err := s.pool.Query(ctx, `
+			SELECT q.id::text, COALESCE(q.sub_user_id::text, ''), q.panel_id::text, COALESCE(p.name, ''),
+			       q.remote_user_id, q.inbound_id, q.username, q.action, q.payload, q.attempts
+			FROM panel_sync_queue q
+			JOIN panels p ON p.id = q.panel_id
+			WHERE q.status = 'pending' AND q.next_retry_at <= NOW() AND p.is_active = TRUE
+			ORDER BY q.created_at ASC
+			LIMIT 100
+		`)
+		if err != nil {
+			return
+		}
+		var due []qRow
+		for rows.Next() {
+			var r qRow
+			if rows.Scan(&r.id, &r.subUserID, &r.panelID, &r.panelName, &r.remoteUserID, &r.inboundID, &r.username, &r.action, &r.payload, &r.attempts) == nil {
+				due = append(due, r)
 			}
 		}
+		rows.Close()
 
-		opErr := s.executeQueuedItem(ctx, item.panelID, item.remoteUserID, item.inboundID, item.action, item.payload)
-		if opErr == nil {
-			_, _ = s.pool.Exec(ctx, `
-				UPDATE panel_sync_queue
-				SET status = 'completed', last_error = '', completed_at = NOW(), updated_at = NOW()
-				WHERE id = $1
-			`, item.id)
-			if item.subUserID != "" && item.action != "delete" {
-				_, _ = s.pool.Exec(ctx, `
-					UPDATE user_panel_accounts
-					SET sync_status = 'synced', sync_error = '', last_synced_at = NOW(), updated_at = NOW()
-					WHERE sub_user_id = $1 AND panel_id = $2
-				`, item.subUserID, item.panelID)
+		if len(due) == 0 {
+			break
+		}
+
+		sem := make(chan struct{}, 6)
+		var wg sync.WaitGroup
+
+		for _, item := range due {
+			if ctx.Err() != nil {
+				break
 			}
-			log.Printf("[sync-queue] recovered %s for user=%s on panel=%s after %d attempts", item.action, item.username, item.panelName, item.attempts)
-			continue
+			wg.Add(1)
+			go func(item qRow) {
+				defer wg.Done()
+				sem <- struct{}{}
+				defer func() { <-sem }()
+
+				if ctx.Err() != nil {
+					return
+				}
+
+				// Verify Source of Truth before applying enable/disable so stale ops are discarded
+				if item.subUserID != "" && (item.action == "enable" || item.action == "disable") {
+					var currentStatus string
+					if err := s.pool.QueryRow(ctx, `SELECT status FROM sub_users WHERE id = $1`, item.subUserID).Scan(&currentStatus); err == nil {
+						if item.action == "disable" && currentStatus == "active" {
+							_, _ = s.pool.Exec(ctx, `DELETE FROM panel_sync_queue WHERE id = $1`, item.id)
+							return
+						}
+						if item.action == "enable" && currentStatus != "active" {
+							_, _ = s.pool.Exec(ctx, `DELETE FROM panel_sync_queue WHERE id = $1`, item.id)
+							return
+						}
+					}
+				}
+
+				opErr := s.executeQueuedItem(ctx, item.panelID, item.remoteUserID, item.inboundID, item.action, item.payload)
+				if opErr == nil {
+					_, _ = s.pool.Exec(ctx, `
+						UPDATE panel_sync_queue
+						SET status = 'completed', last_error = '', completed_at = NOW(), updated_at = NOW()
+						WHERE id = $1
+					`, item.id)
+					if item.subUserID != "" && item.action != "delete" {
+						_, _ = s.pool.Exec(ctx, `
+							UPDATE user_panel_accounts
+							SET sync_status = 'synced', sync_error = '', last_synced_at = NOW(), updated_at = NOW()
+							WHERE sub_user_id = $1 AND panel_id = $2
+						`, item.subUserID, item.panelID)
+					}
+					log.Printf("[sync-queue] recovered %s for user=%s on panel=%s after %d attempts", item.action, item.username, item.panelName, item.attempts)
+				} else {
+					nextAttempts := item.attempts + 1
+					backoff := retryBackoffDuration(nextAttempts)
+					errMsg := opErr.Error()
+					if len(errMsg) > 500 {
+						errMsg = errMsg[:500]
+					}
+					_, _ = s.pool.Exec(ctx, `
+						UPDATE panel_sync_queue
+						SET attempts = $1, last_error = $2, next_retry_at = $3, updated_at = NOW()
+						WHERE id = $4
+					`, nextAttempts, errMsg, time.Now().Add(backoff), item.id)
+
+					if item.subUserID != "" && item.action != "delete" {
+						_, _ = s.pool.Exec(ctx, `
+							UPDATE user_panel_accounts
+							SET sync_status = 'error', sync_error = $1, updated_at = NOW()
+							WHERE sub_user_id = $2 AND panel_id = $3
+						`, errMsg, item.subUserID, item.panelID)
+					}
+
+					if nextAttempts == 3 || nextAttempts%10 == 0 {
+						s.SendAdminTelegramAlert(
+							ctx,
+							"sync_stuck:"+item.panelID+":"+item.action,
+							20*time.Minute,
+							fmt.Sprintf(
+								"⚠️ هشدار صف همگام‌سازی MixPanels\nعملیات: %s\nکاربر: %s\nپنل: %s\nتعداد تلاش ناموفق: %d\nخطا: %s\n\nسیستم به صورت خودکار به تلاش ادامه می‌دهد.",
+								item.action, item.username, item.panelName, nextAttempts, errMsg,
+							),
+						)
+					}
+				}
+				time.Sleep(50 * time.Millisecond)
+			}(item)
 		}
 
-		nextAttempts := item.attempts + 1
-		backoff := retryBackoffDuration(nextAttempts)
-		errMsg := opErr.Error()
-		if len(errMsg) > 500 {
-			errMsg = errMsg[:500]
-		}
-		_, _ = s.pool.Exec(ctx, `
-			UPDATE panel_sync_queue
-			SET attempts = $1, last_error = $2, next_retry_at = $3, updated_at = NOW()
-			WHERE id = $4
-		`, nextAttempts, errMsg, time.Now().Add(backoff), item.id)
-
-		if item.subUserID != "" && item.action != "delete" {
-			_, _ = s.pool.Exec(ctx, `
-				UPDATE user_panel_accounts
-				SET sync_status = 'error', sync_error = $1, updated_at = NOW()
-				WHERE sub_user_id = $2 AND panel_id = $3
-			`, errMsg, item.subUserID, item.panelID)
-		}
-
-		if nextAttempts == 3 || nextAttempts%10 == 0 {
-			s.SendAdminTelegramAlert(
-				ctx,
-				"sync_stuck:"+item.panelID+":"+item.action,
-				20*time.Minute,
-				fmt.Sprintf(
-					"⚠️ هشدار صف همگام‌سازی MixPanels\nعملیات: %s\nکاربر: %s\nپنل: %s\nتعداد تلاش ناموفق: %d\nخطا: %s\n\nسیستم به صورت خودکار به تلاش ادامه می‌دهد.",
-					item.action, item.username, item.panelName, nextAttempts, errMsg,
-				),
-			)
+		wg.Wait()
+		if len(due) < 100 {
+			break
 		}
 	}
 

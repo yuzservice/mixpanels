@@ -507,6 +507,8 @@ func (h *Handler) AdminUpdateAccount(w http.ResponseWriter, r *http.Request) {
 		Email              *string `json:"email"`
 		NegativeGraceLimit float64 `json:"negative_grace_limit"`
 		IsActive           bool    `json:"is_active"`
+		SuspendUsers       bool    `json:"suspend_users"`
+		ResumeUsers        bool    `json:"resume_users"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid JSON")
@@ -565,7 +567,97 @@ func (h *Handler) AdminUpdateAccount(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
+	if !req.IsActive && req.SuspendUsers {
+		_, _ = h.syncSvc.BulkQueueResellerUsersStatus(r.Context(), id, false)
+	} else if req.IsActive && req.ResumeUsers {
+		_, _ = h.syncSvc.BulkQueueResellerUsersStatus(r.Context(), id, true)
+	}
 	writeJSON(w, http.StatusOK, map[string]string{"updated": id})
+}
+
+func (h *Handler) AdminCreateAccount(w http.ResponseWriter, r *http.Request) {
+	if !auth.HasRole(r.Context(), "superadmin") {
+		writeError(w, http.StatusForbidden, "superadmin only")
+		return
+	}
+	var req struct {
+		Name               string  `json:"name"`
+		Mobile             string  `json:"mobile"`
+		TelegramUsername   string  `json:"telegram_username"`
+		Password           string  `json:"password"`
+		Role               string  `json:"role"`
+		NegativeGraceLimit float64 `json:"negative_grace_limit"`
+		ResellerGroupID    string  `json:"reseller_group_id"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	req.Mobile = strings.TrimSpace(req.Mobile)
+	req.Name = strings.TrimSpace(req.Name)
+	if req.Name == "" {
+		req.Name = req.Mobile
+	}
+	if req.Mobile == "" && req.Name == "" {
+		writeError(w, http.StatusBadRequest, "شماره موبایل یا نام کاربری الزامی است")
+		return
+	}
+	if len(req.Password) < 6 {
+		writeError(w, http.StatusBadRequest, "رمز عبور باید حداقل ۶ کاراکتر باشد")
+		return
+	}
+	if req.Role != "reseller" && req.Role != "supplier" && req.Role != "superadmin" {
+		req.Role = "reseller"
+	}
+	pwHash, err := auth.HashPassword(req.Password)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "hash error")
+		return
+	}
+	tgClean := strings.TrimPrefix(strings.TrimSpace(req.TelegramUsername), "@")
+
+	var groupID any
+	if strings.TrimSpace(req.ResellerGroupID) != "" {
+		groupID = strings.TrimSpace(req.ResellerGroupID)
+	}
+
+	var newID string
+	err = h.pool.QueryRow(r.Context(), `
+		INSERT INTO accounts (name, mobile, telegram_username, password_hash, role, negative_grace_limit, reseller_group_id, is_active)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, TRUE)
+		RETURNING id::text
+	`, req.Name, req.Mobile, tgClean, pwHash, req.Role, req.NegativeGraceLimit, groupID).Scan(&newID)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "خطا در ایجاد حساب (احتمالاً موبایل یا نام تکراری است)")
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]string{"id": newID})
+}
+
+func (h *Handler) AdminImpersonateAccount(w http.ResponseWriter, r *http.Request) {
+	if !auth.HasRole(r.Context(), "superadmin") {
+		writeError(w, http.StatusForbidden, "superadmin only")
+		return
+	}
+	id := chi.URLParam(r, "id")
+	var acc models.Account
+	err := h.pool.QueryRow(r.Context(), `
+		SELECT id::text, name, COALESCE(email, ''), COALESCE(mobile, ''), COALESCE(telegram_username, ''), role, wallet_balance, negative_grace_limit, commission_rate, is_active
+		FROM accounts WHERE id = $1
+	`, id).Scan(&acc.ID, &acc.Name, &acc.Email, &acc.Mobile, &acc.TelegramUsername, &acc.Role, &acc.WalletBalance, &acc.NegativeGraceLimit, &acc.CommissionRate, &acc.IsActive)
+	if err != nil {
+		writeError(w, http.StatusNotFound, "account not found")
+		return
+	}
+	token, err := auth.SignJWT(acc.ID, acc.Role, acc.Name, h.jwtSecret, 7*24*time.Hour)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "token error")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"token":   token,
+		"account": acc,
+	})
 }
 
 func (h *Handler) AdminCreateTier(w http.ResponseWriter, r *http.Request) {

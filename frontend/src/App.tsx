@@ -1486,6 +1486,34 @@ export default function App() {
       </aside>
 
       <div className="flex-1 min-w-0 flex flex-col">
+      {typeof window !== 'undefined' && localStorage.getItem('mixpanels_admin_return_token') && (
+        <div className="bg-amber-500 text-slate-950 px-4 py-2 text-xs font-extrabold flex items-center justify-between gap-2 z-50">
+          <span>شما در حال مشاهده پنل با اکانت «{me.name}» ({roleLabel(me.role)}) هستید.</span>
+          <button
+            type="button"
+            onClick={() => {
+              const adminTok = localStorage.getItem('mixpanels_admin_return_token');
+              if (!adminTok) return;
+              localStorage.removeItem('mixpanels_admin_return_token');
+              setStoredToken(adminTok);
+              api
+                .me()
+                .then((acc) => {
+                  setMe(acc);
+                  setTab('admin');
+                  loadAll(acc);
+                  notify('ok', 'به پنل سوپرادمین بازگشتید.');
+                })
+                .catch(() => {
+                  window.location.reload();
+                });
+            }}
+            className="rounded-lg bg-slate-950 text-white px-3 py-1 text-[11px] font-bold hover:bg-slate-800 transition shrink-0"
+          >
+            بازگشت به پنل سوپرادمین
+          </button>
+        </div>
+      )}
       <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-900/80 backdrop-blur">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 lg:px-8 py-3">
           <div className="flex items-center gap-2.5 min-w-0 lg:hidden">
@@ -3198,6 +3226,17 @@ export default function App() {
             onNotify={notify}
             onRefreshAll={() => loadAll()}
             onNavigateTab={(t) => setTab(t)}
+            onImpersonate={(acc, tok) => {
+              const curTok = getStoredToken();
+              if (curTok) {
+                localStorage.setItem('mixpanels_admin_return_token', curTok);
+              }
+              setStoredToken(tok);
+              setMe(acc);
+              setTab(resolveSavedTab(acc.role));
+              loadAll(acc);
+              notify('ok', `با اکانت ${acc.name} وارد شدید.`);
+            }}
             financeSlot={
               <div className="space-y-3.5">
                 {/* Pending Topups */}

@@ -173,7 +173,9 @@ func NewRouter(
 			r.Post("/supplier/payouts", h.CreateSupplierPayout)
 
 			r.Get("/admin/accounts", h.AdminListAccounts)
+			r.Post("/admin/accounts", h.AdminCreateAccount)
 			r.Put("/admin/accounts/{id}", h.AdminUpdateAccount)
+			r.Post("/admin/accounts/{id}/impersonate", h.AdminImpersonateAccount)
 			r.Get("/admin/sync-errors", h.AdminListSyncErrors)
 			r.Post("/admin/sync-errors/{id}/retry", h.AdminRetryUserSync)
 			r.Post("/admin/sync-queue/{id}/retry", h.AdminRetrySyncQueueItem)
@@ -1228,14 +1230,26 @@ func (h *Handler) TopupWallet(w http.ResponseWriter, r *http.Request) {
 		Amount      float64 `json:"amount"`
 		Description string  `json:"description"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Amount <= 0 {
-		writeError(w, http.StatusBadRequest, "amount must be > 0")
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Amount == 0 {
+		writeError(w, http.StatusBadRequest, "amount must be non-zero")
 		return
 	}
-	if req.Description == "" {
-		req.Description = "Manual MVP Topup"
+	if req.Amount < 0 && !auth.HasRole(r.Context(), "superadmin") {
+		writeError(w, http.StatusForbidden, "only superadmin can deduct wallet balance")
+		return
 	}
-	bal, _, err := h.walletSvc.ApplyLedgerEntry(r.Context(), id, req.Amount, "topup", "", req.Description)
+	entryType := "topup"
+	if req.Amount < 0 {
+		entryType = "adjustment"
+	}
+	if req.Description == "" {
+		if req.Amount < 0 {
+			req.Description = "کسر دستی توسط سوپرادمین"
+		} else {
+			req.Description = "Manual MVP Topup"
+		}
+	}
+	bal, _, err := h.walletSvc.ApplyLedgerEntry(r.Context(), id, req.Amount, entryType, "", req.Description)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return

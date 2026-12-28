@@ -432,6 +432,15 @@ export const api = {
   deleteAPIKey: (id: string) => req('/api/apikeys/' + id, { method: 'DELETE' }),
 
   adminListAccounts: () => req<WalletAccount[]>('/api/admin/accounts').then((d) => d || []),
+  adminCreateAccount: (payload: {
+    name: string;
+    mobile: string;
+    telegram_username?: string;
+    password: string;
+    role: 'reseller' | 'supplier' | 'superadmin';
+    negative_grace_limit?: number;
+    reseller_group_id?: string;
+  }) => req<{ id: string }>('/api/admin/accounts', { method: 'POST', body: JSON.stringify(payload) }),
   adminUpdateAccount: (
     id: string,
     payload: {
@@ -442,8 +451,12 @@ export const api = {
       email?: string;
       negative_grace_limit: number;
       is_active: boolean;
+      suspend_users?: boolean;
+      resume_users?: boolean;
     },
   ) => req('/api/admin/accounts/' + id, { method: 'PUT', body: JSON.stringify(payload) }),
+  adminImpersonateAccount: (id: string) =>
+    req<{ token: string; account: WalletAccount }>('/api/admin/accounts/' + id + '/impersonate', { method: 'POST' }),
   adminListSyncErrors: () =>
     req<{
       sync_errors: Array<{ id: string; sub_user_id: string; username: string; panel_name: string; panel_type: string; sync_error: string; updated_at: string }>;
