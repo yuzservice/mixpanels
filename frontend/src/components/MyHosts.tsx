@@ -231,7 +231,7 @@ export default function MyHosts({ panels = [], panelGroups, onNotify }: Props) {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-100 dark:border-slate-800">
           <span className="text-[10px] text-slate-400 font-semibold">
-            برای نمایش اطلاعات در نام کانفیگ‌ها کلیک و کپی کنید:
+            برای نمایش اطلاعات این کارکتر هارو کلیک و Copy کنید و در یکی از کانفینگ ها Paste کنید :
           </span>
           <div className="flex items-center gap-1 text-[10px]" dir="ltr">
             {['{USERNAME}', '{DATA_LEFT}', '{DAYS_LEFT}'].map((tk) => (
