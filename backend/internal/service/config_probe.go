@@ -353,13 +353,17 @@ func DynamicRemarkKey(remark string) string {
 	if r == "" {
 		return ""
 	}
-	// Pattern 1: "👤 <username> · v<version>"
-	if strings.HasPrefix(r, "👤") && strings.Contains(r, "·") {
+	// Pattern 1: "👤 <username> · v<version>" or "👤 <username> ⚡ <GB>"
+	if strings.HasPrefix(r, "👤") && (strings.Contains(r, "·") || strings.Contains(r, "⚡")) {
 		return "info:user_header"
 	}
 	// Pattern 2: "☘️ <num> GB · 🗓️ <num>" (or MB/TB/KB/Unlimited)
 	if strings.Contains(r, "🗓") || (strings.HasPrefix(r, "☘") && strings.Contains(r, "·")) {
 		return "info:traffic_days"
+	}
+	// Pattern 3: "✅ <username> |🆚V10-5🔋<GB>|⌛️<days>"
+	if strings.HasPrefix(r, "✅") && (strings.Contains(r, "🔋") || strings.Contains(r, "⌛")) {
+		return "info:check_status_bar"
 	}
 	return ""
 }
@@ -489,6 +493,10 @@ func filterRawLinksByMap(items []PanelLinkItem, listByPanel map[string][]string,
 		}
 		if cfg, ok := parseURIConfig(line); ok {
 			if matchFn(cfg.Remark) == keepOnMatch {
+				out = append(out, it)
+			}
+		} else if rm := extractLinkRemark(line); rm != "" {
+			if matchFn(rm) == keepOnMatch {
 				out = append(out, it)
 			}
 		} else if !keepOnMatch {
@@ -687,7 +695,7 @@ func rewriteURIRemark(line, newRemark string) string {
 		return "vmess://" + base64.StdEncoding.EncodeToString(b)
 	}
 	if idx := strings.Index(line, "#"); idx != -1 {
-		return line[:idx] + "#" + url.QueryEscape(newRemark)
+		return line[:idx] + "#" + url.PathEscape(newRemark)
 	}
-	return line + "#" + url.QueryEscape(newRemark)
+	return line + "#" + url.PathEscape(newRemark)
 }
