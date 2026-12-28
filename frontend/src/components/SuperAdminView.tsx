@@ -195,6 +195,24 @@ export default function SuperAdminView({
   const [resellerGroups, setResellerGroups] = useState<ResellerGroup[]>([]);
   const [pendingGroupMap, setPendingGroupMap] = useState<Record<string, string>>({});
 
+  const findSiblingAccount = (acc: WalletAccount): WalletAccount | undefined => {
+    if (acc.role !== 'reseller' && acc.role !== 'supplier') return undefined;
+    const targetRole = acc.role === 'reseller' ? 'supplier' : 'reseller';
+    const baseName = acc.name.replace(/_(reseller|supplier)$/i, '');
+    return accounts.find(
+      (x) =>
+        x.id !== acc.id &&
+        x.role === targetRole &&
+        ((acc.mobile && x.mobile === acc.mobile) ||
+          (acc.telegram_username &&
+            x.telegram_username &&
+            x.telegram_username.toLowerCase() === acc.telegram_username.toLowerCase()) ||
+          x.name === acc.name ||
+          x.name === `${baseName}_${targetRole}` ||
+          x.name === baseName),
+    );
+  };
+
   const openEditMember = (a: WalletAccount, initialTab: 'info' | 'wallet' = 'info') => {
     setEditingAcc(a);
     setEditTab(initialTab);
@@ -753,6 +771,17 @@ export default function SuperAdminView({
                           >
                             {a.role === 'superadmin' ? 'سوپرادمین' : a.role === 'supplier' ? 'تامین‌کننده' : 'همکار فروش'}
                           </span>
+                          {findSiblingAccount(a) && (
+                            <span
+                              className={`rounded-md px-2 py-0.5 text-[9.5px] font-bold ${
+                                a.role === 'reseller'
+                                  ? 'bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300'
+                                  : 'bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300'
+                              }`}
+                            >
+                              {a.role === 'reseller' ? 'تامین‌کننده' : 'همکار فروش'}
+                            </span>
+                          )}
                           {!a.is_active && (
                             <span className="rounded-md bg-amber-100 dark:bg-amber-500/20 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-700 dark:text-amber-300">
                               غیرفعال / در انتظار
@@ -999,11 +1028,30 @@ export default function SuperAdminView({
               <div className="w-full max-w-lg rounded-[24px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
                 <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/60 dark:bg-slate-950/40">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <h4 className="text-sm font-extrabold text-slate-900 dark:text-white truncate">{editingAcc.name}</h4>
-                      <span className="rounded-md bg-indigo-50 dark:bg-indigo-500/20 px-2 py-0.5 text-[10px] font-bold text-indigo-600 dark:text-indigo-300">
+                      <span
+                        className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                          editingAcc.role === 'superadmin'
+                            ? 'bg-rose-50 dark:bg-rose-500/20 text-rose-600 dark:text-rose-300'
+                            : editingAcc.role === 'supplier'
+                              ? 'bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300'
+                              : 'bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300'
+                        }`}
+                      >
                         {editingAcc.role === 'superadmin' ? 'سوپرادمین' : editingAcc.role === 'supplier' ? 'تامین‌کننده' : 'همکار فروش'}
                       </span>
+                      {findSiblingAccount(editingAcc) && (
+                        <span
+                          className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                            editingAcc.role === 'reseller'
+                              ? 'bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300'
+                              : 'bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300'
+                          }`}
+                        >
+                          {editingAcc.role === 'reseller' ? 'تامین‌کننده' : 'همکار فروش'}
+                        </span>
+                      )}
                     </div>
                     <div className="flex flex-wrap items-center gap-2 mt-1.5">
                       {editingAcc.telegram_username && (
@@ -1216,17 +1264,7 @@ export default function SuperAdminView({
                       {(editingAcc.role === 'reseller' || editingAcc.role === 'supplier') && (() => {
                         const targetRole = editingAcc.role === 'reseller' ? 'supplier' : 'reseller';
                         const targetLabel = targetRole === 'supplier' ? 'تامین‌کننده' : 'همکار فروش';
-                        const siblingAcc = accounts.find(
-                          (x) =>
-                            x.id !== editingAcc.id &&
-                            x.role === targetRole &&
-                            ((editingAcc.mobile && x.mobile === editingAcc.mobile) ||
-                              (editingAcc.telegram_username &&
-                                x.telegram_username &&
-                                x.telegram_username.toLowerCase() === editingAcc.telegram_username.toLowerCase()) ||
-                              x.name === editingAcc.name ||
-                              x.name === `${editingAcc.name}_${targetRole}`),
-                        );
+                        const siblingAcc = findSiblingAccount(editingAcc);
                         return (
                           <div className="rounded-2xl border border-indigo-200/80 dark:border-indigo-500/30 bg-indigo-50/50 dark:bg-indigo-950/20 p-3.5 flex flex-wrap items-center justify-between gap-2">
                             <div className="space-y-0.5">
@@ -1391,17 +1429,7 @@ export default function SuperAdminView({
                       {(editingAcc.role === 'reseller' || editingAcc.role === 'supplier') && (() => {
                         const targetRole = editingAcc.role === 'reseller' ? 'supplier' : 'reseller';
                         const targetLabel = targetRole === 'supplier' ? 'تامین‌کننده' : 'همکار فروش';
-                        const siblingAcc = accounts.find(
-                          (x) =>
-                            x.id !== editingAcc.id &&
-                            x.role === targetRole &&
-                            ((editingAcc.mobile && x.mobile === editingAcc.mobile) ||
-                              (editingAcc.telegram_username &&
-                                x.telegram_username &&
-                                x.telegram_username.toLowerCase() === editingAcc.telegram_username.toLowerCase()) ||
-                              x.name === editingAcc.name ||
-                              x.name === `${editingAcc.name}_${targetRole}`),
-                        );
+                        const siblingAcc = findSiblingAccount(editingAcc);
                         return (
                           <div className="rounded-2xl border border-indigo-200/80 dark:border-indigo-500/30 bg-indigo-50/50 dark:bg-indigo-950/20 p-3.5 flex flex-wrap items-center justify-between gap-2">
                             <div className="space-y-0.5">
