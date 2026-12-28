@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Activity,
   AlertTriangle,
@@ -838,8 +839,9 @@ export default function SuperAdminView({
           </div>
 
           {/* ==================== MODAL: CREATE NEW MEMBER ==================== */}
-          {createOpen && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          {createOpen &&
+            createPortal(
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
               <div className="w-full max-w-md rounded-[24px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
                 <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -986,12 +988,14 @@ export default function SuperAdminView({
                   </div>
                 </form>
               </div>
-            </div>
-          )}
+            </div>,
+              document.body,
+            )}
 
           {/* ==================== MODAL: EDIT MEMBER & WALLET (2 TABS) ==================== */}
-          {editingAcc && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          {editingAcc &&
+            createPortal(
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
               <div className="w-full max-w-lg rounded-[24px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
                 <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/60 dark:bg-slate-950/40">
                   <div className="min-w-0">
@@ -1495,8 +1499,9 @@ export default function SuperAdminView({
                   )}
                 </div>
               </div>
-            </div>
-          )}
+            </div>,
+              document.body,
+            )}
         </div>
       )}
 
