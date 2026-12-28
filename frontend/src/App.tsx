@@ -4614,7 +4614,7 @@ export default function App() {
         <>
           {mobileAdminDrawerOpen && (
             <div className="fixed inset-0 z-50 md:hidden flex">
-              <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs" onClick={() => setMobileAdminDrawerOpen(false)} />
+              <div className="fixed inset-0 bg-black/50 backdrop-blur-xs" onClick={() => setMobileAdminDrawerOpen(false)} />
               <div className="relative z-10 w-72 max-w-[85vw] h-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 p-4 overflow-y-auto space-y-3 shadow-2xl">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
                   <span className="text-xs font-extrabold text-slate-900 dark:text-white">منوی مدیریت سوپرادمین</span>
