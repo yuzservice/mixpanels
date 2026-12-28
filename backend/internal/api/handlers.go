@@ -275,7 +275,9 @@ func (h *Handler) ListPanels(w http.ResponseWriter, r *http.Request) {
 
 	var resellerProfitRate float64
 	var resellerPanelRates map[string]float64
+	var allowedPanels map[string]bool
 	if claims != nil && claims.Role == "reseller" {
+		allowedPanels = h.resolveResellerAllowedPanels(r.Context(), claims.AccountID)
 		var prRaw json.RawMessage
 		if err := h.pool.QueryRow(r.Context(), `
 			SELECT rg.profit_rate, COALESCE(rg.panel_profit_rates, '{}'::jsonb)
@@ -304,6 +306,9 @@ func (h *Handler) ListPanels(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if claims != nil && claims.Role == "reseller" {
+			if len(allowedPanels) > 0 && !allowedPanels[p.ID] {
+				continue
+			}
 			p.BaseURL = ""
 			p.LastError = ""
 			effRate := service.ResolveResellerProfitRate(resellerProfitRate, resellerPanelRates, p.ID)
@@ -689,6 +694,19 @@ func (h *Handler) CreateUser(w http.ResponseWriter, r *http.Request) {
 	}
 	if claims := auth.ClaimsFromContext(r.Context()); claims != nil && claims.Role == "reseller" {
 		req.ResellerID = claims.AccountID
+		if allowed := h.resolveResellerAllowedPanels(r.Context(), claims.AccountID); len(allowed) > 0 && len(req.PanelIDs) > 0 {
+			filtered := make([]string, 0, len(req.PanelIDs))
+			for _, pid := range req.PanelIDs {
+				if allowed[pid] {
+					filtered = append(filtered, pid)
+				}
+			}
+			if len(filtered) == 0 {
+				writeError(w, http.StatusForbidden, "شما مجاز به استفاده از پنل‌های انتخاب‌شده نیستید")
+				return
+			}
+			req.PanelIDs = filtered
+		}
 	} else if req.ResellerID == "" {
 		req.ResellerID = "22222222-2222-2222-2222-222222222222"
 	}

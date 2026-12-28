@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown, Layers, Pencil, Plus, Trash2, Users } from 'lucide-react';
+import { Check, ChevronDown, Layers, Lock, Pencil, Plus, Server, Trash2, Users } from 'lucide-react';
 import { api, Panel, ResellerGroup, WalletAccount } from '../api/client';
 
 interface Props {
@@ -9,6 +9,9 @@ interface Props {
   onRefreshAccounts: () => void;
 }
 
+const toFaDigits = (val: string | number) => String(val).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+const faSlash = (n: number) => toFaDigits(Math.round(n).toLocaleString('en-US')).replace(/,/g, '/');
+
 export default function AdminResellerGroupsCard({ accounts, panels = [], onNotify, onRefreshAccounts }: Props) {
   const [groups, setGroups] = useState<ResellerGroup[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -17,7 +20,9 @@ export default function AdminResellerGroupsCard({ accounts, panels = [], onNotif
   const [profitPct, setProfitPct] = useState('10');
   const [welcomeCredit, setWelcomeCredit] = useState('500000');
   const [panelRatesPct, setPanelRatesPct] = useState<Record<string, string>>({});
+  const [allowedPanelIds, setAllowedPanelIds] = useState<string[]>([]);
   const [showRatesMatrix, setShowRatesMatrix] = useState(false);
+  const [showPanelsPicker, setShowPanelsPicker] = useState(false);
   const [isDefault, setIsDefault] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -41,7 +46,9 @@ export default function AdminResellerGroupsCard({ accounts, panels = [], onNotif
     setProfitPct('10');
     setWelcomeCredit('500000');
     setPanelRatesPct({});
+    setAllowedPanelIds([]);
     setShowRatesMatrix(false);
+    setShowPanelsPicker(false);
     setIsDefault(false);
   };
 
@@ -58,8 +65,15 @@ export default function AdminResellerGroupsCard({ accounts, panels = [], onNotif
       }
     }
     setPanelRatesPct(nextRates);
+    const nextAllowed = g.allowed_panel_ids || [];
+    setAllowedPanelIds(nextAllowed);
     setShowRatesMatrix(Object.keys(nextRates).length > 0);
+    setShowPanelsPicker(nextAllowed.length > 0);
     setIsDefault(g.is_default);
+  };
+
+  const toggleAllowedPanel = (panelId: string) => {
+    setAllowedPanelIds((prev) => (prev.includes(panelId) ? prev.filter((id) => id !== panelId) : [...prev, panelId]));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -93,6 +107,7 @@ export default function AdminResellerGroupsCard({ accounts, panels = [], onNotif
         description: description.trim(),
         profit_rate: pct / 100,
         panel_profit_rates: cleanOverrides,
+        allowed_panel_ids: allowedPanelIds,
         welcome_credit: gift,
         is_default: isDefault,
       };
@@ -137,99 +152,208 @@ export default function AdminResellerGroupsCard({ accounts, panels = [], onNotif
   };
 
   const resellerAccounts = accounts.filter((a) => a.role === 'reseller');
+  const activePanels = panels.filter((p) => p.is_active);
   const sampleBase = 10000;
   const pctNum = Math.max(0, Number(profitPct) || 0);
   const sampleFinal = Math.round(sampleBase * (1 + pctNum / 100));
 
   return (
-    <div className="rounded-2xl border border-indigo-500/25 bg-slate-900/75 p-5 space-y-4">
-      <div className="flex items-center gap-2.5">
-        <div className="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-300 flex items-center justify-center shrink-0">
-          <Layers className="h-4.5 w-4.5" />
+    <div className="space-y-4 mp-stagger">
+      {/* Top 3 KPI Summary */}
+      <div className="grid grid-cols-3 gap-2.5 lg:gap-4">
+        <div className="soft-card rounded-2xl p-3.5">
+          <div className="text-[10.5px] font-semibold text-slate-400">تعداد گروه‌های همکاری</div>
+          <div className="text-lg font-black text-slate-900 dark:text-white mt-0.5 tabular-nums">
+            {toFaDigits(groups.length)}
+          </div>
         </div>
-        <div>
-          <h3 className="text-base font-bold text-white">گروه‌بندی همکاران فروش و درصد سود</h3>
-          <p className="text-xs font-light text-slate-400">
-            درصد سود هر گروه روی قیمت پایه تامین‌کننده‌ها اضافه می‌شود و با همکار فروش محاسبه می‌شود.
-          </p>
+        <div className="soft-card rounded-2xl p-3.5">
+          <div className="text-[10.5px] font-semibold text-slate-400">همکاران فروش</div>
+          <div className="text-lg font-black text-indigo-600 dark:text-indigo-300 mt-0.5 tabular-nums">
+            {toFaDigits(resellerAccounts.length)}
+          </div>
+        </div>
+        <div className="soft-card rounded-2xl p-3.5">
+          <div className="text-[10.5px] font-semibold text-slate-400">پنل‌های فعال</div>
+          <div className="text-lg font-black text-emerald-600 dark:text-emerald-400 mt-0.5 tabular-nums">
+            {toFaDigits(activePanels.length)}
+          </div>
         </div>
       </div>
 
-      {/* Create / Edit Group Form */}
-      <form onSubmit={handleSubmit} className="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 space-y-3">
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="نام گروه (مثلاً: همکار طلایی)"
-            className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none"
-          />
-          <input
-            type="text"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="توضیح کوتاه (اختیاری)"
-            className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none"
-          />
-          <div className="relative">
-            <input
-              type="number"
-              dir="ltr"
-              min={0}
-              step="0.5"
-              value={profitPct}
-              onChange={(e) => setProfitPct(e.target.value)}
-              placeholder="درصد سود"
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 pl-8 text-xs font-bold text-left text-emerald-300 tabular-nums focus:border-indigo-500 focus:outline-none"
-            />
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">%</span>
+      {/* Main 2-Column Desktop Layout */}
+      <div className="grid gap-4 lg:grid-cols-12 items-start">
+        {/* Left/Right: Create or Edit Form */}
+        <form onSubmit={handleSubmit} className="lg:col-span-5 soft-card rounded-[24px] p-4 space-y-3.5 lg:sticky lg:top-20">
+          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
+                <Layers className="h-4 w-4" />
+              </div>
+              <div>
+                <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">
+                  {editingId ? 'ویرایش گروه همکاری' : 'ساخت گروه همکاری جدید'}
+                </h3>
+                <p className="text-[10px] text-slate-400">تعیین درصد سود، هدیه خوش‌آمدگویی و پنل‌های مجاز</p>
+              </div>
+            </div>
+            {editingId && (
+              <button
+                type="button"
+                onClick={resetForm}
+                className="rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-[10.5px] font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                انصراف
+              </button>
+            )}
           </div>
-          <div className="relative">
-            <input
-              type="number"
-              dir="ltr"
-              min={0}
-              step="50000"
-              value={welcomeCredit}
-              onChange={(e) => setWelcomeCredit(e.target.value)}
-              placeholder="شارژ هدیه (تومان)"
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 pl-12 text-xs font-bold text-left text-amber-300 tabular-nums focus:border-indigo-500 focus:outline-none"
-            />
-            <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">هدیه ت</span>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="col-span-2">
+              <label className="block text-[10.5px] font-bold text-slate-500 mb-1">نام گروه *</label>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="مثلاً: همکار طلایی یا دسترسی محدود"
+                className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 text-xs font-semibold focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[10.5px] font-bold text-slate-500 mb-1">درصد سود پایه (%)</label>
+              <input
+                type="number"
+                dir="ltr"
+                min={0}
+                step="0.5"
+                value={profitPct}
+                onChange={(e) => setProfitPct(e.target.value)}
+                className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 text-xs font-bold text-left text-emerald-600 dark:text-emerald-300 tabular-nums focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[10.5px] font-bold text-slate-500 mb-1">هدیه خوش‌آمدگویی (تومان)</label>
+              <input
+                type="number"
+                dir="ltr"
+                min={0}
+                step="50000"
+                value={welcomeCredit}
+                onChange={(e) => setWelcomeCredit(e.target.value)}
+                className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 text-xs font-bold text-left text-amber-600 dark:text-amber-300 tabular-nums focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+
+            <div className="col-span-2">
+              <label className="block text-[10.5px] font-bold text-slate-500 mb-1">توضیح کوتاه (اختیاری)</label>
+              <input
+                type="text"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="توضیحات این سطح همکاری..."
+                className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 text-xs focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
           </div>
-        </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-          <label className="inline-flex items-center gap-2 text-slate-300 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={isDefault}
-              onChange={(e) => setIsDefault(e.target.checked)}
-              className="h-4 w-4 accent-indigo-600 rounded"
-            />
-            <span>گروه پیش‌فرض برای همکاران فروش بدون گروه</span>
-          </label>
-          <span className="text-slate-400 tabular-nums">
-            مثال: {sampleBase.toLocaleString()} ت ← <strong className="text-emerald-300">{sampleFinal.toLocaleString()} ت</strong>
-          </span>
-        </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 px-3 py-2 text-[11px]">
+            <label className="inline-flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={isDefault}
+                onChange={(e) => setIsDefault(e.target.checked)}
+                className="h-4 w-4 accent-indigo-600 rounded"
+              />
+              <span>گروه پیش‌فرض همکاران جدید</span>
+            </label>
+            <span className="text-slate-500 tabular-nums">
+              {faSlash(sampleBase)} ت ← <strong className="text-emerald-600 dark:text-emerald-400">{faSlash(sampleFinal)} ت</strong>
+            </span>
+          </div>
 
-        {/* Optional Per-Panel Profit Rate Overrides */}
-        {panels.length > 0 && (
-          <div className="rounded-xl border border-slate-800 bg-slate-900/60 overflow-hidden">
-            <button
-              type="button"
-              onClick={() => setShowRatesMatrix((v) => !v)}
-              className="w-full flex items-center justify-between px-3 py-2 text-[11px] font-bold text-indigo-300 hover:bg-slate-800/60 transition"
-            >
-              <span>درصد سود اختصاصی برای هر پنل تامین‌کننده (اختیاری)</span>
-              <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showRatesMatrix ? 'rotate-180' : ''}`} />
-            </button>
-            {showRatesMatrix && (
-              <div className="border-t border-slate-800 p-3 space-y-2 text-[11px]">
-                <div className="grid sm:grid-cols-2 gap-2">
-                  {panels.map((p) => {
+          {/* Allowed Panels Restriction Picker */}
+          {activePanels.length > 0 && (
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowPanelsPicker((v) => !v)}
+                className="w-full flex items-center justify-between px-3 py-2.5 text-[11px] font-extrabold text-slate-700 dark:text-slate-200 hover:bg-slate-100/70 dark:hover:bg-slate-900 transition"
+              >
+                <span className="flex items-center gap-1.5">
+                  <Lock className="h-3.5 w-3.5 text-indigo-500" />
+                  <span>
+                    دسترسی پنل‌های مجاز (
+                    {allowedPanelIds.length === 0 ? 'همه پنل‌ها' : `فقط ${toFaDigits(allowedPanelIds.length)} پنل`})
+                  </span>
+                </span>
+                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showPanelsPicker ? 'rotate-180' : ''}`} />
+              </button>
+              {showPanelsPicker && (
+                <div className="border-t border-slate-200 dark:border-slate-800 p-3 space-y-2">
+                  <div className="flex items-center justify-between text-[10px] text-slate-400">
+                    <span>اگر هیچ پنلی تیک نخورد، همکار به همه پنل‌ها دسترسی دارد.</span>
+                    {allowedPanelIds.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setAllowedPanelIds([])}
+                        className="text-rose-500 font-bold hover:underline"
+                      >
+                        پاک کردن (همه)
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-48 overflow-y-auto">
+                    {activePanels.map((p) => {
+                      const checked = allowedPanelIds.includes(p.id);
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => toggleAllowedPanel(p.id)}
+                          className={`flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-right text-[11px] font-bold transition ${
+                            checked
+                              ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-200'
+                              : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-slate-300'
+                          }`}
+                        >
+                          <span className="flex items-center gap-1.5 min-w-0">
+                            <Server className="h-3 w-3 shrink-0 opacity-70" />
+                            <span className="truncate">{p.name}</span>
+                          </span>
+                          <span
+                            className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border ${
+                              checked
+                                ? 'bg-indigo-600 border-indigo-600 text-white'
+                                : 'border-slate-300 dark:border-slate-700'
+                            }`}
+                          >
+                            {checked && <Check className="w-3 h-3" />}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Optional Per-Panel Profit Rate Overrides */}
+          {activePanels.length > 0 && (
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowRatesMatrix((v) => !v)}
+                className="w-full flex items-center justify-between px-3 py-2.5 text-[11px] font-extrabold text-indigo-600 dark:text-indigo-300 hover:bg-slate-100/70 dark:hover:bg-slate-900 transition"
+              >
+                <span>درصد سود اختصاصی برای هر پنل (اختیاری)</span>
+                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showRatesMatrix ? 'rotate-180' : ''}`} />
+              </button>
+              {showRatesMatrix && (
+                <div className="border-t border-slate-200 dark:border-slate-800 p-3 space-y-2 max-h-56 overflow-y-auto">
+                  {activePanels.map((p) => {
                     const pKey = `panel:${p.id}`;
                     const effPct =
                       panelRatesPct[pKey]?.trim() !== '' && panelRatesPct[pKey] !== undefined
@@ -237,12 +361,15 @@ export default function AdminResellerGroupsCard({ accounts, panels = [], onNotif
                         : pctNum;
                     const finalPrice = Math.round((p.price_per_gb || 0) * (1 + effPct / 100));
                     return (
-                      <div key={p.id} className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950 px-2.5 py-2">
+                      <div
+                        key={p.id}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-2"
+                      >
                         <div className="min-w-0">
-                          <div className="text-[11px] font-bold text-white truncate">{p.name}</div>
+                          <div className="text-[11px] font-bold text-slate-900 dark:text-white truncate">{p.name}</div>
                           <div className="text-[10px] text-slate-400 tabular-nums">
-                            پایه {Math.round(p.price_per_gb).toLocaleString()} ت ←{' '}
-                            <span className="text-emerald-300 font-bold">{finalPrice.toLocaleString()} ت</span>
+                            پایه {faSlash(p.price_per_gb)} ت ←{' '}
+                            <span className="text-emerald-600 dark:text-emerald-400 font-bold">{faSlash(finalPrice)} ت</span>
                           </div>
                         </div>
                         <input
@@ -253,128 +380,141 @@ export default function AdminResellerGroupsCard({ accounts, panels = [], onNotif
                           placeholder={`${pctNum}%`}
                           value={panelRatesPct[pKey] ?? ''}
                           onChange={(e) => setPanelRatesPct((prev) => ({ ...prev, [pKey]: e.target.value }))}
-                          className="w-16 shrink-0 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-left text-xs font-bold text-amber-300 tabular-nums focus:border-indigo-500 focus:outline-none"
+                          className="w-16 shrink-0 h-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 text-left text-xs font-bold text-amber-600 dark:text-amber-300 tabular-nums focus:border-indigo-500 focus:outline-none"
                         />
                       </div>
                     );
                   })}
                 </div>
-              </div>
-            )}
-          </div>
-        )}
+              )}
+            </div>
+          )}
 
-        <div className="flex items-center gap-2">
           <button
             type="submit"
             disabled={saving}
-            className="mp-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-white disabled:opacity-60"
+            className="mp-btn-primary w-full h-9 inline-flex items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold text-white disabled:opacity-60"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>{saving ? 'در حال ذخیره...' : editingId ? 'ذخیره تغییرات گروه' : 'ساخت گروه جدید'}</span>
           </button>
-          {editingId && (
-            <button
-              type="button"
-              onClick={resetForm}
-              className="rounded-xl border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800"
-            >
-              انصراف
-            </button>
+        </form>
+
+        {/* Right/Left: Groups List + Member Assignment */}
+        <div className="lg:col-span-7 space-y-4">
+          <div className="soft-card rounded-[24px] overflow-hidden">
+            <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/60 dark:bg-slate-950/40">
+              <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">
+                لیست گروه‌های همکاری ({toFaDigits(groups.length)})
+              </h3>
+            </div>
+            <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+              {groups.map((g) => {
+                const restrictedCount = g.allowed_panel_ids?.length || 0;
+                return (
+                  <div
+                    key={g.id}
+                    className={`px-4 py-3 flex items-center justify-between gap-2.5 transition ${
+                      editingId === g.id ? 'bg-indigo-50/60 dark:bg-indigo-950/25' : 'hover:bg-slate-50/70 dark:hover:bg-slate-900/50'
+                    }`}
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-xs font-extrabold text-slate-900 dark:text-white truncate">{g.name}</span>
+                        {g.is_default && (
+                          <span className="rounded-md bg-indigo-50 dark:bg-indigo-500/20 px-1.5 py-0.5 text-[9.5px] font-bold text-indigo-600 dark:text-indigo-300">
+                            پیش‌فرض
+                          </span>
+                        )}
+                        <span className="rounded-md bg-emerald-50 dark:bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-700 dark:text-emerald-300 tabular-nums">
+                          +{toFaDigits((g.profit_rate * 100).toFixed(1).replace(/\.0$/, ''))}٪ سود
+                        </span>
+                        {(g.welcome_credit || 0) > 0 && (
+                          <span className="rounded-md bg-amber-50 dark:bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-700 dark:text-amber-300 tabular-nums">
+                            هدیه {faSlash(g.welcome_credit)} ت
+                          </span>
+                        )}
+                        <span
+                          className={`rounded-md px-1.5 py-0.5 text-[9.5px] font-bold ${
+                            restrictedCount > 0
+                              ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                          }`}
+                        >
+                          {restrictedCount > 0 ? `فقط ${toFaDigits(restrictedCount)} پنل مجاز` : 'همه پنل‌ها'}
+                        </span>
+                      </div>
+                      <p className="text-[10.5px] text-slate-400 truncate">
+                        {toFaDigits(g.members_count)} همکار فروش
+                        {g.description ? ` • ${g.description}` : ''}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => startEdit(g)}
+                        className="rounded-xl border border-slate-200 dark:border-slate-700 p-2 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-500/15 transition"
+                        title="ویرایش گروه"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(g.id)}
+                        className="rounded-xl border border-slate-200 dark:border-slate-700 p-2 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/15 transition"
+                        title="حذف گروه"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+              {groups.length === 0 && (
+                <p className="text-center text-xs text-slate-400 py-6">
+                  هنوز گروهی برای همکاران فروش ساخته نشده است.
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Assign Reseller Accounts */}
+          {resellerAccounts.length > 0 && (
+            <div className="soft-card rounded-[24px] overflow-hidden">
+              <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2 bg-slate-50/60 dark:bg-slate-950/40">
+                <Users className="h-4 w-4 text-indigo-500" />
+                <h3 className="text-xs font-extrabold text-slate-900 dark:text-white">
+                  تخصیص سریع همکاران به گروه ({toFaDigits(resellerAccounts.length)})
+                </h3>
+              </div>
+              <div className="divide-y divide-slate-100 dark:divide-slate-800/80 max-h-96 overflow-y-auto">
+                {resellerAccounts.map((acc) => (
+                  <div key={acc.id} className="px-4 py-2.5 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{acc.name}</div>
+                      <div className="text-[10px] text-slate-400 truncate">
+                        {acc.mobile || acc.telegram_username || acc.email}
+                      </div>
+                    </div>
+                    <select
+                      value={acc.reseller_group_id || ''}
+                      onChange={(e) => handleAssign(acc.id, e.target.value)}
+                      className="h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 text-[11px] font-bold text-slate-700 dark:text-slate-200 shrink-0"
+                    >
+                      <option value="">بدون گروه (پیش‌فرض)</option>
+                      {groups.map((g) => (
+                        <option key={g.id} value={g.id}>
+                          {g.name} (+{toFaDigits((g.profit_rate * 100).toFixed(1).replace(/\.0$/, ''))}٪)
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
         </div>
-      </form>
-
-      {/* Groups List */}
-      <div className="grid gap-2 sm:grid-cols-2">
-        {groups.map((g) => (
-          <div
-            key={g.id}
-            className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/70 p-3"
-          >
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-xs font-bold text-white truncate">{g.name}</span>
-                {g.is_default && (
-                  <span className="rounded-md bg-indigo-500/20 px-1.5 py-0.5 text-[9.5px] font-bold text-indigo-300">
-                    پیش‌فرض
-                  </span>
-                )}
-                <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-300 tabular-nums">
-                  +{(g.profit_rate * 100).toFixed(1).replace(/\.0$/, '')}٪ سود
-                </span>
-                {(g.welcome_credit || 0) > 0 && (
-                  <span className="rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-300 tabular-nums">
-                    هدیه {Math.round(g.welcome_credit).toLocaleString()} ت
-                  </span>
-                )}
-              </div>
-              <p className="mt-0.5 text-[10.5px] text-slate-400 truncate">
-                {g.description || `${g.members_count} همکار فروش`}
-                {g.description ? ` • ${g.members_count} همکار فروش` : ''}
-              </p>
-            </div>
-            <div className="flex items-center gap-1 shrink-0">
-              <button
-                type="button"
-                onClick={() => startEdit(g)}
-                className="rounded-lg p-1.5 text-sky-300 hover:bg-sky-500/15"
-                title="ویرایش گروه"
-              >
-                <Pencil className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDelete(g.id)}
-                className="rounded-lg p-1.5 text-rose-400 hover:bg-rose-500/15"
-                title="حذف گروه"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-        ))}
-        {groups.length === 0 && (
-          <p className="sm:col-span-2 text-center text-xs text-slate-500 py-2">
-            هنوز گروهی برای همکاران فروش ساخته نشده است.
-          </p>
-        )}
       </div>
-
-      {/* Assign Reseller Accounts to Groups */}
-      {resellerAccounts.length > 0 && (
-        <div className="space-y-2 pt-2 border-t border-slate-800">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-200">
-            <Users className="h-3.5 w-3.5 text-indigo-300" />
-            <span>تخصیص همکاران فروش به گروه</span>
-          </div>
-          <div className="space-y-1.5">
-            {resellerAccounts.map((acc) => (
-              <div
-                key={acc.id}
-                className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2"
-              >
-                <div className="min-w-0">
-                  <div className="text-xs font-bold text-white truncate">{acc.name}</div>
-                  <div dir="ltr" className="text-[10px] text-slate-400 truncate text-right">{acc.email}</div>
-                </div>
-                <select
-                  value={acc.reseller_group_id || ''}
-                  onChange={(e) => handleAssign(acc.id, e.target.value)}
-                  className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-white shrink-0"
-                >
-                  <option value="">بدون گروه (پیش‌فرض)</option>
-                  {groups.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.name} (+{(g.profit_rate * 100).toFixed(1).replace(/\.0$/, '')}٪)
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

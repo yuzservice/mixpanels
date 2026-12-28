@@ -2720,6 +2720,14 @@ export default function App() {
                               <span dir="ltr" className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
                                 {u.username}
                               </span>
+                              {me.role === 'superadmin' && (() => {
+                                const owner = adminAccounts.find((a) => a.id === u.reseller_id);
+                                return owner ? (
+                                  <span className="rounded-md bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200/70 dark:border-indigo-500/30 px-1.5 py-0.5 text-[9.5px] font-bold text-indigo-700 dark:text-indigo-300 shrink-0">
+                                    {owner.name}
+                                  </span>
+                                ) : null;
+                              })()}
                               {((u.reserved_days || 0) > 0 || (u.reserved_gb || 0) > 0) && (
                                 <span className="rounded bg-amber-50 dark:bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-extrabold text-amber-800 dark:text-amber-300 shrink-0">
                                   رزرو
@@ -2908,6 +2916,14 @@ export default function App() {
                                 >
                                   {u.username}
                                 </button>
+                                {me.role === 'superadmin' && (() => {
+                                  const owner = adminAccounts.find((a) => a.id === u.reseller_id);
+                                  return owner ? (
+                                    <span className="rounded-md bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200/70 dark:border-indigo-500/30 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700 dark:text-indigo-300 shrink-0">
+                                      {owner.name}
+                                    </span>
+                                  ) : null;
+                                })()}
                                 {u.group_name && (
                                   <span
                                     className="rounded px-1.5 py-0.5 text-[10px] font-medium text-white"

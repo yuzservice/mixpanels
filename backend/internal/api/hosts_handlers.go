@@ -110,12 +110,20 @@ func (h *Handler) ListResellerHosts(w http.ResponseWriter, r *http.Request) {
 	}
 	defer rows.Close()
 
+	var allowedPanels map[string]bool
+	if claims.Role == "reseller" {
+		allowedPanels = h.resolveResellerAllowedPanels(r.Context(), claims.AccountID)
+	}
+
 	var out []ResellerHostItem
 	idx := 0
 	for rows.Next() {
 		var pid, pname, sname string
 		var raw, optsRaw json.RawMessage
 		if rows.Scan(&pid, &pname, &sname, &raw, &optsRaw) != nil {
+			continue
+		}
+		if len(allowedPanels) > 0 && !allowedPanels[pid] {
 			continue
 		}
 		var opts struct {
