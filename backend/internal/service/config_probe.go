@@ -439,6 +439,20 @@ func FilterOutHiddenLinks(items []PanelLinkItem, hiddenByPanel map[string][]stri
 	return filterRawLinksByMap(items, hiddenByPanel, false)
 }
 
+func extractRawURIRemark(line string) string {
+	if idx := strings.Index(line, "#"); idx != -1 {
+		frag := strings.TrimSpace(line[idx+1:])
+		if dec, err := url.QueryUnescape(frag); err == nil {
+			return strings.TrimSpace(dec)
+		}
+		if dec, err := url.PathUnescape(frag); err == nil {
+			return strings.TrimSpace(dec)
+		}
+		return frag
+	}
+	return ""
+}
+
 func filterRawLinksByMap(items []PanelLinkItem, listByPanel map[string][]string, keepOnMatch bool) []PanelLinkItem {
 	if len(listByPanel) == 0 {
 		return items
@@ -495,7 +509,7 @@ func filterRawLinksByMap(items []PanelLinkItem, listByPanel map[string][]string,
 			if matchFn(cfg.Remark) == keepOnMatch {
 				out = append(out, it)
 			}
-		} else if rm := extractLinkRemark(line); rm != "" {
+		} else if rm := extractRawURIRemark(line); rm != "" {
 			if matchFn(rm) == keepOnMatch {
 				out = append(out, it)
 			}
