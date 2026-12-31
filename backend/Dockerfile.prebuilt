@@ -1,0 +1,2 @@
+FROM mixpanels-backend-base:latest
+COPY mixpanels-server /app/mixpanels-server
