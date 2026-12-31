@@ -93,6 +93,7 @@ func NewRouter(
 			r.Put("/panels/{id}", h.UpdatePanel)
 			r.Patch("/panels/{id}/price", h.UpdatePanelPrice)
 			r.Put("/panels/{id}/hidden-configs", h.UpdatePanelHiddenConfigs)
+			r.Patch("/panels/{id}/offline-fallback", h.UpdatePanelOfflineFallback)
 			r.Get("/settings/username-rule", h.GetUsernameRule)
 			r.Put("/settings/username-rule", h.SaveUsernameRule)
 			r.Get("/settings/ui", h.GetUISettings)
@@ -579,6 +580,56 @@ func (h *Handler) UpdatePanelHiddenConfigs(w http.ResponseWriter, r *http.Reques
 	}
 	h.syncSvc.InvalidateAllSubCache(r.Context())
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "hidden_configs": cleanList, "latency_ms": avgLat})
+}
+
+func (h *Handler) UpdatePanelOfflineFallback(w http.ResponseWriter, r *http.Request) {
+	if !auth.HasRole(r.Context(), "superadmin") {
+		writeError(w, http.StatusForbidden, "superadmin only")
+		return
+	}
+	id := chi.URLParam(r, "id")
+	var req struct {
+		KeepConfigsWhenOffline bool      `json:"keep_configs_when_offline"`
+		OfflineSubBaseURL      *string   `json:"offline_sub_base_url,omitempty"`
+		OfflineFallbackLinks   *[]string `json:"offline_fallback_links,omitempty"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+
+	var optsRaw json.RawMessage
+	if err := h.pool.QueryRow(r.Context(), `SELECT COALESCE(panel_options, '{}'::jsonb) FROM panels WHERE id = $1`, id).Scan(&optsRaw); err != nil {
+		writeError(w, http.StatusNotFound, "panel not found")
+		return
+	}
+
+	opts := map[string]any{}
+	_ = json.Unmarshal(optsRaw, &opts)
+	opts["keep_configs_when_offline"] = req.KeepConfigsWhenOffline
+	if req.OfflineSubBaseURL != nil {
+		opts["offline_sub_base_url"] = strings.TrimRight(strings.TrimSpace(*req.OfflineSubBaseURL), "/")
+	}
+	if req.OfflineFallbackLinks != nil {
+		clean := make([]string, 0, len(*req.OfflineFallbackLinks))
+		for _, l := range *req.OfflineFallbackLinks {
+			if t := strings.TrimSpace(l); t != "" {
+				clean = append(clean, t)
+			}
+		}
+		opts["offline_fallback_links"] = clean
+	}
+	newOptsJSON, _ := json.Marshal(opts)
+
+	if _, err := h.pool.Exec(r.Context(), `UPDATE panels SET panel_options = $1, updated_at = NOW() WHERE id = $2`, newOptsJSON, id); err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	h.syncSvc.InvalidateAllSubCache(r.Context())
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":                        true,
+		"keep_configs_when_offline": req.KeepConfigsWhenOffline,
+	})
 }
 
 type usernameRulePayload struct {

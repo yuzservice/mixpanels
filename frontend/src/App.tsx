@@ -387,6 +387,10 @@ export default function App() {
   const [epCode, setEpCode] = useState('');
   const [epActive, setEpActive] = useState(true);
   const [epInsecureTLS, setEpInsecureTLS] = useState(true);
+  const [epKeepOffline, setEpKeepOffline] = useState(false);
+  const [epOfflineSubURL, setEpOfflineSubURL] = useState('');
+  const [epOfflineFallbackLinks, setEpOfflineFallbackLinks] = useState('');
+  const [togglingOfflinePanelId, setTogglingOfflinePanelId] = useState<string | null>(null);
 
   const [showPanelGroupModal, setShowPanelGroupModal] = useState(false);
   const [pgName, setPgName] = useState('');
@@ -850,13 +854,27 @@ export default function App() {
     setEpPrice(String(p.price_per_gb || 0));
     setEpCode(String((p.panel_options as { supplier_code?: string } | undefined)?.supplier_code || ''));
     setEpActive(p.is_active);
-    setEpInsecureTLS(true);
+    setEpInsecureTLS(p.panel_options?.insecure_tls !== false);
+    setEpKeepOffline(Boolean(p.panel_options?.keep_configs_when_offline));
+    setEpOfflineSubURL(String(p.panel_options?.offline_sub_base_url || ''));
+    setEpOfflineFallbackLinks((p.panel_options?.offline_fallback_links || []).join('\n'));
   };
 
   const handleSaveEditPanel = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingPanel || savingEditPanel) return;
     setSavingEditPanel(true);
+    const parsedFallbackLinks = epOfflineFallbackLinks
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
+    const nextPanelOptions = {
+      insecure_tls: epInsecureTLS,
+      supplier_code: epCode.trim(),
+      keep_configs_when_offline: epKeepOffline,
+      offline_sub_base_url: epOfflineSubURL.trim(),
+      offline_fallback_links: parsedFallbackLinks,
+    };
     try {
       await api.updatePanel(editingPanel.id, {
         name: epName,
@@ -869,7 +887,7 @@ export default function App() {
             : { token: epToken },
         price_per_gb: Number(epPrice) || 0,
         is_active: epActive,
-        panel_options: { insecure_tls: epInsecureTLS, supplier_code: epCode.trim() },
+        panel_options: nextPanelOptions,
       });
       const editedId = editingPanel.id;
       setPanels((prev) =>
@@ -882,7 +900,7 @@ export default function App() {
                 auth_type: epAuthType,
                 price_per_gb: Number(epPrice) || 0,
                 is_active: epActive,
-                panel_options: { ...(p.panel_options || {}), insecure_tls: epInsecureTLS, supplier_code: epCode.trim() },
+                panel_options: { ...(p.panel_options || {}), ...nextPanelOptions },
               }
             : p,
         ),
@@ -2449,15 +2467,54 @@ export default function App() {
                             {me.role !== 'reseller' && (
                               <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                                 {me.role === 'superadmin' && (
-                                  <button
-                                    onClick={() => {
-                                      setHideCfgPanel(p);
-                                      setHideCfgDraft(p.panel_options?.hidden_configs || []);
-                                    }}
-                                    className="inline-flex items-center gap-1 rounded-xl border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50 dark:bg-indigo-500/10 px-2.5 py-1.5 text-[11px] font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-500/20 transition"
-                                  >
-                                    <Eye className="h-3.5 w-3.5" /> مخفی‌سازی
-                                  </button>
+                                  <>
+                                    <button
+                                      type="button"
+                                      disabled={togglingOfflinePanelId === p.id}
+                                      onClick={async () => {
+                                        const nextVal = !Boolean(p.panel_options?.keep_configs_when_offline);
+                                        setTogglingOfflinePanelId(p.id);
+                                        try {
+                                          await api.updatePanelOfflineFallback(p.id, { keep_configs_when_offline: nextVal });
+                                          setPanels((prev) =>
+                                            prev.map((x) =>
+                                              x.id === p.id
+                                                ? { ...x, panel_options: { ...(x.panel_options || {}), keep_configs_when_offline: nextVal } }
+                                                : x,
+                                            ),
+                                          );
+                                          notify(
+                                            'ok',
+                                            nextVal
+                                              ? `حفظ کانفیگ‌های پنل «${p.name}» هنگام قطعی فعال شد و کش ساب‌ها بروزرسانی گردید.`
+                                              : `پنهان‌سازی خودکار کانفیگ‌های پنل «${p.name}» هنگام قطعی فعال شد.`,
+                                          );
+                                        } catch (err: unknown) {
+                                          notify('err', err instanceof Error ? err.message : 'خطا در تغییر وضعیت');
+                                        } finally {
+                                          setTogglingOfflinePanelId(null);
+                                        }
+                                      }}
+                                      title="در صورت روشن بودن، هنگام از دسترس خارج شدن آدرس پنل، کانفیگ‌های ذخیره‌شده یا پشتیبان این پنل در ساب کاربران حفظ می‌شوند"
+                                      className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition disabled:opacity-60 ${
+                                        p.panel_options?.keep_configs_when_offline
+                                          ? 'border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 hover:bg-amber-100'
+                                          : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-amber-400'
+                                      }`}
+                                    >
+                                      <ShieldCheck className="h-3.5 w-3.5" />
+                                      {p.panel_options?.keep_configs_when_offline ? 'حفظ در قطعی: روشن' : 'حفظ در قطعی: خاموش'}
+                                    </button>
+                                    <button
+                                      onClick={() => {
+                                        setHideCfgPanel(p);
+                                        setHideCfgDraft(p.panel_options?.hidden_configs || []);
+                                      }}
+                                      className="inline-flex items-center gap-1 rounded-xl border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50 dark:bg-indigo-500/10 px-2.5 py-1.5 text-[11px] font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-500/20 transition"
+                                    >
+                                      <Eye className="h-3.5 w-3.5" /> مخفی‌سازی
+                                    </button>
+                                  </>
                                 )}
                                 <button
                                   onClick={() => openEditPanel(p)}
@@ -3698,13 +3755,13 @@ export default function App() {
       {editingPanel && (
         <div
           onClick={() => setEditingPanel(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
         >
           <form
             autoComplete="off"
             onClick={(e) => e.stopPropagation()}
             onSubmit={handleSaveEditPanel}
-            className="w-full max-w-lg rounded-[26px] border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-slate-900 p-5 space-y-3.5 shadow-2xl"
+            className="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-[26px] border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-slate-900 p-5 space-y-3.5 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <div>
@@ -3778,6 +3835,55 @@ export default function App() {
                 گواهی SSL خودامضا
               </label>
             </div>
+
+            {me.role === 'superadmin' && (
+              <div className="rounded-2xl border border-amber-200/80 dark:border-amber-500/30 bg-amber-50/50 dark:bg-amber-950/20 p-3 space-y-2.5">
+                <label className="flex items-start gap-2 cursor-pointer text-[11.5px] font-bold text-slate-800 dark:text-amber-200">
+                  <input
+                    type="checkbox"
+                    checked={epKeepOffline}
+                    onChange={(e) => setEpKeepOffline(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 accent-amber-600 rounded"
+                  />
+                  <span>
+                    حفظ کانفیگ‌ها هنگام قطعی آدرس پنل (عدم پنهان‌سازی خودکار از ساب کاربران)
+                    <span className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                      در صورت قطع شدن آدرس پنل، آخرین کانفیگ‌های ذخیره‌شده هر کاربر (یا آدرس ساب جایگزین / لینک‌های پشتیبان زیر) در ساب باقی می‌مانند.
+                    </span>
+                  </span>
+                </label>
+
+                {epKeepOffline && (
+                  <div className="space-y-2 pt-2 border-t border-amber-200/60 dark:border-amber-500/20">
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                        آدرس ساب جایگزین (اختیاری — اگر ساب پنل روی دامنه/IP دوم در دسترس است)
+                      </label>
+                      <input
+                        dir="ltr"
+                        value={epOfflineSubURL}
+                        onChange={(e) => setEpOfflineSubURL(e.target.value)}
+                        placeholder="https://backup-sub.example.com"
+                        className="w-full h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 text-[11px] text-left font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                        کانفیگ‌های پشتیبان دستی / الگو (اختیاری — هر خط یک لینک vless/vmess/trojan)
+                      </label>
+                      <textarea
+                        dir="ltr"
+                        rows={3}
+                        value={epOfflineFallbackLinks}
+                        onChange={(e) => setEpOfflineFallbackLinks(e.target.value)}
+                        placeholder="vless://... (در پنل 3x-ui به‌صورت خودکار با UUID هر کاربر شخصی‌سازی می‌شود)"
+                        className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 p-2 text-[10.5px] text-left font-mono focus:border-indigo-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             <button
               type="submit"

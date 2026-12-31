@@ -13,7 +13,14 @@ export interface Panel {
   uptime_pct: number;
   cached_inbounds?: InboundInfo[];
   cached_configs?: CachedConfig[];
-  panel_options?: { hidden_configs?: string[]; [k: string]: unknown };
+  panel_options?: {
+    hidden_configs?: string[];
+    supplier_code?: string;
+    keep_configs_when_offline?: boolean;
+    offline_sub_base_url?: string;
+    offline_fallback_links?: string[];
+    [k: string]: unknown;
+  };
   is_active: boolean;
   last_health_check?: string;
   last_error?: string;
@@ -502,6 +509,18 @@ export const api = {
     req<{ ok: boolean; hidden_configs: string[]; latency_ms: number }>('/api/panels/' + id + '/hidden-configs', {
       method: 'PUT',
       body: JSON.stringify({ hidden_configs }),
+    }),
+  updatePanelOfflineFallback: (
+    id: string,
+    payload: {
+      keep_configs_when_offline: boolean;
+      offline_sub_base_url?: string;
+      offline_fallback_links?: string[];
+    },
+  ) =>
+    req<{ ok: boolean; keep_configs_when_offline: boolean }>('/api/panels/' + id + '/offline-fallback', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
     }),
   resellerStats: () => req<ResellerStats>('/api/reseller/stats'),
   listResellerTopups: () => req<TopupRequest[]>('/api/reseller/topups').then((d) => d || []),

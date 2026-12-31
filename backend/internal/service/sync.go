@@ -283,6 +283,9 @@ func (s *SyncService) createOnSinglePanel(ctx context.Context, user models.SubUs
 	acc.RemoteUserID = res.RemoteUserID
 	acc.InboundID = res.InboundID
 	acc.RemoteSubURL = res.SubURL
+	if len(res.Links) > 0 {
+		acc.CachedLinks = res.Links
+	}
 	acc.SyncStatus = "synced"
 	acc.SyncError = ""
 	acc.LastSyncedAt = &now
@@ -313,13 +316,20 @@ func (s *SyncService) refreshPanelConfigsIfEmpty(panelID string) {
 }
 
 func (s *SyncService) upsertPanelAccount(ctx context.Context, acc *models.UserPanelAccount) {
+	cachedJSON := []byte("[]")
+	if len(acc.CachedLinks) > 0 {
+		if b, err := json.Marshal(acc.CachedLinks); err == nil {
+			cachedJSON = b
+		}
+	}
 	_ = s.pool.QueryRow(ctx, `
-		INSERT INTO user_panel_accounts (sub_user_id, panel_id, remote_user_id, inbound_id, remote_sub_url, last_synced_used_bytes, is_active, sync_status, sync_error, last_synced_at)
-		VALUES ($1, $2, $3, $4, $5, $6, TRUE, $7, $8, $9)
+		INSERT INTO user_panel_accounts (sub_user_id, panel_id, remote_user_id, inbound_id, remote_sub_url, cached_links, last_synced_used_bytes, is_active, sync_status, sync_error, last_synced_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, TRUE, $8, $9, $10)
 		ON CONFLICT (sub_user_id, panel_id) DO UPDATE SET
 			remote_user_id = EXCLUDED.remote_user_id,
 			inbound_id = EXCLUDED.inbound_id,
 			remote_sub_url = EXCLUDED.remote_sub_url,
+			cached_links = CASE WHEN jsonb_array_length(EXCLUDED.cached_links) > 0 THEN EXCLUDED.cached_links ELSE user_panel_accounts.cached_links END,
 			last_synced_used_bytes = 0,
 			is_active = TRUE,
 			sync_status = EXCLUDED.sync_status,
@@ -327,7 +337,7 @@ func (s *SyncService) upsertPanelAccount(ctx context.Context, acc *models.UserPa
 			last_synced_at = EXCLUDED.last_synced_at,
 			updated_at = NOW()
 		RETURNING id
-	`, acc.SubUserID, acc.PanelID, acc.RemoteUserID, acc.InboundID, acc.RemoteSubURL,
+	`, acc.SubUserID, acc.PanelID, acc.RemoteUserID, acc.InboundID, acc.RemoteSubURL, cachedJSON,
 		acc.LastSyncedUsedBytes, acc.SyncStatus, acc.SyncError, acc.LastSyncedAt).Scan(&acc.ID)
 }
 
@@ -1412,15 +1422,72 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 	var rawItems []PanelLinkItem
 	hadPanelError := false
 
+	type panelSubCfg struct {
+		supplierCode           string
+		keepConfigsWhenOffline bool
+		offlineSubBaseURL      string
+		offlineFallbackLinks   []string
+		cachedRawLinks         []string
+	}
 	panelCodes := make(map[string]string)
-	if pcRows, pcErr := s.pool.Query(ctx, `SELECT id::text, COALESCE(panel_options->>'supplier_code', '') FROM panels WHERE is_active = TRUE`); pcErr == nil {
+	panelCfgs := make(map[string]panelSubCfg)
+	if pcRows, pcErr := s.pool.Query(ctx, `
+		SELECT id::text, COALESCE(panel_options, '{}'::jsonb), COALESCE(cached_raw_links, '[]'::jsonb)
+		FROM panels WHERE is_active = TRUE
+	`); pcErr == nil {
 		for pcRows.Next() {
-			var pid, code string
-			if pcRows.Scan(&pid, &code) == nil && strings.TrimSpace(code) != "" {
-				panelCodes[pid] = strings.TrimSpace(code)
+			var pid string
+			var optsRaw, rawLinksJSON json.RawMessage
+			if pcRows.Scan(&pid, &optsRaw, &rawLinksJSON) == nil {
+				var opts struct {
+					SupplierCode           string   `json:"supplier_code"`
+					KeepConfigsWhenOffline bool     `json:"keep_configs_when_offline"`
+					OfflineSubBaseURL      string   `json:"offline_sub_base_url"`
+					OfflineFallbackLinks   []string `json:"offline_fallback_links"`
+				}
+				_ = json.Unmarshal(optsRaw, &opts)
+				var rawCached []string
+				if len(rawLinksJSON) > 0 {
+					_ = json.Unmarshal(rawLinksJSON, &rawCached)
+				}
+				code := strings.TrimSpace(opts.SupplierCode)
+				if code != "" {
+					panelCodes[pid] = code
+				}
+				panelCfgs[pid] = panelSubCfg{
+					supplierCode:           code,
+					keepConfigsWhenOffline: opts.KeepConfigsWhenOffline,
+					offlineSubBaseURL:      strings.TrimSpace(opts.OfflineSubBaseURL),
+					offlineFallbackLinks:   opts.OfflineFallbackLinks,
+					cachedRawLinks:         rawCached,
+				}
 			}
 		}
 		pcRows.Close()
+	}
+
+	saveCachedLinksAsync := func(accountID, panelID string, links []string, prev []string, hasPanelRaw bool) {
+		if len(links) == 0 {
+			return
+		}
+		if !stringSlicesEqual(prev, links) && accountID != "" {
+			if b, err := json.Marshal(links); err == nil {
+				go func(accID string, data []byte) {
+					c, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+					defer cancel()
+					_, _ = s.pool.Exec(c, `UPDATE user_panel_accounts SET cached_links = $1 WHERE id = $2`, data, accID)
+				}(accountID, b)
+			}
+		}
+		if !hasPanelRaw && panelID != "" {
+			if b, err := json.Marshal(links); err == nil {
+				go func(pID string, data []byte) {
+					c, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+					defer cancel()
+					_, _ = s.pool.Exec(c, `UPDATE panels SET cached_raw_links = $1 WHERE id = $2 AND jsonb_array_length(COALESCE(cached_raw_links, '[]'::jsonb)) = 0`, data, pID)
+				}(panelID, b)
+			}
+		}
 	}
 
 	var wg sync.WaitGroup
@@ -1496,6 +1563,14 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 						if targetAcc.RemoteUserID == "" {
 							mu.Lock()
 							hadPanelError = true
+							pcfg := panelCfgs[panelID]
+							if pcfg.keepConfigsWhenOffline && len(pcfg.offlineFallbackLinks) > 0 {
+								for _, rawL := range pcfg.offlineFallbackLinks {
+									if pl := personalizeOfflineLink(rawL, "", "", user.Username); pl != "" {
+										rawItems = append(rawItems, PanelLinkItem{PanelID: panelID, PanelCode: panelCodes[panelID], RawLink: pl})
+									}
+								}
+							}
 							mu.Unlock()
 							return
 						}
@@ -1507,6 +1582,7 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 							return
 						}
 						if links, lerr := prov.GetSubscriptionConfigs(pCtx, targetAcc.RemoteSubURL, targetAcc.RemoteUserID); lerr == nil && len(links) > 0 {
+							saveCachedLinksAsync(targetAcc.ID, panelID, links, targetAcc.CachedLinks, len(panelCfgs[panelID].cachedRawLinks) > 0)
 							mu.Lock()
 							for _, l := range links {
 								rawItems = append(rawItems, PanelLinkItem{PanelID: panelID, PanelCode: panelCodes[panelID], RawLink: l})
@@ -1515,6 +1591,21 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 						} else if lerr != nil {
 							mu.Lock()
 							hadPanelError = true
+							pcfg := panelCfgs[panelID]
+							if pcfg.keepConfigsWhenOffline {
+								fallback := targetAcc.CachedLinks
+								if len(fallback) == 0 {
+									fallback = pcfg.offlineFallbackLinks
+								}
+								if len(fallback) == 0 {
+									fallback = pcfg.cachedRawLinks
+								}
+								for _, rawL := range fallback {
+									if pl := personalizeOfflineLink(rawL, targetAcc.PanelType, targetAcc.RemoteUserID, user.Username); pl != "" {
+										rawItems = append(rawItems, PanelLinkItem{PanelID: panelID, PanelCode: panelCodes[panelID], RawLink: pl})
+									}
+								}
+							}
 							mu.Unlock()
 						}
 					}(pid, a, has)
@@ -1538,27 +1629,77 @@ func (s *SyncService) BuildUnifiedSubscription(ctx context.Context, subToken str
 			defer wg.Done()
 			pCtx, cancel := context.WithTimeout(ctx, 6*time.Second)
 			defer cancel()
+			pcfg := panelCfgs[a.PanelID]
 			prov, _, err := s.LoadProvider(pCtx, a.PanelID)
-			if err != nil {
+			var links []string
+			if err == nil {
+				links, err = prov.GetSubscriptionConfigs(pCtx, a.RemoteSubURL, a.RemoteUserID)
+			}
+			if err == nil && len(links) > 0 {
+				saveCachedLinksAsync(a.ID, a.PanelID, links, a.CachedLinks, len(pcfg.cachedRawLinks) > 0)
+				mu.Lock()
+				for _, l := range links {
+					rawItems = append(rawItems, PanelLinkItem{PanelID: a.PanelID, PanelCode: panelCodes[a.PanelID], RawLink: l})
+				}
+				mu.Unlock()
 				return
 			}
-			links, err := prov.GetSubscriptionConfigs(pCtx, a.RemoteSubURL, a.RemoteUserID)
+
 			if err != nil {
 				log.Printf("[sub] panel %s (%s) GetSubscriptionConfigs error: %v", a.PanelName, a.PanelType, err)
 				mu.Lock()
 				hadPanelError = true
 				mu.Unlock()
-				return
-			}
-			if len(links) == 0 {
+			} else {
 				log.Printf("[sub] panel %s (%s) returned 0 links for %s", a.PanelName, a.PanelType, a.RemoteUserID)
+			}
+
+			if !pcfg.keepConfigsWhenOffline {
 				return
 			}
-			mu.Lock()
-			for _, l := range links {
-				rawItems = append(rawItems, PanelLinkItem{PanelID: a.PanelID, PanelCode: panelCodes[a.PanelID], RawLink: l})
+
+			// Fallback 1: Alternate subscription base URL if configured for this panel
+			if pcfg.offlineSubBaseURL != "" && a.RemoteSubURL != "" && prov != nil {
+				if altURL := replaceSubBaseURL(a.RemoteSubURL, pcfg.offlineSubBaseURL); altURL != "" {
+					altCtx, altCancel := context.WithTimeout(ctx, 5*time.Second)
+					altLinks, altErr := prov.GetSubscriptionConfigs(altCtx, altURL, a.RemoteUserID)
+					altCancel()
+					if altErr == nil && len(altLinks) > 0 {
+						saveCachedLinksAsync(a.ID, a.PanelID, altLinks, a.CachedLinks, len(pcfg.cachedRawLinks) > 0)
+						mu.Lock()
+						for _, l := range altLinks {
+							rawItems = append(rawItems, PanelLinkItem{PanelID: a.PanelID, PanelCode: panelCodes[a.PanelID], RawLink: l})
+						}
+						mu.Unlock()
+						return
+					}
+				}
 			}
-			mu.Unlock()
+
+			// Fallback 2: Persistent per-user cached links from last successful fetch
+			if len(a.CachedLinks) > 0 {
+				mu.Lock()
+				for _, l := range a.CachedLinks {
+					rawItems = append(rawItems, PanelLinkItem{PanelID: a.PanelID, PanelCode: panelCodes[a.PanelID], RawLink: l})
+				}
+				mu.Unlock()
+				return
+			}
+
+			// Fallback 3: Manual offline template links or panel's last probed raw links (auto-personalized for 3x-ui UUID)
+			tmplLinks := pcfg.offlineFallbackLinks
+			if len(tmplLinks) == 0 {
+				tmplLinks = pcfg.cachedRawLinks
+			}
+			if len(tmplLinks) > 0 {
+				mu.Lock()
+				for _, rawL := range tmplLinks {
+					if pl := personalizeOfflineLink(rawL, a.PanelType, a.RemoteUserID, user.Username); pl != "" {
+						rawItems = append(rawItems, PanelLinkItem{PanelID: a.PanelID, PanelCode: panelCodes[a.PanelID], RawLink: pl})
+					}
+				}
+				mu.Unlock()
+			}
 		}(acc)
 	}
 	wg.Wait()
@@ -1877,6 +2018,9 @@ func (s *SyncService) ProbePanelConfigs(ctx context.Context, prov panels.PanelPr
 	if len(links) == 0 {
 		return nil, 0
 	}
+	if rawB, err := json.Marshal(links); err == nil {
+		_, _ = s.pool.Exec(ctx, `UPDATE panels SET cached_raw_links = $1 WHERE id = $2`, rawB, panelID)
+	}
 	configs, avgLatency := ParseAndPingConfigs(ctx, links)
 
 	// Exclude superadmin-hidden info/timeout configs from panel average latency
@@ -2055,7 +2199,7 @@ func (s *SyncService) ListSubUsers(ctx context.Context, resellerID string) ([]mo
 func (s *SyncService) GetUserPanelAccounts(ctx context.Context, subUserID string) ([]models.UserPanelAccount, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT upa.id, upa.sub_user_id, upa.panel_id, p.name, p.panel_type,
-		       upa.remote_user_id, upa.inbound_id, upa.remote_sub_url,
+		       upa.remote_user_id, upa.inbound_id, upa.remote_sub_url, COALESCE(upa.cached_links, '[]'::jsonb),
 		       upa.last_synced_used_bytes, upa.archived_used_bytes, upa.is_active, upa.sync_status, upa.sync_error, upa.last_synced_at
 		FROM user_panel_accounts upa
 		JOIN panels p ON p.id = upa.panel_id
@@ -2069,12 +2213,16 @@ func (s *SyncService) GetUserPanelAccounts(ctx context.Context, subUserID string
 	var out []models.UserPanelAccount
 	for rows.Next() {
 		var a models.UserPanelAccount
+		var cachedRaw json.RawMessage
 		if err := rows.Scan(
 			&a.ID, &a.SubUserID, &a.PanelID, &a.PanelName, &a.PanelType,
-			&a.RemoteUserID, &a.InboundID, &a.RemoteSubURL,
+			&a.RemoteUserID, &a.InboundID, &a.RemoteSubURL, &cachedRaw,
 			&a.LastSyncedUsedBytes, &a.ArchivedUsedBytes, &a.IsActive, &a.SyncStatus, &a.SyncError, &a.LastSyncedAt,
 		); err != nil {
 			return nil, err
+		}
+		if len(cachedRaw) > 0 {
+			_ = json.Unmarshal(cachedRaw, &a.CachedLinks)
 		}
 		out = append(out, a)
 	}

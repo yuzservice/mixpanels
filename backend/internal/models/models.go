@@ -121,6 +121,7 @@ type UserPanelAccount struct {
 	RemoteUserID        string     `json:"remote_user_id"`
 	InboundID           int        `json:"inbound_id"`
 	RemoteSubURL        string     `json:"remote_sub_url"`
+	CachedLinks         []string   `json:"cached_links,omitempty"`
 	LastSyncedUsedBytes int64      `json:"last_synced_used_bytes"`
 	ArchivedUsedBytes   int64      `json:"archived_used_bytes"`
 	IsActive            bool       `json:"is_active"`
