@@ -11,7 +11,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 COPY . .
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    go mod tidy && CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /mixpanels-server ./cmd/server
+    (GOPROXY=off CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /mixpanels-server ./cmd/server || (go mod tidy && CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /mixpanels-server ./cmd/server))
 
 FROM alpine:3.21
 WORKDIR /app
