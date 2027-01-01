@@ -358,102 +358,24 @@ export default function ResellerServersView({ panels, panelGroups, onNotify, onR
 
   return (
     <div className="space-y-3 pb-24 lg:pb-6">
-      {/* 1. Crystal-Clear Group Tabs Card */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-3 space-y-2.5 shadow-2xs">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-extrabold text-slate-500 dark:text-slate-400">گروه‌های ساب شما:</span>
-          <button
-            type="button"
-            onClick={() => {
-              setTargetGroupId('new');
-              setGroupNameDraft('');
-              setSelectedKeys(new Set());
-            }}
-            className="inline-flex items-center gap-1 rounded-lg bg-[#0B1B36] hover:bg-[#132D58] px-2.5 py-1 text-[10.5px] font-bold text-white transition active:scale-95 shrink-0"
-          >
-            <Plus className="h-3 w-3" />
-            <span>ساخت گروه جدید</span>
-          </button>
-        </div>
-
-        {/* Horizontal Group Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-          {panelGroups.map((pg) => {
-            const active = targetGroupId === pg.id;
-            const count = active ? selectedKeys.size : groupServerCounts.get(pg.id) || 0;
-            return (
-              <button
-                key={pg.id}
-                type="button"
-                onClick={() => setTargetGroupId(pg.id)}
-                className={`shrink-0 rounded-xl px-3 py-1.5 text-[11px] font-bold flex items-center gap-1.5 transition border ${
-                  active
-                    ? 'bg-[#0B1B36] border-[#0B1B36] text-white shadow-2xs'
-                    : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-slate-300'
-                }`}
-              >
-                <span>
-                  {pg.is_recommended ? '★ ' : ''}
-                  {pg.name}
-                </span>
-                <span
-                  className={`text-[10px] px-1.5 rounded-full tabular-nums ${
-                    active ? 'bg-white/20 text-white' : 'bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
-                  }`}
-                >
-                  {toFaDigits(count)}
-                </span>
-              </button>
-            );
-          })}
-
-          {targetGroupId === 'new' && (
-            <div className="shrink-0 rounded-xl px-3 py-1.5 text-[11px] font-bold bg-emerald-600 text-white flex items-center gap-1.5">
-              <span>گروه جدید</span>
-              <span className="text-[10px] bg-white/20 px-1.5 rounded-full tabular-nums">
-                {toFaDigits(selectedKeys.size)}
+      {/* 1. Active Managed Recommended Group Card (Reseller group creation disabled) */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-3.5 space-y-2 shadow-2xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B1B36] px-3 py-1.5 text-[11px] font-extrabold text-white">
+              <span>★ {panelGroups.find((g) => g.is_recommended)?.name || panelGroups[0]?.name || 'گروه پیشنهادی MixPanels'}</span>
+              <span className="bg-white/20 px-1.5 rounded-full text-[10px] tabular-nums">
+                {toFaDigits(panelGroups[0] ? groupServerCounts.get(panelGroups[0].id) || 0 : allServers.length)}
               </span>
-            </div>
-          )}
+            </span>
+            <span className="rounded-lg bg-emerald-50 dark:bg-emerald-500/15 px-2 py-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+              بروزرسانی خودکار هر ۵ دقیقه
+            </span>
+          </div>
         </div>
-
-        {/* Contextual Active Group Edit Bar */}
-        {!isReadOnlyRecommended ? (
-          <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-            <input
-              type="text"
-              value={groupNameDraft}
-              onChange={(e) => setGroupNameDraft(e.target.value)}
-              placeholder={targetGroupId === 'new' ? 'نام گروه جدید را وارد کنید...' : 'نام گروه'}
-              className="flex-1 h-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 text-xs font-bold text-slate-800 dark:text-white focus:border-[#0B1B36] focus:bg-white dark:focus:bg-slate-900 focus:outline-none"
-            />
-            {activeTargetGroup && (
-              <button
-                type="button"
-                onClick={handleDeleteGroup}
-                title="حذف این گروه"
-                className="h-8 w-8 rounded-lg border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 hover:bg-rose-100 transition"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="pt-1.5 border-t border-slate-100 dark:border-slate-800 text-[10.5px] font-bold text-amber-700 dark:text-amber-400 flex items-center justify-between gap-2">
-            <span>گروه پیش‌فرض مدیریت (فقط خواندنی)</span>
-            <button
-              type="button"
-              onClick={() => {
-                setTargetGroupId('new');
-                setGroupNameDraft('');
-                setSelectedKeys(new Set());
-              }}
-              className="text-[#0B1B36] dark:text-white underline"
-            >
-              ساخت گروه شخصی
-            </button>
-          </div>
-        )}
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          ساخت گروه شخصی فعلاً غیرفعال است؛ تمام اشتراک‌ها به‌صورت خودکار روی گروه پیشنهادی مدیریت (سرورهای دارای پینگ سالم) ساخته و همگام‌سازی می‌شوند.
+        </p>
       </div>
 
       {/* 2. Compact Search + Selected Toggle + Country Pills + Sort */}
@@ -573,15 +495,8 @@ export default function ResellerServersView({ panels, panelGroups, onNotify, onR
               return (
                 <div
                   key={srv.key}
-                  onClick={() => {
-                    if (isReadOnlyRecommended) {
-                      onNotify('warn', 'پکیج پیشنهادی مدیریت قابل ویرایش مستقیم نیست؛ روی «ساخت گروه شخصی» بزنید.');
-                      return;
-                    }
-                    toggleServer(srv.key);
-                  }}
-                  className={`px-3 py-2 flex items-center justify-between gap-2 cursor-pointer transition select-none ${
-                    isChecked
+                  className={`px-3 py-2 flex items-center justify-between gap-2 transition select-none ${
+                    isSaved
                       ? 'bg-[#0B1B36]/[0.035] dark:bg-indigo-950/30'
                       : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40'
                   }`}
@@ -636,48 +551,6 @@ export default function ResellerServersView({ panels, panelGroups, onNotify, onR
           </div>
         )}
       </div>
-
-      {/* Desktop Save Button */}
-      {!isReadOnlyRecommended && (
-        <div className="hidden lg:flex justify-end pt-1">
-          <button
-            type="button"
-            disabled={saving}
-            onClick={handleSave}
-            className="h-10 px-6 rounded-xl bg-[#0B1B36] hover:bg-[#132D58] text-white text-xs font-extrabold shadow-sm flex items-center justify-center gap-2 disabled:opacity-50 transition active:scale-[0.99]"
-          >
-            <Check className="h-4 w-4" />
-            <span>
-              {saving
-                ? 'در حال ذخیره...'
-                : targetGroupId === 'new'
-                  ? `ساخت «${groupNameDraft.trim() || 'گروه جدید'}» با ${toFaDigits(selectedKeys.size)} سرور`
-                  : `ذخیره ${toFaDigits(selectedKeys.size)} سرور در «${groupNameDraft.trim() || 'گروه'}»`}
-            </span>
-          </button>
-        </div>
-      )}
-
-      {/* Mobile Sticky Save Bar */}
-      {!isReadOnlyRecommended && (
-        <div className="lg:hidden fixed bottom-[66px] inset-x-3 z-30">
-          <button
-            type="button"
-            disabled={saving}
-            onClick={handleSave}
-            className="w-full h-10.5 py-2.5 rounded-2xl bg-[#0B1B36] hover:bg-[#132D58] text-white text-xs font-extrabold shadow-lg shadow-[#0B1B36]/20 flex items-center justify-center gap-2 disabled:opacity-50 transition active:scale-[0.99]"
-          >
-            <Check className="h-4 w-4" />
-            <span>
-              {saving
-                ? 'در حال ذخیره...'
-                : targetGroupId === 'new'
-                  ? `ساخت «${groupNameDraft.trim() || 'گروه جدید'}» (${toFaDigits(selectedKeys.size)} سرور)`
-                  : `ذخیره ${toFaDigits(selectedKeys.size)} سرور در «${groupNameDraft.trim() || 'گروه'}»`}
-            </span>
-          </button>
-        </div>
-      )}
     </div>
   );
 }

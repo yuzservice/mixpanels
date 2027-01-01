@@ -866,6 +866,10 @@ func (h *Handler) ListPanelGroups(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) CreatePanelGroup(w http.ResponseWriter, r *http.Request) {
 	claims := auth.ClaimsFromContext(r.Context())
+	if claims == nil || claims.Role != "superadmin" {
+		writeError(w, http.StatusForbidden, "ساخت گروه جدید فعلاً فقط توسط مدیریت انجام می‌شود")
+		return
+	}
 	var req struct {
 		Name          string              `json:"name"`
 		Color         string              `json:"color"`
@@ -910,6 +914,10 @@ func (h *Handler) CreatePanelGroup(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) UpdatePanelGroup(w http.ResponseWriter, r *http.Request) {
 	claims := auth.ClaimsFromContext(r.Context())
+	if claims == nil || claims.Role != "superadmin" {
+		writeError(w, http.StatusForbidden, "ویرایش گروه فعلاً فقط توسط مدیریت انجام می‌شود")
+		return
+	}
 	id := chi.URLParam(r, "id")
 	var req struct {
 		Name          string              `json:"name"`
@@ -1059,6 +1067,10 @@ func (h *Handler) SyncPanelGroup(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) DeletePanelGroup(w http.ResponseWriter, r *http.Request) {
 	claims := auth.ClaimsFromContext(r.Context())
+	if claims == nil || claims.Role != "superadmin" {
+		writeError(w, http.StatusForbidden, "حذف گروه فعلاً فقط توسط مدیریت انجام می‌شود")
+		return
+	}
 	id := chi.URLParam(r, "id")
 	if claims != nil && claims.Role != "superadmin" {
 		_, _ = h.pool.Exec(r.Context(), `DELETE FROM panel_groups WHERE id = $1 AND owner_id = $2`, id, claims.AccountID)

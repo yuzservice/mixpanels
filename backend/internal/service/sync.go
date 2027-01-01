@@ -2159,6 +2159,122 @@ func (s *SyncService) EvaluatePanelQuality(ctx context.Context) {
 			go s.ProcessPanelSyncQueue(context.Background())
 		}
 	}
+
+	s.AutoCurateRecommendedGroups(ctx)
+}
+
+// AutoCurateRecommendedGroups updates all SuperAdmin recommended groups (is_recommended = TRUE)
+// using the latest 5-minute config ping results, keeping only reachable configs (latency_ms > 0)
+// and panels with keep_configs_when_offline=true, without overwriting SuperAdmin custom remarks.
+func (s *SyncService) AutoCurateRecommendedGroups(ctx context.Context) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT id::text, COALESCE(quality_status, 'healthy'), COALESCE(cached_configs, '[]'::jsonb), COALESCE(panel_options, '{}'::jsonb)
+		FROM panels
+		WHERE is_active = TRUE
+		ORDER BY id::text ASC
+	`)
+	if err != nil {
+		return
+	}
+	defer rows.Close()
+
+	var healthyPanelIDs []string
+	cfgFilters := make(map[string][]string)
+
+	for rows.Next() {
+		var pid, qStatus string
+		var cfgRaw, optsRaw json.RawMessage
+		if rows.Scan(&pid, &qStatus, &cfgRaw, &optsRaw) != nil {
+			continue
+		}
+		var opts struct {
+			HiddenConfigs          []string `json:"hidden_configs"`
+			KeepConfigsWhenOffline bool     `json:"keep_configs_when_offline"`
+		}
+		_ = json.Unmarshal(optsRaw, &opts)
+		isHidden := BuildHiddenConfigMatcher(opts.HiddenConfigs)
+
+		var cfgs []CachedConfig
+		_ = json.Unmarshal(cfgRaw, &cfgs)
+
+		var goodRemarks []string
+		var allVisible []string
+		seenGood := make(map[string]bool)
+		seenVis := make(map[string]bool)
+
+		for _, c := range cfgs {
+			rem := strings.TrimSpace(c.Remark)
+			if rem == "" || isHidden(rem) {
+				continue
+			}
+			if !seenVis[rem] {
+				seenVis[rem] = true
+				allVisible = append(allVisible, rem)
+			}
+			if c.LatencyMS > 0 && !seenGood[rem] {
+				seenGood[rem] = true
+				goodRemarks = append(goodRemarks, rem)
+			}
+		}
+
+		if len(goodRemarks) > 0 {
+			healthyPanelIDs = append(healthyPanelIDs, pid)
+			cfgFilters[pid] = goodRemarks
+		} else if opts.KeepConfigsWhenOffline && len(allVisible) > 0 {
+			healthyPanelIDs = append(healthyPanelIDs, pid)
+			cfgFilters[pid] = allVisible
+		}
+	}
+
+	// Safety guard: never wipe the recommended group if all panels fail simultaneously
+	if len(healthyPanelIDs) == 0 {
+		return
+	}
+
+	newCFBytes, _ := json.Marshal(cfgFilters)
+	newCFStr := string(newCFBytes)
+
+	grpRows, err := s.pool.Query(ctx, `
+		SELECT pg.id::text, COALESCE(pg.config_filters::text, '{}'),
+		       COALESCE(array_agg(pgm.panel_id::text ORDER BY pgm.panel_id) FILTER (WHERE pgm.panel_id IS NOT NULL), '{}')
+		FROM panel_groups pg
+		LEFT JOIN panel_group_members pgm ON pgm.group_id = pg.id
+		WHERE pg.is_recommended = TRUE
+		GROUP BY pg.id
+	`)
+	if err != nil {
+		return
+	}
+	type grpInfo struct {
+		id      string
+		oldCF   string
+		oldPIDs []string
+	}
+	var recGroups []grpInfo
+	for grpRows.Next() {
+		var g grpInfo
+		if grpRows.Scan(&g.id, &g.oldCF, &g.oldPIDs) == nil {
+			recGroups = append(recGroups, g)
+		}
+	}
+	grpRows.Close()
+
+	anyChanged := false
+	for _, g := range recGroups {
+		if stringSlicesEqual(g.oldPIDs, healthyPanelIDs) && g.oldCF == newCFStr {
+			continue
+		}
+		_, _ = s.pool.Exec(ctx, `DELETE FROM panel_group_members WHERE group_id = $1`, g.id)
+		for _, pid := range healthyPanelIDs {
+			_, _ = s.pool.Exec(ctx, `INSERT INTO panel_group_members (group_id, panel_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, g.id, pid)
+		}
+		_, _ = s.pool.Exec(ctx, `UPDATE panel_groups SET config_filters = $1 WHERE id = $2`, newCFBytes, g.id)
+		anyChanged = true
+		log.Printf("[auto-curate] updated recommended group %s: %d healthy panels", g.id, len(healthyPanelIDs))
+	}
+	if anyChanged {
+		s.InvalidateAllSubCache(ctx)
+	}
 }
 
 func (s *SyncService) ListSubUsers(ctx context.Context, resellerID string) ([]models.SubUser, error) {
