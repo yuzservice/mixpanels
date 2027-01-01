@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"strings"
 	"sync"
+	"time"
 )
 
 type NodexAdapter struct {
@@ -234,10 +235,7 @@ func (n *NodexAdapter) CreateUser(ctx context.Context, req CreateUserRequest) (*
 	_, _ = rand.Read(rnd[:])
 	accessKey := hex.EncodeToString(rnd[:])
 
-	var limitExpire int64
-	if req.ExpireAt != nil {
-		limitExpire = req.ExpireAt.Unix()
-	}
+	limitExpire := nodexClampExpire(req.ExpireAt)
 
 	uname := strings.ToLower(strings.TrimSpace(req.Username))
 	payload := map[string]any{
@@ -278,11 +276,20 @@ func (n *NodexAdapter) CreateUser(ctx context.Context, req CreateUserRequest) (*
 	return created.toResult(n.baseURL, services[0]), nil
 }
 
-func (n *NodexAdapter) UpdateUser(ctx context.Context, req UpdateUserRequest) (*PanelUserResult, error) {
-	var limitExpire int64
-	if req.ExpireAt != nil {
-		limitExpire = req.ExpireAt.Unix()
+func nodexClampExpire(expireAt *time.Time) int64 {
+	if expireAt == nil {
+		return 0
 	}
+	maxExpire := time.Now().Add(364 * 24 * time.Hour).Unix()
+	ts := expireAt.Unix()
+	if ts > maxExpire {
+		return maxExpire
+	}
+	return ts
+}
+
+func (n *NodexAdapter) UpdateUser(ctx context.Context, req UpdateUserRequest) (*PanelUserResult, error) {
+	limitExpire := nodexClampExpire(req.ExpireAt)
 	payload := map[string]any{
 		"usernames":    []string{req.RemoteUserID},
 		"limit_usage":  req.DataLimitBytes,
