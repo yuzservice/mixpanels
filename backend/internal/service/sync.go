@@ -2053,9 +2053,6 @@ func (s *SyncService) ProbePanelConfigs(ctx context.Context, prov panels.PanelPr
 }
 
 func (s *SyncService) EvaluatePanelQuality(ctx context.Context) {
-	// Immediately curate using existing DB probe data on startup before waiting for all panels
-	s.AutoCurateRecommendedGroups(ctx)
-
 	rows, err := s.pool.Query(ctx, `SELECT id, name, quality_score, uptime_pct, COALESCE(quality_status, 'healthy') FROM panels WHERE is_active = TRUE`)
 	if err != nil {
 		return
@@ -2149,7 +2146,6 @@ func (s *SyncService) EvaluatePanelQuality(ctx context.Context) {
 				UPDATE panels SET cached_configs = $1, latency_ms = $2, updated_at = NOW() WHERE id = $3
 			`, cfgJSON, tcpLatency, it.id)
 		}
-		s.AutoCurateRecommendedGroups(ctx)
 
 		if status == "down" {
 			go s.SendAdminTelegramAlert(
@@ -2168,8 +2164,6 @@ func (s *SyncService) EvaluatePanelQuality(ctx context.Context) {
 			go s.ProcessPanelSyncQueue(context.Background())
 		}
 	}
-
-	s.AutoCurateRecommendedGroups(ctx)
 }
 
 // AutoCurateRecommendedGroups updates all SuperAdmin recommended groups (is_recommended = TRUE)
