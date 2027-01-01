@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronDown, Layers, Plus, Server, Sparkles, Trash2, X } from 'lucide-react';
+import { Check, ChevronDown, Layers, Plus, RefreshCw, Server, Sparkles, Trash2, X } from 'lucide-react';
 import { api, Panel, PanelGroup, WalletAccount } from '../api/client';
 import { SectionHeaderWithTutorial } from './SectionTutorialModal';
 import PanelConfigPicker from './PanelConfigPicker';
@@ -99,6 +99,7 @@ function AdminSupplierMarketplace({ me, panels, panelGroups, onNotify, onRefresh
 
   // Edit Group Bottom Sheet state
   const [editingGroup, setEditingGroup] = useState<PanelGroup | null>(null);
+  const [syncingGroupId, setSyncingGroupId] = useState<string | null>(null);
   const [editGroupName, setEditGroupName] = useState('');
   const [editGroupPanelIds, setEditGroupPanelIds] = useState<string[]>([]);
   const [editGroupConfigFilters, setEditGroupConfigFilters] = useState<Record<string, string[]>>({});
@@ -574,7 +575,7 @@ function AdminSupplierMarketplace({ me, panels, panelGroups, onNotify, onRefresh
                     </div>
 
                     {canManageGroup ? (
-                      <div className="flex items-center gap-2 border-t border-slate-800 pt-2.5">
+                      <div className="flex flex-wrap items-center gap-2 border-t border-slate-800 pt-2.5">
                         <button
                           type="button"
                           onClick={() => openEditGroup(pg)}
@@ -582,6 +583,27 @@ function AdminSupplierMarketplace({ me, panels, panelGroups, onNotify, onRefresh
                         >
                           ویرایش گروه
                         </button>
+                        {me.role === 'superadmin' && (
+                          <button
+                            type="button"
+                            disabled={syncingGroupId === pg.id}
+                            onClick={() => {
+                              setSyncingGroupId(pg.id);
+                              api
+                                .syncPanelGroup(pg.id)
+                                .then(() => {
+                                  onNotify('ok', `همگام‌سازی کاربران گروه «${pg.name}» روی پنل‌های فعال انجام شد.`);
+                                  onRefresh();
+                                })
+                                .catch((err) => onNotify('err', err instanceof Error ? err.message : 'خطا در همگام‌سازی'))
+                                .finally(() => setSyncingGroupId(null));
+                            }}
+                            className="flex items-center gap-1 rounded-xl bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-400 hover:bg-emerald-500/25 disabled:opacity-50 transition"
+                          >
+                            <RefreshCw className={`h-3.5 w-3.5 ${syncingGroupId === pg.id ? 'animate-spin' : ''}`} />
+                            {syncingGroupId === pg.id ? 'در حال همگام‌سازی...' : 'همگام‌سازی کاربران'}
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() =>
