@@ -1061,9 +1061,11 @@ func (h *Handler) SyncPanelGroup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	syncCtx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
-	defer cancel()
-	h.syncSvc.SyncPanelGroupUsers(syncCtx, id, panelIDs, panelIDs, ownerID)
+	go func(groupID string, pIDs []string, oID string) {
+		syncCtx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
+		defer cancel()
+		h.syncSvc.SyncPanelGroupUsers(syncCtx, groupID, pIDs, pIDs, oID)
+	}(id, panelIDs, ownerID)
 	writeJSON(w, http.StatusOK, map[string]bool{"synced": true})
 }
 

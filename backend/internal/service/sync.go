@@ -1288,8 +1288,8 @@ func (s *SyncService) SyncPanelGroupUsers(ctx context.Context, panelGroupID stri
 
 	log.Printf("[group-sync] group=%s matchedUsers=%d newPanels=%d", panelGroupID, len(uidList), len(newPanelIDs))
 
-	// 2. Throttled remote sync (max 3 concurrent workers + 100ms pacing to prevent 429/DDoS)
-	sem := make(chan struct{}, 3)
+	// 2. Throttled remote sync (max 6 concurrent workers + 50ms pacing to prevent 429/DDoS)
+	sem := make(chan struct{}, 6)
 	var wg sync.WaitGroup
 	for _, uid := range uidList {
 		wg.Add(1)
@@ -1297,7 +1297,7 @@ func (s *SyncService) SyncPanelGroupUsers(ctx context.Context, panelGroupID stri
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() {
-				time.Sleep(100 * time.Millisecond)
+				time.Sleep(50 * time.Millisecond)
 				<-sem
 			}()
 
@@ -1332,6 +1332,7 @@ func (s *SyncService) SyncPanelGroupUsers(ctx context.Context, panelGroupID stri
 		}(uid)
 	}
 	wg.Wait()
+	log.Printf("[group-sync] completed group=%s users=%d panels=%d", panelGroupID, len(uidList), len(newPanelIDs))
 }
 
 func (s *SyncService) DisableUserEverywhere(ctx context.Context, userID, newStatus string) error {
