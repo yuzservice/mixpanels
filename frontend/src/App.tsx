@@ -3114,11 +3114,6 @@ export default function App() {
                       <h3 className="text-xs font-black text-slate-950 dark:text-white">ساخت اشتراک جدید</h3>
                     </div>
                     <div className="flex items-center gap-2">
-                      {wallet && (
-                        <span className="rounded-lg bg-slate-100 dark:bg-[#132D58]/50 border border-slate-200 dark:border-[#132D58] px-2 py-0.5 text-[10px] font-extrabold text-[#0B1B36] dark:text-white tabular-nums">
-                          {toFaDigits(Math.round(wallet.account.wallet_balance).toLocaleString('en-US'))} ت
-                        </span>
-                      )}
                       <button
                         type="button"
                         onClick={() => setShowCreateUserModal(false)}
@@ -3285,7 +3280,7 @@ export default function App() {
                     })()}
                     <button
                       type="submit"
-                      className="flex-1 h-10 rounded-xl bg-gradient-to-br from-[#0B1B36] to-[#132D58] hover:brightness-110 text-xs font-black text-white flex items-center justify-center shadow-md transition"
+                      className="flex-1 h-10 rounded-xl bg-[#0B1B36] hover:bg-[#132D58] text-xs font-black text-white flex items-center justify-center shadow-md transition"
                     >
                       ساخت و دریافت لینک ساب
                     </button>
