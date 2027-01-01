@@ -235,6 +235,7 @@ func (n *NodexAdapter) CreateUser(ctx context.Context, req CreateUserRequest) (*
 	_, _ = rand.Read(rnd[:])
 	accessKey := hex.EncodeToString(rnd[:])
 
+	limitUsage := nodexClampUsage(req.DataLimitBytes)
 	limitExpire := nodexClampExpire(req.ExpireAt)
 
 	uname := strings.ToLower(strings.TrimSpace(req.Username))
@@ -242,7 +243,7 @@ func (n *NodexAdapter) CreateUser(ctx context.Context, req CreateUserRequest) (*
 		"username":     uname,
 		"access_key":   accessKey,
 		"services":     services,
-		"limit_usage":  req.DataLimitBytes,
+		"limit_usage":  limitUsage,
 		"limit_expire": limitExpire,
 	}
 	if strings.TrimSpace(req.Note) != "" {
@@ -276,6 +277,14 @@ func (n *NodexAdapter) CreateUser(ctx context.Context, req CreateUserRequest) (*
 	return created.toResult(n.baseURL, services[0]), nil
 }
 
+func nodexClampUsage(limitBytes int64) int64 {
+	const minNodexUsage int64 = 10 * 1024 * 1024 * 1024
+	if limitBytes > 0 && limitBytes < minNodexUsage {
+		return minNodexUsage
+	}
+	return limitBytes
+}
+
 func nodexClampExpire(expireAt *time.Time) int64 {
 	if expireAt == nil {
 		return 0
@@ -289,10 +298,11 @@ func nodexClampExpire(expireAt *time.Time) int64 {
 }
 
 func (n *NodexAdapter) UpdateUser(ctx context.Context, req UpdateUserRequest) (*PanelUserResult, error) {
+	limitUsage := nodexClampUsage(req.DataLimitBytes)
 	limitExpire := nodexClampExpire(req.ExpireAt)
 	payload := map[string]any{
 		"usernames":    []string{req.RemoteUserID},
-		"limit_usage":  req.DataLimitBytes,
+		"limit_usage":  limitUsage,
 		"limit_expire": limitExpire,
 	}
 	if strings.TrimSpace(req.Note) != "" {
