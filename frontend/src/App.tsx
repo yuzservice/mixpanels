@@ -3093,106 +3093,65 @@ export default function App() {
             {showCreateUserModal && (
               <div
                 onClick={() => setShowCreateUserModal(false)}
-                className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4 backdrop-blur-sm"
+                className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 p-0 sm:p-4 backdrop-blur-[2px]"
               >
                 <form
                   onClick={(e) => e.stopPropagation()}
                   onSubmit={handleCreateUser}
-                  className="w-full max-w-lg space-y-3.5 rounded-t-[28px] sm:rounded-[26px] border border-slate-700 bg-slate-900 p-5 shadow-2xl max-h-[90vh] flex flex-col"
+                  className="w-full max-w-[430px] rounded-t-[26px] sm:rounded-[26px] border-t sm:border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B0F17] shadow-2xl max-h-[85vh] flex flex-col overflow-hidden"
                 >
-                  <div className="w-10 h-1 bg-slate-700 rounded-full mx-auto shrink-0 sm:hidden" />
-                  <div className="flex items-center justify-between shrink-0">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
-                        <Plus className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <h3 className="text-sm font-extrabold text-white">ایجاد کاربر جدید</h3>
-                        <p className="text-[10.5px] text-slate-400">ساخت همزمان روی پنل‌های گروه انتخاب‌شده</p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setShowCreateUserModal(false)}
-                      className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-xs"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
+                  {/* Drag Handle */}
+                  <div className="flex justify-center pt-2 pb-1 shrink-0 sm:hidden">
+                    <span className="w-9 h-1 rounded-full bg-slate-300 dark:bg-slate-700" />
                   </div>
 
-                  <div className="space-y-3.5 overflow-y-auto flex-1 pr-0.5">
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-300 mb-1">نام کاربری (انگلیسی)</label>
+                  {/* Compact Header */}
+                  <div className="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between shrink-0">
+                    <div className="flex items-center gap-2">
+                      <span className="w-7 h-7 rounded-lg bg-[#0B1B36] text-white flex items-center justify-center shrink-0">
+                        <Plus className="h-3.5 w-3.5" />
+                      </span>
+                      <h3 className="text-xs font-black text-slate-950 dark:text-white">ساخت اشتراک جدید</h3>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {wallet && (
+                        <span className="rounded-lg bg-slate-100 dark:bg-[#132D58]/50 border border-slate-200 dark:border-[#132D58] px-2 py-0.5 text-[10px] font-extrabold text-[#0B1B36] dark:text-white tabular-nums">
+                          {toFaDigits(Math.round(wallet.account.wallet_balance).toLocaleString('en-US'))} ت
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setShowCreateUserModal(false)}
+                        className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-800 transition"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Compact Body */}
+                  <div className="px-4 py-3 space-y-2.5 overflow-y-auto flex-1">
+                    {/* 1. Username + Random */}
+                    <div className="flex items-center gap-1.5">
                       <input
                         required
                         dir="ltr"
-                        placeholder="e.g. ali_vip_01"
+                        placeholder="نام کاربری (انگلیسی)"
                         value={uName}
                         onChange={(e) => setUName(e.target.value)}
-                        className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-left font-medium text-white focus:border-indigo-500 focus:outline-none"
+                        className="flex-1 h-9 rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#05070B] px-3 text-left text-xs font-bold text-slate-950 dark:text-white focus:border-[#0B1B36] dark:focus:border-white focus:bg-white dark:focus:bg-[#0B0F17] focus:outline-none"
                       />
+                      <button
+                        type="button"
+                        onClick={() => setUName(`user_${Math.floor(1000 + Math.random() * 9000)}`)}
+                        className="h-9 px-3 rounded-xl bg-[#0B1B36] text-[10.5px] font-extrabold text-white shrink-0 hover:bg-[#132D58] transition"
+                      >
+                        تصادفی
+                      </button>
                     </div>
 
-                    {/* 2. Volume & Days + Compact Preset Chips */}
-                    <div className="space-y-2">
-                      <div className="grid grid-cols-2 gap-2.5">
-                        <div>
-                          <label className="block text-[11px] font-bold text-slate-300 mb-1">حجم کل (گیگ)</label>
-                          <input
-                            dir="ltr"
-                            type="number"
-                            value={uLimitGB}
-                            onChange={(e) => setULimitGB(e.target.value)}
-                            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-left font-bold text-white tabular-nums focus:border-indigo-500 focus:outline-none"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[11px] font-bold text-slate-300 mb-1">مدت اعتبار (روز)</label>
-                          <input
-                            dir="ltr"
-                            type="number"
-                            value={uDays}
-                            onChange={(e) => setUDays(e.target.value)}
-                            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs text-left font-bold text-white tabular-nums focus:border-indigo-500 focus:outline-none"
-                          />
-                        </div>
-                      </div>
-
-                      {presetPackages.some((p) => p.forCreate && p.gb > 0 && p.days > 0) && (
-                        <div className="flex flex-wrap gap-1.5 text-[10px] font-bold tabular-nums">
-                          {presetPackages
-                            .filter((p) => p.forCreate && p.gb > 0 && p.days > 0)
-                            .slice(0, 4)
-                            .map((pkg) => (
-                              <button
-                                key={pkg.id}
-                                type="button"
-                                title={pkg.title}
-                                onClick={() => {
-                                  setULimitGB(String(pkg.gb));
-                                  setUDays(String(pkg.days));
-                                }}
-                                className={`flex flex-col items-start rounded-xl border px-3 py-1.5 text-right transition ${
-                                  Number(uLimitGB) === pkg.gb && Number(uDays) === pkg.days
-                                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-200 shadow-xs'
-                                    : 'border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-950/70 text-slate-600 dark:text-slate-300 hover:border-indigo-300'
-                                }`}
-                              >
-                                <span className="text-[10.5px] font-extrabold leading-tight">{pkg.title}</span>
-                                <span className="text-[9.5px] opacity-75 tabular-nums">
-                                  {toFaDigits(pkg.gb)} گیگ • {toFaDigits(pkg.days)} روز
-                                </span>
-                              </button>
-                            ))}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* 3. Supplier Group */}
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <label className="text-[11px] font-bold text-slate-300">گروه سرور</label>
-                      </div>
+                    {/* 2. Server Group */}
+                    <div>
                       <select
                         value={selectedCreateGroupId}
                         onChange={(e) => {
@@ -3201,85 +3160,136 @@ export default function App() {
                           const found = panelGroups.find((pg) => pg.id === gid);
                           setSelectedPanelIds(found ? found.panel_ids : []);
                         }}
-                        className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs font-semibold text-slate-100 focus:border-indigo-500 focus:outline-none"
+                        className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#05070B] px-2.5 text-[11.5px] font-extrabold text-slate-950 dark:text-white focus:border-[#0B1B36] dark:focus:border-white focus:outline-none"
                       >
-                        <option value="">-- انتخاب گروه --</option>
+                        <option value="">-- انتخاب گروه سرور --</option>
                         {panelGroups.map((pg, idx) => (
                           <option key={pg.id} value={pg.id}>
-                            {toFaDigits(idx + 1)}- {pg.name} ({toFaDigits(pg.panel_ids.length)} پنل)
+                            {idx === 0 ? '★ ' : `${toFaDigits(idx + 1)}- `}{pg.name} ({toFaDigits(pg.panel_ids.length)} پنل)
                           </option>
                         ))}
                       </select>
                     </div>
 
-                    {/* 4. Start Timer on First Connection (default ON) */}
-                    <label className="flex items-center justify-between gap-2 rounded-xl border border-indigo-500/25 bg-indigo-950/25 px-3 py-2 text-xs text-slate-200 cursor-pointer">
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={uOnHold}
-                          onChange={(e) => setUOnHold(e.target.checked)}
-                          className="accent-indigo-600 rounded"
-                        />
-                        <span className="font-bold">محاسبه زمان از اولین اتصال</span>
-                      </div>
-                      <span className="text-[10px] text-indigo-300">شروع پس از اولین مصرف</span>
-                    </label>
+                    {/* 3. Quick Presets + GB / Days */}
+                    <div className="space-y-2">
+                      {(() => {
+                        const customPresets = presetPackages
+                          .filter((p) => p.forCreate && p.gb > 0 && p.days > 0)
+                          .slice(0, 3);
+                        const presets = customPresets.length > 0
+                          ? customPresets
+                          : [
+                              { id: 'def1', title: '۳۰G / ۳۰ر', gb: 30, days: 30 },
+                              { id: 'def2', title: '۵۰G / ۳۰ر', gb: 50, days: 30 },
+                              { id: 'def3', title: '۱۰۰G / ۳۰ر', gb: 100, days: 30 },
+                            ];
+                        return (
+                          <div className="grid grid-cols-4 gap-1.5 tabular-nums">
+                            {presets.map((pkg) => {
+                              const active = Number(uLimitGB) === pkg.gb && Number(uDays) === pkg.days;
+                              return (
+                                <button
+                                  key={pkg.id}
+                                  type="button"
+                                  title={pkg.title}
+                                  onClick={() => {
+                                    setULimitGB(String(pkg.gb));
+                                    setUDays(String(pkg.days));
+                                  }}
+                                  className={`h-8 rounded-xl text-[10.5px] transition truncate px-1 ${
+                                    active
+                                      ? 'border-2 border-[#0B1B36] dark:border-white bg-[#0B1B36] dark:bg-white font-black text-white dark:text-slate-950'
+                                      : 'border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#05070B] font-bold text-slate-700 dark:text-slate-300 hover:border-[#0B1B36] dark:hover:border-slate-500'
+                                  }`}
+                                >
+                                  {toFaDigits(pkg.gb)}G / {toFaDigits(pkg.days)}ر
+                                </button>
+                              );
+                            })}
+                            <button
+                              type="button"
+                              onClick={() => setULimitGB('0')}
+                              className={`h-8 rounded-xl text-[10px] transition ${
+                                Number(uLimitGB) === 0
+                                  ? 'border-2 border-[#0B1B36] dark:border-white bg-[#0B1B36] dark:bg-white font-black text-white dark:text-slate-950'
+                                  : 'border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#05070B] font-bold text-slate-500 dark:text-slate-400 hover:border-[#0B1B36] dark:hover:border-slate-500'
+                              }`}
+                            >
+                              نامحدود
+                            </button>
+                          </div>
+                        );
+                      })()}
 
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-300 mb-1">یادداشت (اختیاری)</label>
-                      <input
-                        placeholder="مثلاً: خریدار تلگرام - پلن ماهانه"
-                        value={uNote}
-                        onChange={(e) => setUNote(e.target.value)}
-                        className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none"
-                      />
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="relative">
+                          <input
+                            dir="ltr"
+                            type="number"
+                            min={0}
+                            value={uLimitGB}
+                            onChange={(e) => setULimitGB(e.target.value)}
+                            className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#05070B] pl-3 pr-14 text-left text-xs font-black text-slate-950 dark:text-white tabular-nums focus:border-[#0B1B36] dark:focus:border-white focus:outline-none"
+                          />
+                          <span className="pointer-events-none absolute right-2.5 top-2.5 text-[10px] font-bold text-slate-400">حجم (GB)</span>
+                        </div>
+                        <div className="relative">
+                          <input
+                            dir="ltr"
+                            type="number"
+                            min={0}
+                            value={uDays}
+                            onChange={(e) => setUDays(e.target.value)}
+                            className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#05070B] pl-3 pr-14 text-left text-xs font-black text-slate-950 dark:text-white tabular-nums focus:border-[#0B1B36] dark:focus:border-white focus:outline-none"
+                          />
+                          <span className="pointer-events-none absolute right-2.5 top-2.5 text-[10px] font-bold text-slate-400">مدت (روز)</span>
+                        </div>
+                      </div>
                     </div>
 
-                    {/* Separate Price Breakdown Box for Resellers */}
+                    {/* 4. First Connection Toggle + Short Note */}
+                    <label className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#05070B] px-3 py-2 cursor-pointer">
+                      <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200">محاسبه زمان از اولین اتصال</span>
+                      <input
+                        type="checkbox"
+                        checked={uOnHold}
+                        onChange={(e) => setUOnHold(e.target.checked)}
+                        className="w-4 h-4 accent-[#0B1B36] dark:accent-white rounded cursor-pointer"
+                      />
+                    </label>
+
+                    <input
+                      placeholder="یادداشت کوتاه (اختیاری)..."
+                      value={uNote}
+                      onChange={(e) => setUNote(e.target.value)}
+                      className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F6F7F9] dark:bg-[#05070B] px-3 text-[11px] text-slate-950 dark:text-white focus:border-[#0B1B36] dark:focus:border-white focus:outline-none"
+                    />
+                  </div>
+
+                  {/* Compact Footer CTA */}
+                  <div className="px-4 py-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center gap-2.5 bg-white dark:bg-[#0B0F17] shrink-0">
                     {me.role === 'reseller' && selectedPanelIds.length > 0 && (() => {
                       const selPanels = panels.filter((p) => selectedPanelIds.includes(p.id));
                       const maxPrice = selPanels.length > 0 ? Math.max(...selPanels.map((p) => p.price_per_gb || 0)) : 0;
+                      const gbNum = Math.max(0, Number(uLimitGB) || 0);
+                      const estCost = gbNum * maxPrice;
                       return (
-                        <div className="rounded-2xl border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50/75 dark:bg-indigo-500/10 p-3.5 space-y-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <div>
-                              <div className="text-[11px] font-bold text-slate-600 dark:text-slate-300">حداکثر تعرفه هر گیگابایت برای شما</div>
-                              <div className="text-base font-black text-indigo-700 dark:text-indigo-300 tabular-nums mt-0.5">
-                                {Math.round(maxPrice).toLocaleString('fa-IR')} <span className="text-[11px] font-semibold">تومان / گیگ</span>
-                              </div>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => setShowCreatePriceDetails((v) => !v)}
-                              className="shrink-0 rounded-xl border border-indigo-200 dark:border-indigo-500/40 bg-white dark:bg-slate-900 px-3 py-1.5 text-[11px] font-extrabold text-indigo-600 dark:text-indigo-300 shadow-xs hover:border-indigo-400 transition"
-                            >
-                              {showCreatePriceDetails ? 'بستن جزئیات' : 'جزئیات قیمت'}
-                            </button>
+                        <div className="shrink-0 tabular-nums">
+                          <div className="text-[9.5px] font-semibold text-slate-400">حداکثر هزینه</div>
+                          <div className="text-xs font-black text-slate-950 dark:text-white">
+                            {gbNum === 0 ? 'نامحدود' : `${toFaDigits(Math.round(estCost).toLocaleString('en-US'))} ت`}
                           </div>
-                          <p className="text-[10.5px] text-slate-500 dark:text-slate-400 leading-4">
-                            هزینه نهایی بر اساس مصرف واقعی کاربر از هر تامین‌کننده محاسبه می‌شود؛ برای مشاهده تعرفه دقیق هر پنل روی «جزئیات قیمت» بزنید.
-                          </p>
-                          {showCreatePriceDetails && (
-                            <div className="border-t border-indigo-200/70 dark:border-indigo-500/20 pt-2 space-y-1.5">
-                              {selPanels.map((sp) => (
-                                <div key={sp.id} className="flex items-center justify-between rounded-xl bg-white/80 dark:bg-slate-900/70 px-2.5 py-1.5 text-[11px]">
-                                  <span className="text-slate-700 dark:text-slate-200 font-bold truncate">{sp.name}</span>
-                                  <span className="text-indigo-600 dark:text-indigo-300 font-extrabold tabular-nums shrink-0">
-                                    {Math.round(sp.price_per_gb).toLocaleString('fa-IR')} ت / گیگ
-                                  </span>
-                                </div>
-                              ))}
-                            </div>
-                          )}
                         </div>
                       );
                     })()}
+                    <button
+                      type="submit"
+                      className="flex-1 h-10 rounded-xl bg-gradient-to-br from-[#0B1B36] to-[#132D58] hover:brightness-110 text-xs font-black text-white flex items-center justify-center shadow-md transition"
+                    >
+                      ساخت و دریافت لینک ساب
+                    </button>
                   </div>
-
-                  <button type="submit" className="mp-btn-primary w-full rounded-2xl py-3 text-xs font-bold text-white shrink-0">
-                    ایجاد کاربر
-                  </button>
                 </form>
               </div>
             )}
