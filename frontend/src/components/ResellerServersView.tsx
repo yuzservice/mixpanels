@@ -358,23 +358,25 @@ export default function ResellerServersView({ panels, panelGroups, onNotify, onR
 
   return (
     <div className="space-y-3 pb-24 lg:pb-6">
-      {/* 1. Active Managed Recommended Group Card (Reseller group creation disabled) */}
+      {/* 1. Active Managed Server Groups Card (Reseller group creation disabled) */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-3.5 space-y-2 shadow-2xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B1B36] px-3 py-1.5 text-[11px] font-extrabold text-white">
-              <span>★ {panelGroups.find((g) => g.is_recommended)?.name || panelGroups[0]?.name || 'گروه پیشنهادی MixPanels'}</span>
-              <span className="bg-white/20 px-1.5 rounded-full text-[10px] tabular-nums">
-                {toFaDigits(panelGroups[0] ? groupServerCounts.get(panelGroups[0].id) || 0 : allServers.length)}
+          <div className="flex flex-wrap items-center gap-2">
+            {(panelGroups.length > 0 ? panelGroups : [{ id: 'default', name: 'گروه پیشنهادی MixPanels', is_recommended: true } as PanelGroup]).map((g) => (
+              <span key={g.id} className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B1B36] px-3 py-1.5 text-[11px] font-extrabold text-white">
+                <span>{g.is_recommended ? '★ ' : ''}{g.name}</span>
+                <span className="bg-white/20 px-1.5 rounded-full text-[10px] tabular-nums">
+                  {toFaDigits(panelGroups.length > 0 ? groupServerCounts.get(g.id) || 0 : allServers.length)}
+                </span>
               </span>
-            </span>
+            ))}
             <span className="rounded-lg bg-emerald-50 dark:bg-emerald-500/15 px-2 py-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
               بروزرسانی خودکار هر ۵ دقیقه
             </span>
           </div>
         </div>
         <p className="text-[11px] text-slate-500 dark:text-slate-400">
-          ساخت گروه شخصی فعلاً غیرفعال است؛ تمام اشتراک‌ها به‌صورت خودکار روی گروه پیشنهادی مدیریت (سرورهای دارای پینگ سالم) ساخته و همگام‌سازی می‌شوند.
+          ساخت گروه شخصی فعلاً غیرفعال است؛ اشتراک‌ها روی گروه‌های سرور مجاز شما ساخته و همگام‌سازی می‌شوند.
         </p>
       </div>
 

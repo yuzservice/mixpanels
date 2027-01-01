@@ -801,15 +801,10 @@ func (b *TelegramBot) sendCreateGroupStep(ctx context.Context, token string, cha
 	query := `
 		SELECT pg.id::text, pg.name, pg.is_recommended, COUNT(pgm.panel_id)
 		FROM panel_groups pg
-		LEFT JOIN panel_group_members pgm ON pgm.group_id = pg.id `
-	var args []any
-	if acc.Role != "superadmin" {
-		query += `WHERE pg.is_recommended = TRUE OR pg.owner_id = $1 OR pg.owner_id IS NULL `
-		args = append(args, acc.ID)
-	}
-	query += `GROUP BY pg.id HAVING COUNT(pgm.panel_id) > 0 ORDER BY pg.is_recommended DESC, pg.name ASC`
+		LEFT JOIN panel_group_members pgm ON pgm.group_id = pg.id
+		GROUP BY pg.id HAVING COUNT(pgm.panel_id) > 0 ORDER BY pg.is_recommended DESC, pg.name ASC`
 
-	rows, err := b.pool.Query(ctx, query, args...)
+	rows, err := b.pool.Query(ctx, query)
 	if err != nil {
 		b.sendHTML(ctx, token, chatID, "❌ خطا در دریافت گروه‌های پنل: "+html.EscapeString(err.Error()), backToMenuRow())
 		return
@@ -1127,15 +1122,10 @@ func (b *TelegramBot) sendGroupsList(ctx context.Context, token string, chatID i
 	query := `
 		SELECT pg.name, pg.is_recommended, COUNT(pgm.panel_id)
 		FROM panel_groups pg
-		LEFT JOIN panel_group_members pgm ON pgm.group_id = pg.id `
-	var args []any
-	if acc.Role != "superadmin" {
-		query += `WHERE pg.is_recommended = TRUE OR pg.owner_id = $1 OR pg.owner_id IS NULL `
-		args = append(args, acc.ID)
-	}
-	query += `GROUP BY pg.id ORDER BY pg.is_recommended DESC, pg.name ASC LIMIT 25`
+		LEFT JOIN panel_group_members pgm ON pgm.group_id = pg.id
+		GROUP BY pg.id ORDER BY pg.is_recommended DESC, pg.name ASC LIMIT 25`
 
-	rows, err := b.pool.Query(ctx, query, args...)
+	rows, err := b.pool.Query(ctx, query)
 	if err != nil {
 		b.sendHTML(ctx, token, chatID, "❌ خطا در دریافت گروه‌ها: "+html.EscapeString(err.Error()), backToMenuRow())
 		return

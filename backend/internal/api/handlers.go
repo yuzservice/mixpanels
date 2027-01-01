@@ -840,15 +840,10 @@ func (h *Handler) ListPanelGroups(w http.ResponseWriter, r *http.Request) {
 		SELECT pg.id, pg.owner_id, pg.is_recommended, pg.name, pg.color, COALESCE(pg.config_filters, '{}'::jsonb), pg.created_at,
 		       COALESCE(array_agg(pgm.panel_id::text) FILTER (WHERE pgm.panel_id IS NOT NULL), '{}')
 		FROM panel_groups pg
-		LEFT JOIN panel_group_members pgm ON pgm.group_id = pg.id `
-	var args []any
-	if claims != nil && claims.Role != "superadmin" {
-		query += `WHERE pg.is_recommended = TRUE OR pg.owner_id = $1 OR pg.owner_id IS NULL `
-		args = append(args, claims.AccountID)
-	}
-	query += `GROUP BY pg.id ORDER BY pg.is_recommended DESC, pg.name ASC`
+		LEFT JOIN panel_group_members pgm ON pgm.group_id = pg.id
+		GROUP BY pg.id ORDER BY pg.is_recommended DESC, pg.name ASC`
 
-	rows, err := h.pool.Query(r.Context(), query, args...)
+	rows, err := h.pool.Query(r.Context(), query)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
