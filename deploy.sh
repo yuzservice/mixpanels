@@ -2,7 +2,7 @@
 set -euo pipefail
 
 SERVER_USER="${DEPLOY_USER:-root}"
-SERVER_HOST="${DEPLOY_HOST:-188.121.118.239}"
+SERVER_HOST="${DEPLOY_HOST:-94.184.23.226}"
 REMOTE_DIR="${DEPLOY_DIR:-/opt/mixpanels}"
 SERVICES="${*:-backend frontend}"
 

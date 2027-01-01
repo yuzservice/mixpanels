@@ -579,6 +579,7 @@ func (h *Handler) UpdatePanelHiddenConfigs(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	h.syncSvc.InvalidateAllSubCache(r.Context())
+	go h.syncSvc.AutoCurateRecommendedGroups(context.Background())
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "hidden_configs": cleanList, "latency_ms": avgLat})
 }
 
@@ -626,6 +627,7 @@ func (h *Handler) UpdatePanelOfflineFallback(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	h.syncSvc.InvalidateAllSubCache(r.Context())
+	go h.syncSvc.AutoCurateRecommendedGroups(context.Background())
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok":                        true,
 		"keep_configs_when_offline": req.KeepConfigsWhenOffline,

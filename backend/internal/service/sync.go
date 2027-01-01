@@ -2052,6 +2052,9 @@ func (s *SyncService) ProbePanelConfigs(ctx context.Context, prov panels.PanelPr
 }
 
 func (s *SyncService) EvaluatePanelQuality(ctx context.Context) {
+	// Immediately curate using existing DB probe data on startup before waiting for all panels
+	s.AutoCurateRecommendedGroups(ctx)
+
 	rows, err := s.pool.Query(ctx, `SELECT id, name, quality_score, uptime_pct, COALESCE(quality_status, 'healthy') FROM panels WHERE is_active = TRUE`)
 	if err != nil {
 		return
@@ -2077,7 +2080,9 @@ func (s *SyncService) EvaluatePanelQuality(ctx context.Context) {
 		if err != nil {
 			continue
 		}
-		inbounds, testErr := prov.ListInbounds(ctx)
+		pCtx, pCancel := context.WithTimeout(ctx, 15*time.Second)
+		inbounds, testErr := prov.ListInbounds(pCtx)
+		pCancel()
 
 		newScore := it.score
 		newUptime := it.uptime
@@ -2117,7 +2122,9 @@ func (s *SyncService) EvaluatePanelQuality(ctx context.Context) {
 			status = "degraded"
 		}
 
-		configs, tcpLatency := s.ProbePanelConfigs(ctx, prov, it.id)
+		probeCtx, probeCancel := context.WithTimeout(ctx, 45*time.Second)
+		configs, tcpLatency := s.ProbePanelConfigs(probeCtx, prov, it.id)
+		probeCancel()
 		if len(inbounds) > 0 {
 			inbJSON, _ := json.Marshal(inbounds)
 			_, _ = s.pool.Exec(ctx, `
@@ -2141,6 +2148,7 @@ func (s *SyncService) EvaluatePanelQuality(ctx context.Context) {
 				UPDATE panels SET cached_configs = $1, latency_ms = $2, updated_at = NOW() WHERE id = $3
 			`, cfgJSON, tcpLatency, it.id)
 		}
+		s.AutoCurateRecommendedGroups(ctx)
 
 		if status == "down" {
 			go s.SendAdminTelegramAlert(
@@ -2192,6 +2200,9 @@ func (s *SyncService) AutoCurateRecommendedGroups(ctx context.Context) {
 			KeepConfigsWhenOffline bool     `json:"keep_configs_when_offline"`
 		}
 		_ = json.Unmarshal(optsRaw, &opts)
+		if qStatus == "down" && !opts.KeepConfigsWhenOffline {
+			continue
+		}
 		isHidden := BuildHiddenConfigMatcher(opts.HiddenConfigs)
 
 		var cfgs []CachedConfig
