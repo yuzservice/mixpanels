@@ -750,11 +750,15 @@ func (h *Handler) CreateUser(w http.ResponseWriter, r *http.Request) {
 				req.PanelGroupID = &defaultPG
 			}
 		}
+		allowedPG := h.resolveResellerAllowedPanelGroups(r.Context(), claims.AccountID)
 		if req.PanelGroupID != nil && *req.PanelGroupID != "" {
-			if allowedPG := h.resolveResellerAllowedPanelGroups(r.Context(), claims.AccountID); len(allowedPG) > 0 && !allowedPG[*req.PanelGroupID] {
+			if len(allowedPG) > 0 && !allowedPG[*req.PanelGroupID] {
 				writeError(w, http.StatusForbidden, "شما مجاز به استفاده از این گروه سرور نیستید")
 				return
 			}
+		} else if len(allowedPG) > 0 {
+			writeError(w, http.StatusForbidden, "انتخاب گروه سرور مجاز الزامی است")
+			return
 		}
 		if allowed := h.resolveResellerAllowedPanels(r.Context(), claims.AccountID); len(allowed) > 0 && len(req.PanelIDs) > 0 {
 			filtered := make([]string, 0, len(req.PanelIDs))

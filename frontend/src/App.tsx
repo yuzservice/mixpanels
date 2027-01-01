@@ -298,7 +298,7 @@ export default function App() {
   const [tgSupportUrl, setTgSupportUrl] = useState('');
   const [tgMiniAppUrl, setTgMiniAppUrl] = useState('');
   const [tgTokenMask, setTgTokenMask] = useState('');
-  const [showManualPanels, setShowManualPanels] = useState(false);
+  const [selectedCreateGroupId, setSelectedCreateGroupId] = useState<string>('');
   const [showEditManualPanels, setShowEditManualPanels] = useState(false);
   const [pgIsRecommended, setPgIsRecommended] = useState(false);
   const [editingPgId, setEditingPgId] = useState<string | null>(null);
@@ -652,12 +652,14 @@ export default function App() {
         !uOnHold && daysNum > 0
           ? new Date(Date.now() + daysNum * 86400 * 1000).toISOString()
           : null;
-      const matchedGroup = panelGroups.find(
-        (pg) =>
-          pg.panel_ids.length > 0 &&
-          pg.panel_ids.length === selectedPanelIds.length &&
-          pg.panel_ids.every((id) => selectedPanelIds.includes(id)),
-      );
+      const matchedGroup =
+        panelGroups.find((pg) => pg.id === selectedCreateGroupId) ||
+        panelGroups.find(
+          (pg) =>
+            pg.panel_ids.length > 0 &&
+            pg.panel_ids.length === selectedPanelIds.length &&
+            pg.panel_ids.every((id) => selectedPanelIds.includes(id)),
+        );
       await api.createUser({
         reseller_id: me?.id || DEFAULT_RESELLER_ID,
         group_id: uGroupId || null,
@@ -668,22 +670,14 @@ export default function App() {
         on_hold_days: uOnHold && daysNum > 0 ? daysNum : 0,
         ip_limit: 0,
         note: uNote,
-        panel_ids: selectedPanelIds,
+        panel_ids: matchedGroup ? matchedGroup.panel_ids : selectedPanelIds,
         inbound_overrides: inboundOverrides,
       });
-      if (matchedGroup) {
-        try {
-          const raw = localStorage.getItem('mixpanels_pg_usage');
-          const counts: Record<string, number> = raw ? JSON.parse(raw) : {};
-          counts[matchedGroup.id] = (counts[matchedGroup.id] || 0) + 1;
-          localStorage.setItem('mixpanels_pg_usage', JSON.stringify(counts));
-        } catch {
-          // ignore
-        }
-      }
       setUName('');
       setUNote('');
       setUOnHold(true);
+      setSelectedCreateGroupId('');
+      setSelectedPanelIds([]);
       setShowCreateUserModal(false);
       notify('ok', 'کاربر ساخته شد و هم‌زمان روی پنل‌های انتخابی سینک گردید.');
       refreshUsersAndWallet();
@@ -692,39 +686,18 @@ export default function App() {
     }
   };
 
-  const togglePanelSelect = (id: string) => {
-    setSelectedPanelIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-    );
-  };
-
   useEffect(() => {
-    if (!showCreateUserModal || selectedPanelIds.length > 0) return;
-    const valid = panelGroups.filter((pg) => pg.panel_ids && pg.panel_ids.length > 0);
-    if (valid.length === 0) return;
-    if (valid.length === 1) {
-      setSelectedPanelIds(valid[0].panel_ids);
+    if (!showCreateUserModal) {
+      if (selectedCreateGroupId) setSelectedCreateGroupId('');
+      if (selectedPanelIds.length > 0) setSelectedPanelIds([]);
       return;
     }
-    let counts: Record<string, number> = {};
-    try {
-      const raw = localStorage.getItem('mixpanels_pg_usage');
-      if (raw) counts = JSON.parse(raw);
-    } catch {
-      counts = {};
-    }
-    let best = valid[0];
-    let bestScore = -1;
-    for (const pg of valid) {
-      const dbUsersCount = users.filter((u) => u.panel_group_id === pg.id).length;
-      const score = (counts[pg.id] || 0) * 10 + dbUsersCount;
-      if (score > bestScore) {
-        bestScore = score;
-        best = pg;
-      }
-    }
-    setSelectedPanelIds(best.panel_ids);
-  }, [showCreateUserModal, panelGroups, selectedPanelIds.length, users]);
+    if (selectedCreateGroupId && panelGroups.some((pg) => pg.id === selectedCreateGroupId)) return;
+    const valid = panelGroups.filter((pg) => pg.panel_ids && pg.panel_ids.length > 0);
+    if (valid.length === 0) return;
+    setSelectedCreateGroupId(valid[0].id);
+    setSelectedPanelIds(valid[0].panel_ids);
+  }, [showCreateUserModal, panelGroups, selectedCreateGroupId, selectedPanelIds.length]);
 
   const openEditUser = (u: SubUser) => {
     setEditingUser(u);
@@ -3218,27 +3191,15 @@ export default function App() {
                     {/* 3. Supplier Group */}
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
-                        <label className="text-[11px] font-bold text-slate-300">گروه تامین‌کننده</label>
-                        <button
-                          type="button"
-                          onClick={() => setShowManualPanels((v) => !v)}
-                          className="text-[10.5px] font-semibold text-indigo-500 dark:text-indigo-400 hover:underline"
-                        >
-                          {showManualPanels ? 'بستن انتخاب تکی' : 'انتخاب تکی پنل‌ها'}
-                        </button>
+                        <label className="text-[11px] font-bold text-slate-300">گروه سرور</label>
                       </div>
                       <select
-                        value={
-                          panelGroups.find(
-                            (pg) =>
-                              pg.panel_ids.length > 0 &&
-                              pg.panel_ids.length === selectedPanelIds.length &&
-                              pg.panel_ids.every((id) => selectedPanelIds.includes(id)),
-                          )?.id || ''
-                        }
+                        value={selectedCreateGroupId}
                         onChange={(e) => {
-                          const found = panelGroups.find((pg) => pg.id === e.target.value);
-                          if (found) setSelectedPanelIds(found.panel_ids);
+                          const gid = e.target.value;
+                          setSelectedCreateGroupId(gid);
+                          const found = panelGroups.find((pg) => pg.id === gid);
+                          setSelectedPanelIds(found ? found.panel_ids : []);
                         }}
                         className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-xs font-semibold text-slate-100 focus:border-indigo-500 focus:outline-none"
                       >
@@ -3249,35 +3210,6 @@ export default function App() {
                           </option>
                         ))}
                       </select>
-
-                      {showManualPanels && (
-                        <div className="max-h-36 space-y-1.5 overflow-y-auto pt-1">
-                          {panels.map((p) => (
-                            <div key={p.id} className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-xs">
-                              <label className="flex items-center gap-2 font-medium">
-                                <input
-                                  type="checkbox"
-                                  checked={selectedPanelIds.includes(p.id)}
-                                  onChange={() => togglePanelSelect(p.id)}
-                                />
-                                <span>{p.name}</span>
-                                <span className="font-light text-slate-500">({p.panel_type})</span>
-                              </label>
-                              {(p.panel_type === '3x-ui' || p.panel_type === 'pasarguard' || p.panel_type === 'nodex') && selectedPanelIds.includes(p.id) && (
-                                <input
-                                  dir="ltr"
-                                  type="number"
-                                  placeholder={p.panel_type === 'pasarguard' ? 'Group ID' : p.panel_type === 'nodex' ? 'Service ID' : 'Inb ID'}
-                                  className="w-20 rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-xs text-left"
-                                  onChange={(e) =>
-                                    setInboundOverrides((prev) => ({ ...prev, [p.id]: Number(e.target.value) || 0 }))
-                                  }
-                                />
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      )}
                     </div>
 
                     {/* 4. Start Timer on First Connection (default ON) */}
