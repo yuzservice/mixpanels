@@ -68,6 +68,9 @@ func (h *Handler) pgResolveGroupList(ctx context.Context, claims *auth.Claims) (
 			out = append(out, g)
 		}
 	}
+	if claims != nil && claims.Role == "reseller" {
+		prioritizeDefaultPanelGroup(out, h.resolveResellerDefaultPanelGroup(ctx, claims.AccountID))
+	}
 	return out, nil
 }
 

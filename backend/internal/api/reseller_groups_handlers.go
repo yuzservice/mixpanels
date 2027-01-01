@@ -20,6 +20,7 @@ type ResellerGroup struct {
 	PanelProfitRates     map[string]float64 `json:"panel_profit_rates"`
 	AllowedPanelIDs      []string           `json:"allowed_panel_ids"`
 	AllowedPanelGroupIDs []string           `json:"allowed_panel_group_ids"`
+	DefaultPanelGroupID  *string            `json:"default_panel_group_id"`
 	WelcomeCredit        float64            `json:"welcome_credit"`
 	IsDefault            bool               `json:"is_default"`
 	Features             json.RawMessage    `json:"features"`
@@ -86,12 +87,32 @@ func (h *Handler) resolveResellerAllowedPanelGroups(ctx context.Context, reselle
 	return h.resolveResellerGroupIDList(ctx, resellerID, "allowed_panel_group_ids")
 }
 
+func (h *Handler) resolveResellerDefaultPanelGroup(ctx context.Context, resellerID string) string {
+	if resellerID == "" {
+		return ""
+	}
+	var pgID string
+	err := h.pool.QueryRow(ctx, `
+		SELECT COALESCE(rg.default_panel_group_id::text, '')
+		FROM accounts a
+		JOIN reseller_groups rg ON rg.id = a.reseller_group_id
+		WHERE a.id = $1
+	`, resellerID).Scan(&pgID)
+	if err != nil || pgID == "" {
+		_ = h.pool.QueryRow(ctx, `
+			SELECT COALESCE(default_panel_group_id::text, '')
+			FROM reseller_groups WHERE is_default = TRUE LIMIT 1
+		`).Scan(&pgID)
+	}
+	return strings.TrimSpace(pgID)
+}
+
 func (h *Handler) AdminListResellerGroups(w http.ResponseWriter, r *http.Request) {
 	if !requireAdmin(w, r) {
 		return
 	}
 	rows, err := h.pool.Query(r.Context(), `
-		SELECT rg.id, rg.name, rg.description, rg.profit_rate, COALESCE(rg.panel_profit_rates, '{}'::jsonb), COALESCE(rg.allowed_panel_ids, '[]'::jsonb), COALESCE(rg.allowed_panel_group_ids, '[]'::jsonb), COALESCE(rg.welcome_credit, 0), rg.is_default, rg.features,
+		SELECT rg.id, rg.name, rg.description, rg.profit_rate, COALESCE(rg.panel_profit_rates, '{}'::jsonb), COALESCE(rg.allowed_panel_ids, '[]'::jsonb), COALESCE(rg.allowed_panel_group_ids, '[]'::jsonb), rg.default_panel_group_id::text, COALESCE(rg.welcome_credit, 0), rg.is_default, rg.features,
 		       COUNT(a.id) AS members_count, rg.created_at, rg.updated_at
 		FROM reseller_groups rg
 		LEFT JOIN accounts a ON a.reseller_group_id = rg.id
@@ -109,7 +130,7 @@ func (h *Handler) AdminListResellerGroups(w http.ResponseWriter, r *http.Request
 		var g ResellerGroup
 		var prRaw, apRaw, apgRaw json.RawMessage
 		if err := rows.Scan(
-			&g.ID, &g.Name, &g.Description, &g.ProfitRate, &prRaw, &apRaw, &apgRaw, &g.WelcomeCredit, &g.IsDefault, &g.Features,
+			&g.ID, &g.Name, &g.Description, &g.ProfitRate, &prRaw, &apRaw, &apgRaw, &g.DefaultPanelGroupID, &g.WelcomeCredit, &g.IsDefault, &g.Features,
 			&g.MembersCount, &g.CreatedAt, &g.UpdatedAt,
 		); err == nil {
 			if len(prRaw) > 0 {
@@ -144,6 +165,7 @@ func (h *Handler) AdminCreateResellerGroup(w http.ResponseWriter, r *http.Reques
 		PanelProfitRates     map[string]float64 `json:"panel_profit_rates"`
 		AllowedPanelIDs      []string           `json:"allowed_panel_ids"`
 		AllowedPanelGroupIDs []string           `json:"allowed_panel_group_ids"`
+		DefaultPanelGroupID  string             `json:"default_panel_group_id"`
 		WelcomeCredit        float64            `json:"welcome_credit"`
 		IsDefault            bool               `json:"is_default"`
 	}
@@ -189,11 +211,11 @@ func (h *Handler) AdminCreateResellerGroup(w http.ResponseWriter, r *http.Reques
 	var g ResellerGroup
 	var prRaw, apRaw, apgRaw json.RawMessage
 	err = tx.QueryRow(r.Context(), `
-		INSERT INTO reseller_groups (name, description, profit_rate, panel_profit_rates, allowed_panel_ids, allowed_panel_group_ids, welcome_credit, is_default)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-		RETURNING id, name, description, profit_rate, COALESCE(panel_profit_rates, '{}'::jsonb), COALESCE(allowed_panel_ids, '[]'::jsonb), COALESCE(allowed_panel_group_ids, '[]'::jsonb), COALESCE(welcome_credit, 0), is_default, features, created_at, updated_at
-	`, req.Name, strings.TrimSpace(req.Description), req.ProfitRate, prJSON, apJSON, apgJSON, req.WelcomeCredit, req.IsDefault).
-		Scan(&g.ID, &g.Name, &g.Description, &g.ProfitRate, &prRaw, &apRaw, &apgRaw, &g.WelcomeCredit, &g.IsDefault, &g.Features, &g.CreatedAt, &g.UpdatedAt)
+		INSERT INTO reseller_groups (name, description, profit_rate, panel_profit_rates, allowed_panel_ids, allowed_panel_group_ids, default_panel_group_id, welcome_credit, is_default)
+		VALUES ($1, $2, $3, $4, $5, $6, NULLIF($7, '')::uuid, $8, $9)
+		RETURNING id, name, description, profit_rate, COALESCE(panel_profit_rates, '{}'::jsonb), COALESCE(allowed_panel_ids, '[]'::jsonb), COALESCE(allowed_panel_group_ids, '[]'::jsonb), default_panel_group_id::text, COALESCE(welcome_credit, 0), is_default, features, created_at, updated_at
+	`, req.Name, strings.TrimSpace(req.Description), req.ProfitRate, prJSON, apJSON, apgJSON, strings.TrimSpace(req.DefaultPanelGroupID), req.WelcomeCredit, req.IsDefault).
+		Scan(&g.ID, &g.Name, &g.Description, &g.ProfitRate, &prRaw, &apRaw, &apgRaw, &g.DefaultPanelGroupID, &g.WelcomeCredit, &g.IsDefault, &g.Features, &g.CreatedAt, &g.UpdatedAt)
 	if len(prRaw) > 0 {
 		_ = json.Unmarshal(prRaw, &g.PanelProfitRates)
 	}
@@ -232,6 +254,7 @@ func (h *Handler) AdminUpdateResellerGroup(w http.ResponseWriter, r *http.Reques
 		PanelProfitRates     map[string]float64 `json:"panel_profit_rates"`
 		AllowedPanelIDs      []string           `json:"allowed_panel_ids"`
 		AllowedPanelGroupIDs []string           `json:"allowed_panel_group_ids"`
+		DefaultPanelGroupID  string             `json:"default_panel_group_id"`
 		WelcomeCredit        float64            `json:"welcome_credit"`
 		IsDefault            bool               `json:"is_default"`
 	}
@@ -278,11 +301,11 @@ func (h *Handler) AdminUpdateResellerGroup(w http.ResponseWriter, r *http.Reques
 	var prRaw, apRaw, apgRaw json.RawMessage
 	err = tx.QueryRow(r.Context(), `
 		UPDATE reseller_groups
-		SET name = $1, description = $2, profit_rate = $3, panel_profit_rates = $4, allowed_panel_ids = $5, allowed_panel_group_ids = $6, welcome_credit = $7, is_default = $8, updated_at = NOW()
-		WHERE id = $9
-		RETURNING id, name, description, profit_rate, COALESCE(panel_profit_rates, '{}'::jsonb), COALESCE(allowed_panel_ids, '[]'::jsonb), COALESCE(allowed_panel_group_ids, '[]'::jsonb), COALESCE(welcome_credit, 0), is_default, features, created_at, updated_at
-	`, req.Name, strings.TrimSpace(req.Description), req.ProfitRate, prJSON, apJSON, apgJSON, req.WelcomeCredit, req.IsDefault, id).
-		Scan(&g.ID, &g.Name, &g.Description, &g.ProfitRate, &prRaw, &apRaw, &apgRaw, &g.WelcomeCredit, &g.IsDefault, &g.Features, &g.CreatedAt, &g.UpdatedAt)
+		SET name = $1, description = $2, profit_rate = $3, panel_profit_rates = $4, allowed_panel_ids = $5, allowed_panel_group_ids = $6, default_panel_group_id = NULLIF($7, '')::uuid, welcome_credit = $8, is_default = $9, updated_at = NOW()
+		WHERE id = $10
+		RETURNING id, name, description, profit_rate, COALESCE(panel_profit_rates, '{}'::jsonb), COALESCE(allowed_panel_ids, '[]'::jsonb), COALESCE(allowed_panel_group_ids, '[]'::jsonb), default_panel_group_id::text, COALESCE(welcome_credit, 0), is_default, features, created_at, updated_at
+	`, req.Name, strings.TrimSpace(req.Description), req.ProfitRate, prJSON, apJSON, apgJSON, strings.TrimSpace(req.DefaultPanelGroupID), req.WelcomeCredit, req.IsDefault, id).
+		Scan(&g.ID, &g.Name, &g.Description, &g.ProfitRate, &prRaw, &apRaw, &apgRaw, &g.DefaultPanelGroupID, &g.WelcomeCredit, &g.IsDefault, &g.Features, &g.CreatedAt, &g.UpdatedAt)
 	if len(prRaw) > 0 {
 		_ = json.Unmarshal(prRaw, &g.PanelProfitRates)
 	}

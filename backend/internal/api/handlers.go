@@ -745,6 +745,11 @@ func (h *Handler) CreateUser(w http.ResponseWriter, r *http.Request) {
 	}
 	if claims := auth.ClaimsFromContext(r.Context()); claims != nil && claims.Role == "reseller" {
 		req.ResellerID = claims.AccountID
+		if (req.PanelGroupID == nil || *req.PanelGroupID == "") && len(req.PanelIDs) == 0 {
+			if defaultPG := h.resolveResellerDefaultPanelGroup(r.Context(), claims.AccountID); defaultPG != "" {
+				req.PanelGroupID = &defaultPG
+			}
+		}
 		if req.PanelGroupID != nil && *req.PanelGroupID != "" {
 			if allowedPG := h.resolveResellerAllowedPanelGroups(r.Context(), claims.AccountID); len(allowedPG) > 0 && !allowedPG[*req.PanelGroupID] {
 				writeError(w, http.StatusForbidden, "شما مجاز به استفاده از این گروه سرور نیستید")
@@ -834,6 +839,22 @@ func (h *Handler) RenewUser(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, user)
 }
 
+func prioritizeDefaultPanelGroup(groups []models.PanelGroup, defaultID string) {
+	if defaultID == "" || len(groups) < 2 {
+		return
+	}
+	for i := range groups {
+		if groups[i].ID == defaultID {
+			if i > 0 {
+				target := groups[i]
+				copy(groups[1:i+1], groups[0:i])
+				groups[0] = target
+			}
+			return
+		}
+	}
+}
+
 func (h *Handler) ListPanelGroups(w http.ResponseWriter, r *http.Request) {
 	claims := auth.ClaimsFromContext(r.Context())
 	query := `
@@ -868,6 +889,9 @@ func (h *Handler) ListPanelGroups(w http.ResponseWriter, r *http.Request) {
 			_ = json.Unmarshal(cfRaw, &g.ConfigFilters)
 		}
 		out = append(out, g)
+	}
+	if claims != nil && claims.Role == "reseller" {
+		prioritizeDefaultPanelGroup(out, h.resolveResellerDefaultPanelGroup(r.Context(), claims.AccountID))
 	}
 	writeJSON(w, http.StatusOK, out)
 }

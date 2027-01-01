@@ -297,6 +297,7 @@ export interface ResellerGroup {
   panel_profit_rates?: Record<string, number>;
   allowed_panel_ids?: string[];
   allowed_panel_group_ids?: string[];
+  default_panel_group_id?: string | null;
   welcome_credit: number;
   is_default: boolean;
   members_count: number;
@@ -657,9 +658,9 @@ export const api = {
     }),
 
   adminListResellerGroups: () => req<ResellerGroup[]>('/api/admin/reseller-groups').then((d) => d || []),
-  adminCreateResellerGroup: (payload: { name: string; description?: string; profit_rate: number; panel_profit_rates?: Record<string, number>; allowed_panel_ids?: string[]; allowed_panel_group_ids?: string[]; welcome_credit?: number; is_default?: boolean }) =>
+  adminCreateResellerGroup: (payload: { name: string; description?: string; profit_rate: number; panel_profit_rates?: Record<string, number>; allowed_panel_ids?: string[]; allowed_panel_group_ids?: string[]; default_panel_group_id?: string | null; welcome_credit?: number; is_default?: boolean }) =>
     req<ResellerGroup>('/api/admin/reseller-groups', { method: 'POST', body: JSON.stringify(payload) }),
-  adminUpdateResellerGroup: (id: string, payload: { name: string; description?: string; profit_rate: number; panel_profit_rates?: Record<string, number>; allowed_panel_ids?: string[]; allowed_panel_group_ids?: string[]; welcome_credit?: number; is_default?: boolean }) =>
+  adminUpdateResellerGroup: (id: string, payload: { name: string; description?: string; profit_rate: number; panel_profit_rates?: Record<string, number>; allowed_panel_ids?: string[]; allowed_panel_group_ids?: string[]; default_panel_group_id?: string | null; welcome_credit?: number; is_default?: boolean }) =>
     req<ResellerGroup>('/api/admin/reseller-groups/' + id, { method: 'PUT', body: JSON.stringify(payload) }),
   adminDeleteResellerGroup: (id: string) =>
     req('/api/admin/reseller-groups/' + id, { method: 'DELETE' }),

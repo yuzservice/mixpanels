@@ -23,6 +23,7 @@ export default function AdminResellerGroupsCard({ accounts, panels = [], panelGr
   const [panelRatesPct, setPanelRatesPct] = useState<Record<string, string>>({});
   const [allowedPanelIds, setAllowedPanelIds] = useState<string[]>([]);
   const [allowedPanelGroupIds, setAllowedPanelGroupIds] = useState<string[]>([]);
+  const [defaultPanelGroupId, setDefaultPanelGroupId] = useState<string>('');
   const [showRatesMatrix, setShowRatesMatrix] = useState(false);
   const [showPanelsPicker, setShowPanelsPicker] = useState(false);
   const [showPanelGroupsPicker, setShowPanelGroupsPicker] = useState(false);
@@ -51,6 +52,7 @@ export default function AdminResellerGroupsCard({ accounts, panels = [], panelGr
     setPanelRatesPct({});
     setAllowedPanelIds([]);
     setAllowedPanelGroupIds([]);
+    setDefaultPanelGroupId('');
     setShowRatesMatrix(false);
     setShowPanelsPicker(false);
     setShowPanelGroupsPicker(false);
@@ -72,11 +74,13 @@ export default function AdminResellerGroupsCard({ accounts, panels = [], panelGr
     setPanelRatesPct(nextRates);
     const nextAllowed = g.allowed_panel_ids || [];
     const nextAllowedPG = g.allowed_panel_group_ids || [];
+    const nextDefaultPG = g.default_panel_group_id || '';
     setAllowedPanelIds(nextAllowed);
     setAllowedPanelGroupIds(nextAllowedPG);
+    setDefaultPanelGroupId(nextDefaultPG);
     setShowRatesMatrix(Object.keys(nextRates).length > 0);
     setShowPanelsPicker(nextAllowed.length > 0);
-    setShowPanelGroupsPicker(nextAllowedPG.length > 0);
+    setShowPanelGroupsPicker(nextAllowedPG.length > 0 || nextDefaultPG !== '');
     setIsDefault(g.is_default);
   };
 
@@ -85,7 +89,13 @@ export default function AdminResellerGroupsCard({ accounts, panels = [], panelGr
   };
 
   const toggleAllowedPanelGroup = (pgId: string) => {
-    setAllowedPanelGroupIds((prev) => (prev.includes(pgId) ? prev.filter((id) => id !== pgId) : [...prev, pgId]));
+    setAllowedPanelGroupIds((prev) => {
+      const next = prev.includes(pgId) ? prev.filter((id) => id !== pgId) : [...prev, pgId];
+      if (next.length > 0 && defaultPanelGroupId && !next.includes(defaultPanelGroupId)) {
+        setDefaultPanelGroupId('');
+      }
+      return next;
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -121,6 +131,7 @@ export default function AdminResellerGroupsCard({ accounts, panels = [], panelGr
         panel_profit_rates: cleanOverrides,
         allowed_panel_ids: allowedPanelIds,
         allowed_panel_group_ids: allowedPanelGroupIds,
+        default_panel_group_id: defaultPanelGroupId || null,
         welcome_credit: gift,
         is_default: isDefault,
       };
@@ -304,9 +315,9 @@ export default function AdminResellerGroupsCard({ accounts, panels = [], panelGr
                 <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showPanelGroupsPicker ? 'rotate-180' : ''}`} />
               </button>
               {showPanelGroupsPicker && (
-                <div className="border-t border-slate-200 dark:border-slate-800 p-3 space-y-2">
+                <div className="border-t border-slate-200 dark:border-slate-800 p-3 space-y-2.5">
                   <div className="flex items-center justify-between text-[10px] text-slate-400">
-                    <span>اگر هیچ گروهی تیک نخورد، همکار همه گروه‌های سرور پیشنهادی را می‌بیند.</span>
+                    <span>اگر هیچ گروهی تیک نخورد، همکار همه گروه‌های سرور را می‌بیند.</span>
                     {allowedPanelGroupIds.length > 0 && (
                       <button
                         type="button"
@@ -344,6 +355,26 @@ export default function AdminResellerGroupsCard({ accounts, panels = [], panelGr
                         </button>
                       );
                     })}
+                  </div>
+                  <div>
+                    <label className="block text-[10.5px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+                      گروه سرور پیش‌فرض (انتخاب خودکار در ساخت اشتراک)
+                    </label>
+                    <select
+                      value={defaultPanelGroupId}
+                      onChange={(e) => setDefaultPanelGroupId(e.target.value)}
+                      className="w-full h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-[11.5px] font-bold text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
+                    >
+                      <option value="">پیش‌فرض خودکار سیستم</option>
+                      {(allowedPanelGroupIds.length > 0
+                        ? panelGroups.filter((pg) => allowedPanelGroupIds.includes(pg.id))
+                        : panelGroups
+                      ).map((pg) => (
+                        <option key={pg.id} value={pg.id}>
+                          {pg.name}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
               )}
@@ -524,6 +555,11 @@ export default function AdminResellerGroupsCard({ accounts, panels = [], panelGr
                         {restrictedGroupsCount > 0 && (
                           <span className="rounded-md bg-emerald-50 dark:bg-emerald-500/15 px-1.5 py-0.5 text-[9.5px] font-bold text-emerald-700 dark:text-emerald-300">
                             فقط {toFaDigits(restrictedGroupsCount)} گروه سرور
+                          </span>
+                        )}
+                        {g.default_panel_group_id && (
+                          <span className="rounded-md bg-violet-50 dark:bg-violet-500/15 px-1.5 py-0.5 text-[9.5px] font-bold text-violet-700 dark:text-violet-300">
+                            پیش‌فرض: {panelGroups.find((pg) => pg.id === g.default_panel_group_id)?.name || 'انتخاب‌شده'}
                           </span>
                         )}
                       </div>
