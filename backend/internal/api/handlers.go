@@ -745,6 +745,12 @@ func (h *Handler) CreateUser(w http.ResponseWriter, r *http.Request) {
 	}
 	if claims := auth.ClaimsFromContext(r.Context()); claims != nil && claims.Role == "reseller" {
 		req.ResellerID = claims.AccountID
+		if req.PanelGroupID != nil && *req.PanelGroupID != "" {
+			if allowedPG := h.resolveResellerAllowedPanelGroups(r.Context(), claims.AccountID); len(allowedPG) > 0 && !allowedPG[*req.PanelGroupID] {
+				writeError(w, http.StatusForbidden, "شما مجاز به استفاده از این گروه سرور نیستید")
+				return
+			}
+		}
 		if allowed := h.resolveResellerAllowedPanels(r.Context(), claims.AccountID); len(allowed) > 0 && len(req.PanelIDs) > 0 {
 			filtered := make([]string, 0, len(req.PanelIDs))
 			for _, pid := range req.PanelIDs {
@@ -848,6 +854,10 @@ func (h *Handler) ListPanelGroups(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer rows.Close()
+	var allowedPG map[string]bool
+	if claims != nil && claims.Role == "reseller" {
+		allowedPG = h.resolveResellerAllowedPanelGroups(r.Context(), claims.AccountID)
+	}
 	var out []models.PanelGroup
 	for rows.Next() {
 		var g models.PanelGroup
@@ -855,6 +865,9 @@ func (h *Handler) ListPanelGroups(w http.ResponseWriter, r *http.Request) {
 		if err := rows.Scan(&g.ID, &g.OwnerID, &g.IsRecommended, &g.Name, &g.Color, &cfRaw, &g.CreatedAt, &g.PanelIDs); err != nil {
 			writeError(w, http.StatusInternalServerError, err.Error())
 			return
+		}
+		if len(allowedPG) > 0 && !allowedPG[g.ID] {
+			continue
 		}
 		if len(cfRaw) > 0 {
 			_ = json.Unmarshal(cfRaw, &g.ConfigFilters)

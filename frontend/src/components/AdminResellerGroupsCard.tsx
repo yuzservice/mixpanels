@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Check, ChevronDown, Layers, Lock, Pencil, Plus, Server, Trash2, Users } from 'lucide-react';
-import { api, Panel, ResellerGroup, WalletAccount } from '../api/client';
+import { api, Panel, PanelGroup, ResellerGroup, WalletAccount } from '../api/client';
 
 interface Props {
   accounts: WalletAccount[];
   panels?: Panel[];
+  panelGroups?: PanelGroup[];
   onNotify: (type: 'ok' | 'err', msg: string) => void;
   onRefreshAccounts: () => void;
 }
@@ -12,7 +13,7 @@ interface Props {
 const toFaDigits = (val: string | number) => String(val).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 const faSlash = (n: number) => toFaDigits(Math.round(n).toLocaleString('en-US')).replace(/,/g, '/');
 
-export default function AdminResellerGroupsCard({ accounts, panels = [], onNotify, onRefreshAccounts }: Props) {
+export default function AdminResellerGroupsCard({ accounts, panels = [], panelGroups = [], onNotify, onRefreshAccounts }: Props) {
   const [groups, setGroups] = useState<ResellerGroup[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
@@ -21,8 +22,10 @@ export default function AdminResellerGroupsCard({ accounts, panels = [], onNotif
   const [welcomeCredit, setWelcomeCredit] = useState('500000');
   const [panelRatesPct, setPanelRatesPct] = useState<Record<string, string>>({});
   const [allowedPanelIds, setAllowedPanelIds] = useState<string[]>([]);
+  const [allowedPanelGroupIds, setAllowedPanelGroupIds] = useState<string[]>([]);
   const [showRatesMatrix, setShowRatesMatrix] = useState(false);
   const [showPanelsPicker, setShowPanelsPicker] = useState(false);
+  const [showPanelGroupsPicker, setShowPanelGroupsPicker] = useState(false);
   const [isDefault, setIsDefault] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -47,8 +50,10 @@ export default function AdminResellerGroupsCard({ accounts, panels = [], onNotif
     setWelcomeCredit('500000');
     setPanelRatesPct({});
     setAllowedPanelIds([]);
+    setAllowedPanelGroupIds([]);
     setShowRatesMatrix(false);
     setShowPanelsPicker(false);
+    setShowPanelGroupsPicker(false);
     setIsDefault(false);
   };
 
@@ -66,14 +71,21 @@ export default function AdminResellerGroupsCard({ accounts, panels = [], onNotif
     }
     setPanelRatesPct(nextRates);
     const nextAllowed = g.allowed_panel_ids || [];
+    const nextAllowedPG = g.allowed_panel_group_ids || [];
     setAllowedPanelIds(nextAllowed);
+    setAllowedPanelGroupIds(nextAllowedPG);
     setShowRatesMatrix(Object.keys(nextRates).length > 0);
     setShowPanelsPicker(nextAllowed.length > 0);
+    setShowPanelGroupsPicker(nextAllowedPG.length > 0);
     setIsDefault(g.is_default);
   };
 
   const toggleAllowedPanel = (panelId: string) => {
     setAllowedPanelIds((prev) => (prev.includes(panelId) ? prev.filter((id) => id !== panelId) : [...prev, panelId]));
+  };
+
+  const toggleAllowedPanelGroup = (pgId: string) => {
+    setAllowedPanelGroupIds((prev) => (prev.includes(pgId) ? prev.filter((id) => id !== pgId) : [...prev, pgId]));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -108,6 +120,7 @@ export default function AdminResellerGroupsCard({ accounts, panels = [], onNotif
         profit_rate: pct / 100,
         panel_profit_rates: cleanOverrides,
         allowed_panel_ids: allowedPanelIds,
+        allowed_panel_group_ids: allowedPanelGroupIds,
         welcome_credit: gift,
         is_default: isDefault,
       };
@@ -273,6 +286,70 @@ export default function AdminResellerGroupsCard({ accounts, panels = [], onNotif
             </span>
           </div>
 
+          {/* Allowed Server Groups Restriction Picker */}
+          {panelGroups.length > 0 && (
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowPanelGroupsPicker((v) => !v)}
+                className="w-full flex items-center justify-between px-3 py-2.5 text-[11px] font-extrabold text-slate-700 dark:text-slate-200 hover:bg-slate-100/70 dark:hover:bg-slate-900 transition"
+              >
+                <span className="flex items-center gap-1.5">
+                  <Layers className="h-3.5 w-3.5 text-emerald-500" />
+                  <span>
+                    دسترسی گروه‌های سرور مجاز (
+                    {allowedPanelGroupIds.length === 0 ? 'همه گروه‌های سرور' : `فقط ${toFaDigits(allowedPanelGroupIds.length)} گروه`})
+                  </span>
+                </span>
+                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showPanelGroupsPicker ? 'rotate-180' : ''}`} />
+              </button>
+              {showPanelGroupsPicker && (
+                <div className="border-t border-slate-200 dark:border-slate-800 p-3 space-y-2">
+                  <div className="flex items-center justify-between text-[10px] text-slate-400">
+                    <span>اگر هیچ گروهی تیک نخورد، همکار همه گروه‌های سرور پیشنهادی را می‌بیند.</span>
+                    {allowedPanelGroupIds.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setAllowedPanelGroupIds([])}
+                        className="text-rose-500 font-bold hover:underline"
+                      >
+                        پاک کردن (همه)
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-48 overflow-y-auto">
+                    {panelGroups.map((pg) => {
+                      const checked = allowedPanelGroupIds.includes(pg.id);
+                      return (
+                        <button
+                          key={pg.id}
+                          type="button"
+                          onClick={() => toggleAllowedPanelGroup(pg.id)}
+                          className={`flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-right text-[11px] font-bold transition ${
+                            checked
+                              ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-200'
+                              : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-slate-300'
+                          }`}
+                        >
+                          <span className="truncate">{pg.name}</span>
+                          <span
+                            className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border ${
+                              checked
+                                ? 'bg-emerald-600 border-emerald-600 text-white'
+                                : 'border-slate-300 dark:border-slate-700'
+                            }`}
+                          >
+                            {checked && <Check className="w-3 h-3" />}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Allowed Panels Restriction Picker */}
           {activePanels.length > 0 && (
             <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 overflow-hidden">
@@ -411,6 +488,7 @@ export default function AdminResellerGroupsCard({ accounts, panels = [], onNotif
             <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
               {groups.map((g) => {
                 const restrictedCount = g.allowed_panel_ids?.length || 0;
+                const restrictedGroupsCount = g.allowed_panel_group_ids?.length || 0;
                 return (
                   <div
                     key={g.id}
@@ -443,6 +521,11 @@ export default function AdminResellerGroupsCard({ accounts, panels = [], onNotif
                         >
                           {restrictedCount > 0 ? `فقط ${toFaDigits(restrictedCount)} پنل مجاز` : 'همه پنل‌ها'}
                         </span>
+                        {restrictedGroupsCount > 0 && (
+                          <span className="rounded-md bg-emerald-50 dark:bg-emerald-500/15 px-1.5 py-0.5 text-[9.5px] font-bold text-emerald-700 dark:text-emerald-300">
+                            فقط {toFaDigits(restrictedGroupsCount)} گروه سرور
+                          </span>
+                        )}
                       </div>
                       <p className="text-[10.5px] text-slate-400 truncate">
                         {toFaDigits(g.members_count)} همکار فروش

@@ -3561,6 +3561,7 @@ export default function App() {
             }}
             accounts={adminAccounts}
             panels={panels}
+            panelGroups={panelGroups}
             usersCount={users.length}
             activeUsersCount={users.filter((u) => u.status === 'active').length}
             subDomains={subDomains}

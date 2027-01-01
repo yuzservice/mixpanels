@@ -25,7 +25,7 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import { api, Panel, ResellerGroup, SubDomain, WalletAccount } from '../api/client';
+import { api, Panel, PanelGroup, ResellerGroup, SubDomain, WalletAccount } from '../api/client';
 import AdminResellerGroupsCard from './AdminResellerGroupsCard';
 import AdminAnnouncementsCard from './AdminAnnouncementsCard';
 import AdminBackupCard from './AdminBackupCard';
@@ -72,6 +72,7 @@ interface BulkJobItem {
 interface Props {
   accounts: WalletAccount[];
   panels: Panel[];
+  panelGroups?: PanelGroup[];
   usersCount: number;
   activeUsersCount: number;
   subDomains: SubDomain[];
@@ -115,6 +116,7 @@ function formatBytes(b: number): string {
 export default function SuperAdminView({
   accounts,
   panels,
+  panelGroups = [],
   usersCount,
   activeUsersCount,
   subDomains,
@@ -645,7 +647,7 @@ export default function SuperAdminView({
       {/* ==================== SECTION: RESELLER GROUPS ==================== */}
       {activeSection === 'reseller_groups' && (
         <div className="space-y-3.5 mp-stagger">
-          <AdminResellerGroupsCard accounts={accounts} panels={panels} onNotify={onNotify} onRefreshAccounts={onRefreshAll} />
+          <AdminResellerGroupsCard accounts={accounts} panels={panels} panelGroups={panelGroups} onNotify={onNotify} onRefreshAccounts={onRefreshAll} />
         </div>
       )}
 
@@ -660,7 +662,7 @@ export default function SuperAdminView({
       {activeSection === 'members' && (
         <div className="space-y-3.5 mp-stagger">
           {!section && (
-            <AdminResellerGroupsCard accounts={accounts} panels={panels} onNotify={onNotify} onRefreshAccounts={onRefreshAll} />
+            <AdminResellerGroupsCard accounts={accounts} panels={panels} panelGroups={panelGroups} onNotify={onNotify} onRefreshAccounts={onRefreshAll} />
           )}
 
           <div className="soft-card rounded-[24px] overflow-hidden">
